@@ -63,6 +63,7 @@ h2{font-size:22px;margin:0 0 4px;color:var(--grn);font-weight:800;letter-spacing
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:9px 0;border-top:1px dashed var(--line)}
 .row:first-of-type{border-top:0}
 .row .nm{font-weight:600}.row .sp{color:var(--dim);font-size:13px}
+.row>div{min-width:0;overflow-wrap:anywhere}.kv dd,.kv dt{min-width:0;overflow-wrap:anywhere}
 .row.cur0 .nm{color:var(--grn)}
 #cli{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--bg);padding:14px 18px 12px;font-size:14px}#cli[hidden]{display:none}
 #cli-out{flex:1;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;padding-bottom:6px}#cli-out .cmd{color:var(--ink);font-weight:700;margin-top:8px}#cli-out .hot{color:var(--hot)}
@@ -202,12 +203,13 @@ body.tutopen #main{padding-bottom:300px}
 .homeb{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px dashed var(--line);background:var(--pane);padding:8px 12px;margin:12px 0}.homeb b{color:var(--yel)}.homeb span{flex:1;min-width:200px}
 #toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60;pointer-events:none}
 .toast{pointer-events:auto;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;max-width:340px;background:var(--pane);color:var(--ink);border:1px solid var(--gold);box-shadow:0 0 0 1px #0008,0 8px 24px #0009;padding:10px 14px;animation:tin .4s cubic-bezier(.2,.9,.3,1.3) both}
-.toast small{color:var(--gold);font-weight:700;letter-spacing:.06em}.toast b{font-size:15px}.toast span{color:var(--dim);font-size:13px}.toast.out{opacity:0;transform:translateX(30px);transition:.35s}
+.toast{border-color:var(--rc,var(--gold))}.toast small{color:var(--rc,var(--gold));font-weight:700;letter-spacing:.06em}.toast b{font-size:15px}.toast span{color:var(--dim);font-size:13px}.toast.out{opacity:0;transform:translateX(30px);transition:.35s}
 @keyframes tin{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
 .achg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:14px}
 .ach{display:flex;gap:12px;border:1px solid var(--line);background:var(--pane);padding:12px}.ach i{font-style:normal;font-size:22px;line-height:1;color:var(--line)}
 .ach div{display:flex;flex-direction:column;gap:3px}.ach b{color:var(--dim)}.ach span{font-size:13px;color:var(--dim)}
-.ach.got{border-color:var(--gold)}.ach.got i{color:var(--gold)}.ach.got b{color:var(--ink)}.ach .jk{color:var(--ink);font-style:italic}.ach .dt{font-size:11px}
+.ach.got{border-color:var(--rc,var(--gold));box-shadow:inset 3px 0 0 var(--rc,var(--gold))}.ach.got i{color:var(--rc,var(--gold))}.ach .rr{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--rc);opacity:.85}.ach.lock .rr{opacity:.55}
+.achh{margin:22px 0 0;color:var(--rc);border-bottom:1px solid var(--line);padding-bottom:6px}.achh .dim{font-weight:400;margin-left:8px}.ach.got b{color:var(--ink)}.ach .jk{color:var(--ink);font-style:italic}.ach .dt{font-size:11px}
 #tabs button.newm::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-left:6px;vertical-align:middle;animation:pop .35s both}
 #modal .box.cfp{max-width:480px}
 #modal .box.lossp{max-width:580px;border-color:var(--hot)}#modal .box.lossp>h3{color:var(--hot)}
@@ -788,65 +790,69 @@ function autoSwitch(){let n=0;for(const dev of R.devs){const m=minersOf(dev).fin
 const achF=k=>{const f=S.meta.achF||(S.meta.achF={});f[k]=1},AF=k=>!!(S.meta.achF||{})[k];
 const allDev=()=>[...R.devs,...R.store];
 /* n: name · h: how to get it · d: the joke · s: secret until unlocked */
+const ACHR=[{n:'Common',c:'var(--ink)',p:5},{n:'Uncommon',c:'var(--grn)',p:10},{n:'Rare',c:'var(--ice)',p:25},{n:'Epic',c:'var(--vio)',p:50},{n:'Legendary',c:'var(--gold)',p:100}];
 const ACH=[
- {id:'first',n:'Number go up',h:'Mine your first coin',d:'It is a fraction of a cent. Frame it anyway.',ok:()=>R.earned>0||Object.values(R.coins).some(v=>v>0)},
- {id:'rich',n:'I&#39;m rich!!',h:'Put 64 GB of RAM in the home PC',d:'At today&#39;s RAM prices, this counts as a retirement fund.',ok:()=>R.pc.ram>=4},
- {id:'games',n:'But can it run games?',h:'Fit the Nova 90 GPU in the home PC',d:'It could. It is mining instead. Every frame is a lost hash.',ok:()=>R.pc.gpu>=GPU.length-1},
- {id:'homework',n:'Homework can wait',h:'Max out every part of the home PC, NPU included',d:'The PC works harder than you do now. Go study.',ok:()=>R.pc.cpu>=CPU.length-1&&R.pc.gpu>=GPU.length-1&&R.pc.ram>=RAM.length-1&&(R.pc.npu||0)>=NPU.length-1},
- {id:'dialup',n:'Mom, I&#39;m using the internet',h:'Share one USB Wi-Fi dongle between two machines',d:'Please do not pick up the phone.',ok:()=>R.data===0&&nF()>=2},
- {id:'closet',n:'Closet case',h:'Fill every slot in the closet nook',d:'The coats had to go. The coats understood.',ok:()=>R.room===0&&slots()>=2&&nF()>=slots()},
- {id:'brk',n:'Have you tried turning it off and on again?',h:'Trip the breaker',d:'The breaker tried it for you.',ok:()=>AF('brk')},
- {id:'trip',n:'This is fine',h:'Let a machine overheat until it shuts itself off',d:'The room is fine. The room is on fire, but fine.',ok:()=>AF('trip')},
- {id:'ports',n:'Daisy chain gang',h:'Rack more machines than you have network ports',d:'Some of them are just vibing offline.',ok:()=>nF()>DATA[R.data].ports},
- {id:'ac',n:'Crank the AC',h:'Cool the farm with a window AC unit',d:'Your neighbours now hear it in their sleep.',ok:()=>!liq()&&R.cool.air>=3},
- {id:'liq',n:'Liquid assets',h:'Convert to liquid cooling',d:'Finally, an asset that actually flows.',ok:()=>liq()},
- {id:'oil',n:'Sous vide',h:'Dunk the farm in mineral or synthetic oil',d:'Cooked to perfection at 175°C. Do not add garlic.',ok:()=>liq()&&(R.cool.cl==='oil'||R.cool.cl==='synth')},
- {id:'turb',n:'Perpetual motion (almost)',h:'Power the farm with its own waste heat through a turbine',d:'Thermodynamics sends its regards and an invoice.',ok:()=>R.cool.turb>0&&D.gen>0},
- {id:'tower',n:'Big chill',h:'Install a hyperscale cooling tower',d:'Visible from orbit. Mostly steam. Some regret.',ok:()=>liq()&&R.cool.rad>=RAD.length-1},
- {id:'eco',n:'Save the planet (a little)',h:'Run the Eco profile with 10 or more machines',d:'Ten crypto miners and a conscience. Pick one.',ok:()=>R.profile==='eco'&&nF()>=10},
- {id:'turbo',n:'Speed holes',h:'Run the Turbo profile while chips are throttling',d:'It goes faster because it is slower.',ok:()=>R.profile==='turbo'&&nF()>0&&D.chip>minTol()},
- {id:'triple',n:'Stack overflow',h:'Upgrade a desk to a triple rack',d:'Nine machines, one desk, zero building inspectors.',ok:()=>(R.rack||[]).some(t=>t>=3)},
- {id:'dc',n:'Cloud provider',h:'Move into a datacenter floor',d:'You are the cloud now. Please update your LinkedIn.',ok:()=>R.room>=ROOMS.length-1},
- {id:'destroy',n:'I have become the very thing I swore to destroy',h:'Fill a full datacenter floor: 120 triple racks, every slot a GPU server',d:'Next step: float it on the ocean and call it sustainable.',ok:()=>R.room>=ROOMS.length-1&&R.desks>=ROOMS[R.room].d&&Array.from({length:R.desks},(_,d)=>rackT(d)).every(t=>t>=3)&&nF()>=slots()&&R.devs.every(d=>d.type==='pc'||d.type==='srv8')},
- {id:'power',n:'Unlimited power!',h:'Connect the farm straight to a transmission line',d:'The town&#39;s lights flicker whenever you sell a coin.',ok:()=>R.power>=POW.length-1},
- {id:'tubes',n:'A series of tubes',h:'Build a private multi-site backbone',d:'It is not a big truck. It is a big truck of fibre.',ok:()=>R.data>=DATA.length-1},
- {id:'hoard',n:'Hoarder',h:'Keep 100 machines in storage',d:'They might be useful one day. All hundred of them.',ok:()=>R.store.length>=100},
- {id:'cmb',n:'Frankenminer',h:'Build a machine with all 6 modification slots filled',d:'It&#39;s alive! It&#39;s also voiding six warranties.',ok:()=>allDev().some(d=>(d.mods||[]).length>=MODCAP)},
- {id:'mods',n:'Completionist',h:'Discover every modification',d:'You have seen every sticker in the catalog.',ok:()=>(S.meta.disc||[]).length>=MODK.length},
- {id:'block',n:'Let&#39;s go gambling!',h:'Find a block solo',d:'The house always wins. Today, you were the house.',ok:()=>S.meta.blocks>0},
- {id:'whale',n:'Whale alert',h:'Hold more than half of a coin&#39;s hashrate',d:'Decentralised, as long as you are the centre.',ok:()=>AF('whale')},
- {id:'cash',n:'Two commas',h:'Hold $1M in cash',d:'Three commas is the next goal. You already have the attitude.',ok:()=>R.cash>=1e6},
- {id:'hodl',n:'Diamond hands',h:'Hold $1M worth of coins without selling',d:'Your hands are diamond. Your power bill is not.',ok:()=>holdUSD()>=1e6},
- {id:'paper',n:'Paper hands',h:'Sell coins in the middle of a flash crash',d:'Buy high, sell low. A classic.',ok:()=>AF('paper')},
- {id:'loss',n:'Stonks (down)',h:'Run the farm at a loss',d:'Mining coins worth less than the electricity. Peak crypto.',ok:()=>AF('loss')},
- {id:'debt',n:'Buy now, pay later',h:'Fall into debt with the power company',d:'Your credit score has entered the chat.',ok:()=>AF('debt')},
- {id:'bill',n:'The power company sends a fruit basket',h:'Pay $1M in power bills in a single run',d:'They named a substation after you.',ok:()=>R.stats.bill>=1e6},
- {id:'ai',n:'Ghost in the machine',h:'Hire the AI',d:'It lives in your PC now. It does not pay rent.',ok:()=>aiLv()>=1},
- {id:'npu',n:'Neural network (of one)',h:'Fit an NPU in the home PC',d:'Small brain, big opinions about coin prices.',ok:()=>(R.pc.npu||0)>0},
- {id:'auto',n:'I, for one, welcome our new robot overlords',h:'Upgrade the AI to Autopilot',d:'You still get to press the hard-fork button. For now.',ok:()=>aiLv()>=AIL.length-1},
- {id:'fork',n:'Fork it',h:'Do your first hard fork',d:'Burn it all down, keep the diamonds.',ok:()=>S.meta.runs>=1},
- {id:'fork10',n:'Groundhog run',h:'Do 10 hard forks',d:'Same closet, same tired PC, same you. Slightly richer.',ok:()=>S.meta.runs>=10},
- {id:'speed',n:'Ludicrous speed',h:'Run time at the highest speed you can unlock',d:'They have gone to plaid.',ok:()=>{const l=up('time');return l>=TR.length-1&&S.speed>=TR[l][1]-1e-9}},
- {id:'grass',n:'Touch grass',h:'Come back after 8 hours away',d:'The farm missed you. The grass did not.',ok:()=>AF('grass')},
- {id:'hard',n:'I&#39;m in',h:'Turn on hard mode',d:'Green text, black screen, hoodie optional.',ok:()=>!!S.set.hard},
- {id:'chal',n:'Show your work',h:'Solve a math challenge',d:'Your maths teacher would be proud and confused.',ok:()=>AF('chal'),s:1},
- {id:'consts',n:'Mathemagician',h:'Find every hidden constant',d:'You see numbers in everything now. Like a hacker, or an accountant.',ok:()=>S.sec.found.length>=CONSTS.length,s:1},
- {id:'sneaky',n:'Sneaky ;)',h:'Give yourself money from the browser console',d:'We saw nothing. The achievement saw everything.',ok:()=>AF('sneaky'),s:1}];
+ {id:'first',r:0,n:'Number go up',h:'Mine your first coin',d:'It is a fraction of a cent. Frame it anyway.',ok:()=>R.earned>0||Object.values(R.coins).some(v=>v>0)},
+ {id:'rich',r:1,n:'I&#39;m rich!!',h:'Put 64 GB of RAM in the home PC',d:'At today&#39;s RAM prices, this counts as a retirement fund.',ok:()=>R.pc.ram>=4},
+ {id:'games',r:1,n:'But can it run games?',h:'Fit the Nova 90 GPU in the home PC',d:'It could. It is mining instead. Every frame is a lost hash.',ok:()=>R.pc.gpu>=GPU.length-1},
+ {id:'homework',r:3,n:'Homework can wait',h:'Max out every part of the home PC, NPU included',d:'The PC works harder than you do now. Go study.',ok:()=>R.pc.cpu>=CPU.length-1&&R.pc.gpu>=GPU.length-1&&R.pc.ram>=RAM.length-1&&(R.pc.npu||0)>=NPU.length-1},
+ {id:'dialup',r:0,n:'Mom, I&#39;m using the internet',h:'Share one USB Wi-Fi dongle between two machines',d:'Please do not pick up the phone.',ok:()=>R.data===0&&nF()>=2},
+ {id:'closet',r:0,n:'Closet case',h:'Fill every slot in the closet nook',d:'The coats had to go. The coats understood.',ok:()=>R.room===0&&slots()>=2&&nF()>=slots()},
+ {id:'brk',r:0,n:'Have you tried turning it off and on again?',h:'Trip the breaker',d:'The breaker tried it for you.',ok:()=>AF('brk')},
+ {id:'trip',r:1,n:'This is fine',h:'Let a machine overheat until it shuts itself off',d:'The room is fine. The room is on fire, but fine.',ok:()=>AF('trip')},
+ {id:'ports',r:1,n:'Daisy chain gang',h:'Rack more machines than you have network ports',d:'Some of them are just vibing offline.',ok:()=>nF()>DATA[R.data].ports},
+ {id:'ac',r:1,n:'Crank the AC',h:'Cool the farm with a window AC unit',d:'Your neighbours now hear it in their sleep.',ok:()=>!liq()&&R.cool.air>=3},
+ {id:'liq',r:2,n:'Liquid assets',h:'Convert to liquid cooling',d:'Finally, an asset that actually flows.',ok:()=>liq()},
+ {id:'oil',r:2,n:'Sous vide',h:'Dunk the farm in mineral or synthetic oil',d:'Cooked to perfection at 175°C. Do not add garlic.',ok:()=>liq()&&(R.cool.cl==='oil'||R.cool.cl==='synth')},
+ {id:'turb',r:3,n:'Perpetual motion (almost)',h:'Power the farm with its own waste heat through a turbine',d:'Thermodynamics sends its regards and an invoice.',ok:()=>R.cool.turb>0&&D.gen>0},
+ {id:'tower',r:3,n:'Big chill',h:'Install a hyperscale cooling tower',d:'Visible from orbit. Mostly steam. Some regret.',ok:()=>liq()&&R.cool.rad>=RAD.length-1},
+ {id:'eco',r:1,n:'Save the planet (a little)',h:'Run the Eco profile with 10 or more machines',d:'Ten crypto miners and a conscience. Pick one.',ok:()=>R.profile==='eco'&&nF()>=10},
+ {id:'turbo',r:1,n:'Speed holes',h:'Run the Turbo profile while chips are throttling',d:'It goes faster because it is slower.',ok:()=>R.profile==='turbo'&&nF()>0&&D.chip>minTol()},
+ {id:'triple',r:2,n:'Stack overflow',h:'Upgrade a desk to a triple rack',d:'Nine machines, one desk, zero building inspectors.',ok:()=>(R.rack||[]).some(t=>t>=3)},
+ {id:'dc',r:3,n:'Cloud provider',h:'Move into a datacenter floor',d:'You are the cloud now. Please update your LinkedIn.',ok:()=>R.room>=ROOMS.length-1},
+ {id:'destroy',r:4,n:'I have become the very thing I swore to destroy',h:'Fill a full datacenter floor: 120 triple racks, every slot a GPU server',d:'Next step: float it on the ocean and call it sustainable.',ok:()=>R.room>=ROOMS.length-1&&R.desks>=ROOMS[R.room].d&&Array.from({length:R.desks},(_,d)=>rackT(d)).every(t=>t>=3)&&nF()>=slots()&&R.devs.every(d=>d.type==='pc'||d.type==='srv8')},
+ {id:'power',r:4,n:'Unlimited power!',h:'Connect the farm straight to a transmission line',d:'The town&#39;s lights flicker whenever you sell a coin.',ok:()=>R.power>=POW.length-1},
+ {id:'tubes',r:4,n:'A series of tubes',h:'Build a private multi-site backbone',d:'It is not a big truck. It is a big truck of fibre.',ok:()=>R.data>=DATA.length-1},
+ {id:'hoard',r:3,n:'Hoarder',h:'Keep 100 machines in storage',d:'They might be useful one day. All hundred of them.',ok:()=>R.store.length>=100},
+ {id:'cmb',r:2,n:'Frankenminer',h:'Build a machine with all 6 modification slots filled',d:'It&#39;s alive! It&#39;s also voiding six warranties.',ok:()=>allDev().some(d=>(d.mods||[]).length>=MODCAP)},
+ {id:'mods',r:3,n:'Completionist',h:'Discover every modification',d:'You have seen every sticker in the catalog.',ok:()=>(S.meta.disc||[]).length>=MODK.length},
+ {id:'block',r:2,n:'Let&#39;s go gambling!',h:'Find a block solo',d:'The house always wins. Today, you were the house.',ok:()=>S.meta.blocks>0},
+ {id:'whale',r:2,n:'Whale alert',h:'Hold more than half of a coin&#39;s hashrate',d:'Decentralised, as long as you are the centre.',ok:()=>AF('whale')},
+ {id:'cash',r:2,n:'Two commas',h:'Hold $1M in cash',d:'Three commas is the next goal. You already have the attitude.',ok:()=>R.cash>=1e6},
+ {id:'hodl',r:3,n:'Diamond hands',h:'Hold $1M worth of coins without selling',d:'Your hands are diamond. Your power bill is not.',ok:()=>holdUSD()>=1e6},
+ {id:'paper',r:1,n:'Paper hands',h:'Sell coins in the middle of a flash crash',d:'Buy high, sell low. A classic.',ok:()=>AF('paper')},
+ {id:'loss',r:0,n:'Stonks (down)',h:'Run the farm at a loss',d:'Mining coins worth less than the electricity. Peak crypto.',ok:()=>AF('loss')},
+ {id:'debt',r:1,n:'Buy now, pay later',h:'Fall into debt with the power company',d:'Your credit score has entered the chat.',ok:()=>AF('debt')},
+ {id:'bill',r:3,n:'The power company sends a fruit basket',h:'Pay $1M in power bills in a single run',d:'They named a substation after you.',ok:()=>R.stats.bill>=1e6},
+ {id:'ai',r:1,n:'Ghost in the machine',h:'Hire the AI',d:'It lives in your PC now. It does not pay rent.',ok:()=>aiLv()>=1},
+ {id:'npu',r:2,n:'Neural network (of one)',h:'Fit an NPU in the home PC',d:'Small brain, big opinions about coin prices.',ok:()=>(R.pc.npu||0)>0},
+ {id:'auto',r:3,n:'I, for one, welcome our new robot overlords',h:'Upgrade the AI to Autopilot',d:'You still get to press the hard-fork button. For now.',ok:()=>aiLv()>=AIL.length-1},
+ {id:'fork',r:1,n:'Fork it',h:'Do your first hard fork',d:'Burn it all down, keep the diamonds.',ok:()=>S.meta.runs>=1},
+ {id:'fork10',r:3,n:'Groundhog run',h:'Do 10 hard forks',d:'Same closet, same tired PC, same you. Slightly richer.',ok:()=>S.meta.runs>=10},
+ {id:'speed',r:3,n:'Ludicrous speed',h:'Run time at the highest speed you can unlock',d:'They have gone to plaid.',ok:()=>{const l=up('time');return l>=TR.length-1&&S.speed>=TR[l][1]-1e-9}},
+ {id:'grass',r:2,n:'Touch grass',h:'Come back after 8 hours away',d:'The farm missed you. The grass did not.',ok:()=>AF('grass')},
+ {id:'hard',r:1,n:'I&#39;m in',h:'Turn on hard mode',d:'Green text, black screen, hoodie optional.',ok:()=>!!S.set.hard},
+ {id:'chal',r:2,n:'Show your work',h:'Solve a math challenge',d:'Your maths teacher would be proud and confused.',ok:()=>AF('chal'),s:1},
+ {id:'consts',r:3,n:'Mathemagician',h:'Find every hidden constant',d:'You see numbers in everything now. Like a hacker, or an accountant.',ok:()=>S.sec.found.length>=CONSTS.length,s:1},
+ {id:'sneaky',r:2,n:'Sneaky ;)',h:'Give yourself money from the browser console',d:'We saw nothing. The achievement saw everything.',ok:()=>AF('sneaky'),s:1}];
 function achTick(){if(!R||S.forking)return;const now=Date.now();if(UI.achT&&now-UI.achT<1000)return;UI.achT=now;const A=S.meta.ach||(S.meta.ach={});
  const got=[];for(const a of ACH){if(A[a.id])continue;let ok=false;try{ok=a.ok()}catch(e){}if(!ok)continue;A[a.id]={t:now,run:S.meta.runs+1};S.meta.achNew=(S.meta.achNew||0)+1;got.push(a)}
  if(got.length>3){for(const a of got)log(`★ achievement unlocked: ${unesc(a.n)}`,'y');achPop({n:`${got.length} achievements at once`,d:got.map(a=>a.n).join(' · ')},1)}else got.forEach(a=>achPop(a))}
 const unesc=t=>t.replace(/&#39;/g,"'");
-function achPop(a,many){if(!many)log(`★ achievement unlocked: ${unesc(a.n)}`,'y');
- if(hardOn()){cliPrint(`★ ACHIEVEMENT UNLOCKED: ${unesc(a.n)}`,'y');cliPrint('  '+unesc(a.d),'dim');return}
+function achPop(a,many){if(!many)log(`★ ${ACHR[a.r].n.toLowerCase()} achievement unlocked: ${unesc(a.n)}`,'y');
+ if(hardOn()){cliPrint(`★ ${many?'':ACHR[a.r].n.toUpperCase()+' '}ACHIEVEMENT${many?'S':''} UNLOCKED: ${unesc(a.n)}`,'y');cliPrint('  '+unesc(a.d),'dim');return}
  let w=$('#toasts');if(!w){w=document.createElement('div');w.id='toasts';w.setAttribute('aria-live','polite');document.body.appendChild(w)}
- const t=document.createElement('button');t.className='toast';t.dataset.a='tab';t.dataset.v='ach';t.innerHTML=`<small>★ ${many?'Achievements':'Achievement'} unlocked</small><b>${a.n}</b><span>${a.d}</span>`;
+ const t=document.createElement('button');t.className='toast';t.dataset.a='tab';t.dataset.v='ach';if(!many)t.style.setProperty('--rc',ACHR[a.r].c);t.innerHTML=`<small>★ ${many?'Achievements unlocked':ACHR[a.r].n+' achievement unlocked'}</small><b>${a.n}</b><span>${a.d}</span>`;
  t.addEventListener('click',()=>{act('tab','ach');t.remove()});w.appendChild(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),400)},6000)}
-function rAch(){const A=S.meta.ach||{},n=ACH.filter(a=>A[a.id]).length;S.meta.achNew=0;
- const card=a=>{const u=A[a.id];if(!u&&a.s)return `<div class="ach lock" data-k="a${a.id}"><i>?</i><div><b>???</b><span>Secret achievement. Keep poking around.</span></div></div>`;
-  return `<div class="ach ${u?'got':'lock'}" data-k="a${a.id}${u?'u':''}"><i>${u?'★':'☆'}</i><div><b>${a.n}</b><span class="hw">${a.h}</span>${u?`<span class="jk">${a.d}</span><span class="dt">Run #${u.run} · ${new Date(u.t).toLocaleDateString()}</span>`:''}</div></div>`};
- return `<h2>Achievements</h2><p class="sub">${n} of ${ACH.length} unlocked. Some are earned, some are dumb luck, a few are secrets.</p>
- <div class="box"><p style="margin:0">${bar(n/ACH.length,32)} ${Math.round(n/ACH.length*100)}%</p></div>
- <div class="achg">${[...ACH.filter(a=>A[a.id]).sort((x,y)=>A[y.id].t-A[x.id].t),...ACH.filter(a=>!A[a.id])].map(card).join('')}</div>`}
+function achScore(L){return L.reduce((a,x)=>a+ACHR[x.r].p,0)}
+function rAch(){const A=S.meta.ach||{},got=ACH.filter(a=>A[a.id]),n=got.length;S.meta.achNew=0;
+ const card=a=>{const u=A[a.id],K=ACHR[a.r];if(!u&&a.s)return `<div class="ach lock" data-k="a${a.id}" style="--rc:${K.c}"><i>?</i><div><span class="rr">${K.n} · secret</span><b>???</b><span>Secret achievement. Keep poking around.</span></div></div>`;
+  return `<div class="ach ${u?'got':'lock'}" data-k="a${a.id}${u?'u':''}" style="--rc:${K.c}"><i>${u?'★':'☆'}</i><div><span class="rr">${K.n} · ${K.p} pts</span><b>${a.n}</b><span class="hw">${a.h}</span>${u?`<span class="jk">${a.d}</span><span class="dt">Run #${u.run} · ${new Date(u.t).toLocaleDateString()}</span>`:''}</div></div>`};
+ const tiers=ACHR.map((K,r)=>({K,r,L:ACH.filter(a=>a.r===r)})).reverse();
+ return `<h2>Achievements</h2><p class="sub">${n} of ${ACH.length} unlocked, ranked from rarest to most common. Some are earned, some are dumb luck, a few are secrets.</p>
+ <div class="box"><p style="margin:0">${bar(n/ACH.length,32)} ${Math.round(n/ACH.length*100)}% · score <b class="y">${achScore(got)}</b> / ${achScore(ACH)}</p>
+ <div class="rleg" style="margin-top:10px">${tiers.map(({K,L})=>`<span style="--rc:${K.c}"><b>${K.n}</b> <span class="dim">${L.filter(a=>A[a.id]).length}/${L.length} · ${K.p} pts each</span></span>`).join('')}</div></div>
+ ${tiers.map(({K,r,L})=>`<h3 class="achh" style="--rc:${K.c}">${K.n} <span class="dim">${L.filter(a=>A[a.id]).length} / ${L.length}</span></h3><div class="achg">${[...L.filter(a=>A[a.id]).sort((x,y)=>A[y.id].t-A[x.id].t),...L.filter(a=>!A[a.id])].map(card).join('')}</div>`).join('')}`}
 
 /* ===================== ACTIONS ===================== */
 function pay(c){if(R.cash<c)return false;R.cash-=c;R.spent+=c;UI.flash='fs';return true}
@@ -1835,8 +1841,9 @@ const CMDS=[
  {n:'settings',al:['set'],cat:'game',a:'[name on|off]',d:'Show or change settings.',fork:1,ac:a=>a.length===1?pre(Object.keys(CLISET),a[0]):a.length===2?pre(['on','off'],a[1]):[],
   f:a=>{if(!a[0])return cliOut(tbl(Object.entries(CLISET).map(([k,[n,key]])=>[k,S.set[key]===false||!S.set[key]?'off':'on',n])));const s=CLISET[a[0]];if(!s)return cliErr('Unknown setting. Type settings for the list.');
    const v=a[1]?a[1]==='on':!S.set[s[1]];if(s[1]==='hard'){setHard(v);return}S.set[s[1]]=v;save();cliOk(`${a[0]}: ${v?'on':'off'}`)}},
- {n:'achievements',al:['ach','trophies'],cat:'game',d:'Your achievements: unlocked, locked and secret.',fork:1,f:()=>{const A=S.meta.ach||{},n=ACH.filter(a=>A[a.id]).length;S.meta.achNew=0;cliPrint(`ACHIEVEMENTS  ${n}/${ACH.length}`,'i');
-  for(const a of ACH){const u=A[a.id];if(u)cliPrint(`★ ${unesc(a.n)}  · ${unesc(a.d)}`,'y');else if(a.s)cliPrint('☆ ???  · secret','dim');else cliPrint(`☆ ${unesc(a.n)}  · ${unesc(a.h)}`,'dim')}}},
+ {n:'achievements',al:['ach','trophies'],cat:'game',d:'Your achievements: unlocked, locked and secret.',fork:1,f:()=>{const A=S.meta.ach||{},n=ACH.filter(a=>A[a.id]).length;S.meta.achNew=0;cliPrint(`ACHIEVEMENTS  ${n}/${ACH.length} · score ${achScore(ACH.filter(a=>A[a.id]))}/${achScore(ACH)}`,'i');
+  for(let r=ACHR.length-1;r>=0;r--){const L=ACH.filter(a=>a.r===r);cliPrint('');cliPrint(`${ACHR[r].n.toUpperCase()}  ${L.filter(a=>A[a.id]).length}/${L.length} · ${ACHR[r].p} pts each`,'i');
+   for(const a of L){const u=A[a.id];if(u)cliPrint(`  ★ ${unesc(a.n)}  · ${unesc(a.d)}`,'y');else if(a.s)cliPrint('  ☆ ???  · secret','dim');else cliPrint(`  ☆ ${unesc(a.n)}  · ${unesc(a.h)}`,'dim')}}}},
  {n:'save',cat:'game',d:'Save now (the game also saves every 10 seconds).',fork:1,f:()=>{save();cliOk('saved')}},
  {n:'export',cat:'game',d:'Print a save string you can keep or import later.',fork:1,f:()=>{cliPrint(btoa(unescape(encodeURIComponent(JSON.stringify(S)))),'dim')}},
  {n:'import',cat:'game',a:'<save string>',d:'Load a save string.',fork:1,f:(a,raw)=>{const str=raw.replace(/^\s*import\s+/i,'').trim();try{const s=JSON.parse(decodeURIComponent(escape(atob(str))));if(s&&s.run&&s.meta){S=fix(s);R=S.run;UI.f={};CLI.run=null;boot2();log('save imported','g');cliOk('save imported')}else throw 0}catch(e){cliErr('That is not a valid save string.')}}},
