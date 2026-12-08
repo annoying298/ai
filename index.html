@@ -209,6 +209,7 @@ body.tutopen #main{padding-bottom:300px}
 .ach{display:flex;gap:12px;border:1px solid var(--line);background:var(--pane);padding:12px}.ach i{font-style:normal;font-size:22px;line-height:1;color:var(--line)}
 .ach div{display:flex;flex-direction:column;gap:3px}.ach b{color:var(--dim)}.ach span{font-size:13px;color:var(--dim)}
 .ach.got{border-color:var(--rc,var(--gold));box-shadow:inset 3px 0 0 var(--rc,var(--gold))}.ach.got i{color:var(--rc,var(--gold))}.ach .rr{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--rc);opacity:.85}.ach.lock .rr{opacity:.55}
+.ach .cz{display:none;color:var(--yel);letter-spacing:.03em;margin-top:4px}.ach .cz b{color:var(--hot);font-weight:700;margin-left:4px}.ach.sec{cursor:help}.ach.sec:hover .cz,.ach.sec:focus .cz,.ach.sec:focus-within .cz{display:block}
 .achh{margin:22px 0 0;color:var(--rc);border-bottom:1px solid var(--line);padding-bottom:6px}.achh .dim{font-weight:400;margin-left:8px}.ach.got b{color:var(--ink)}.ach .jk{color:var(--ink);font-style:italic}.ach .dt{font-size:11px}
 #tabs button.newm::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-left:6px;vertical-align:middle;animation:pop .35s both}
 #modal .box.cfp{max-width:480px}
@@ -790,6 +791,8 @@ function autoSwitch(){let n=0;for(const dev of R.devs){const m=minersOf(dev).fin
 const achF=k=>{const f=S.meta.achF||(S.meta.achF={});f[k]=1},AF=k=>!!(S.meta.achF||{})[k];
 const allDev=()=>[...R.devs,...R.store];
 /* n: name · h: how to get it · d: the joke · s: secret until unlocked */
+/* Caesar shift: hints are shifted forward k letters; shift back k to read them */
+const czr=(t,k)=>t.replace(/[a-z]/gi,c=>{const b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+k)%26+b)});
 const ACHR=[{n:'Common',c:'var(--ink)',p:5},{n:'Uncommon',c:'var(--grn)',p:10},{n:'Rare',c:'var(--ice)',p:25},{n:'Epic',c:'var(--vio)',p:50},{n:'Legendary',c:'var(--gold)',p:100}];
 const ACH=[
  {id:'first',r:0,n:'Number go up',h:'Mine your first coin',d:'It is a fraction of a cent. Frame it anyway.',ok:()=>R.earned>0||Object.values(R.coins).some(v=>v>0)},
@@ -832,9 +835,9 @@ const ACH=[
  {id:'speed',r:3,n:'Ludicrous speed',h:'Run time at the highest speed you can unlock',d:'They have gone to plaid.',ok:()=>{const l=up('time');return l>=TR.length-1&&S.speed>=TR[l][1]-1e-9}},
  {id:'grass',r:2,n:'Touch grass',h:'Come back after 8 hours away',d:'The farm missed you. The grass did not.',ok:()=>AF('grass')},
  {id:'hard',r:1,n:'I&#39;m in',h:'Turn on hard mode',d:'Green text, black screen, hoodie optional.',ok:()=>!!S.set.hard},
- {id:'chal',r:2,n:'Show your work',h:'Solve a math challenge',d:'Your maths teacher would be proud and confused.',ok:()=>AF('chal'),s:1},
- {id:'consts',r:3,n:'Mathemagician',h:'Find every hidden constant',d:'You see numbers in everything now. Like a hacker, or an accountant.',ok:()=>S.sec.found.length>=CONSTS.length,s:1},
- {id:'sneaky',r:2,n:'Sneaky ;)',h:'Give yourself money from the browser console',d:'We saw nothing. The achievement saw everything.',ok:()=>AF('sneaky'),s:1}];
+ {id:'chal',r:2,x:'Crack a math challenge, every digit right',k:3,n:'Show your work',h:'Solve a math challenge',d:'Your maths teacher would be proud and confused.',ok:()=>AF('chal'),s:1},
+ {id:'consts',r:3,x:'Each scribble on the walls is a number. Type its first five digits',k:7,n:'Mathemagician',h:'Find every hidden constant',d:'You see numbers in everything now. Like a hacker, or an accountant.',ok:()=>S.sec.found.length>=CONSTS.length,s:1},
+ {id:'sneaky',r:2,x:'Open the browser console and call money add',k:13,n:'Sneaky ;)',h:'Give yourself money from the browser console',d:'We saw nothing. The achievement saw everything.',ok:()=>AF('sneaky'),s:1}];
 function achTick(){if(!R||S.forking)return;const now=Date.now();if(UI.achT&&now-UI.achT<1000)return;UI.achT=now;const A=S.meta.ach||(S.meta.ach={});
  const got=[];for(const a of ACH){if(A[a.id])continue;let ok=false;try{ok=a.ok()}catch(e){}if(!ok)continue;A[a.id]={t:now,run:S.meta.runs+1};S.meta.achNew=(S.meta.achNew||0)+1;got.push(a)}
  if(got.length>3){for(const a of got)log(`★ achievement unlocked: ${unesc(a.n)}`,'y');achPop({n:`${got.length} achievements at once`,d:got.map(a=>a.n).join(' · ')},1)}else got.forEach(a=>achPop(a))}
@@ -846,7 +849,7 @@ function achPop(a,many){if(!many)log(`★ ${ACHR[a.r].n.toLowerCase()} achieveme
  t.addEventListener('click',()=>{act('tab','ach');t.remove()});w.appendChild(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),400)},6000)}
 function achScore(L){return L.reduce((a,x)=>a+ACHR[x.r].p,0)}
 function rAch(){const A=S.meta.ach||{},got=ACH.filter(a=>A[a.id]),n=got.length;S.meta.achNew=0;
- const card=a=>{const u=A[a.id],K=ACHR[a.r];if(!u&&a.s)return `<div class="ach lock" data-k="a${a.id}" style="--rc:${K.c}"><i>?</i><div><span class="rr">${K.n} · secret</span><b>???</b><span>Secret achievement. Keep poking around.</span></div></div>`;
+ const card=a=>{const u=A[a.id],K=ACHR[a.r];if(!u&&a.s)return `<div class="ach lock sec" tabindex="0" data-k="a${a.id}" style="--rc:${K.c}"><i>?</i><div><span class="rr">${K.n} · secret</span><b>???</b><span>Secret achievement. Hover for an encrypted hint.</span><span class="cz">${czr(a.x,a.k)} <b>←${a.k}</b></span></div></div>`;
   return `<div class="ach ${u?'got':'lock'}" data-k="a${a.id}${u?'u':''}" style="--rc:${K.c}"><i>${u?'★':'☆'}</i><div><span class="rr">${K.n} · ${K.p} pts</span><b>${a.n}</b><span class="hw">${a.h}</span>${u?`<span class="jk">${a.d}</span><span class="dt">Run #${u.run} · ${new Date(u.t).toLocaleDateString()}</span>`:''}</div></div>`};
  const tiers=ACHR.map((K,r)=>({K,r,L:ACH.filter(a=>a.r===r)})).reverse();
  return `<h2>Achievements</h2><p class="sub">${n} of ${ACH.length} unlocked, ranked from rarest to most common. Some are earned, some are dumb luck, a few are secrets.</p>
@@ -1843,7 +1846,7 @@ const CMDS=[
    const v=a[1]?a[1]==='on':!S.set[s[1]];if(s[1]==='hard'){setHard(v);return}S.set[s[1]]=v;save();cliOk(`${a[0]}: ${v?'on':'off'}`)}},
  {n:'achievements',al:['ach','trophies'],cat:'game',d:'Your achievements: unlocked, locked and secret.',fork:1,f:()=>{const A=S.meta.ach||{},n=ACH.filter(a=>A[a.id]).length;S.meta.achNew=0;cliPrint(`ACHIEVEMENTS  ${n}/${ACH.length} · score ${achScore(ACH.filter(a=>A[a.id]))}/${achScore(ACH)}`,'i');
   for(let r=ACHR.length-1;r>=0;r--){const L=ACH.filter(a=>a.r===r);cliPrint('');cliPrint(`${ACHR[r].n.toUpperCase()}  ${L.filter(a=>A[a.id]).length}/${L.length} · ${ACHR[r].p} pts each`,'i');
-   for(const a of L){const u=A[a.id];if(u)cliPrint(`  ★ ${unesc(a.n)}  · ${unesc(a.d)}`,'y');else if(a.s)cliPrint('  ☆ ???  · secret','dim');else cliPrint(`  ☆ ${unesc(a.n)}  · ${unesc(a.h)}`,'dim')}}}},
+   for(const a of L){const u=A[a.id];if(u)cliPrint(`  ★ ${unesc(a.n)}  · ${unesc(a.d)}`,'y');else if(a.s)cliPrint(`  ☆ ???  · secret · hint: ${czr(a.x,a.k)}  ←${a.k}`,'dim');else cliPrint(`  ☆ ${unesc(a.n)}  · ${unesc(a.h)}`,'dim')}}}},
  {n:'save',cat:'game',d:'Save now (the game also saves every 10 seconds).',fork:1,f:()=>{save();cliOk('saved')}},
  {n:'export',cat:'game',d:'Print a save string you can keep or import later.',fork:1,f:()=>{cliPrint(btoa(unescape(encodeURIComponent(JSON.stringify(S)))),'dim')}},
  {n:'import',cat:'game',a:'<save string>',d:'Load a save string.',fork:1,f:(a,raw)=>{const str=raw.replace(/^\s*import\s+/i,'').trim();try{const s=JSON.parse(decodeURIComponent(escape(atob(str))));if(s&&s.run&&s.meta){S=fix(s);R=S.run;UI.f={};CLI.run=null;boot2();log('save imported','g');cliOk('save imported')}else throw 0}catch(e){cliErr('That is not a valid save string.')}}},
