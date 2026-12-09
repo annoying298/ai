@@ -1278,8 +1278,9 @@ function maxGroups(t,one){const by={};
  return out}
 /* max out allowing waste: build as many machines with every slot filled as possible, destroying modifications that don't fit */
 function maxFull(t){const by={};for(const d of [...R.devs,...R.store])if(d.type!=='pc'&&(d.mods||[]).length&&(!t||d.type===t))(by[d.type]=by[d.type]||[]).push(d);
- const out=[];for(const k in by){let L=by[k].filter(d=>fitMods(d.mods).keep.length<MODCAP);
-  while(L.length>1){L.sort((a,b)=>fitMods(b.mods).keep.length-fitMods(a.mods).keep.length||modScore(b)-modScore(a));const kd=L[0],rest=L.slice(1),ds=[];let cur=[...kd.mods];
+ const fk=new Map(),kl=d=>{let v=fk.get(d);if(v===undefined){v=fitMods(d.mods).keep.length;fk.set(d,v)}return v};
+ const out=[];for(const k in by){let L=by[k].filter(d=>kl(d)<MODCAP);
+  while(L.length>1){L.sort((a,b)=>kl(b)-kl(a)||modScore(b)-modScore(a));const kd=L[0],rest=L.slice(1),ds=[];let cur=[...kd.mods];
    while(fitMods(cur).keep.length<MODCAP&&rest.length){const base=fitMods(cur).keep.length;let bi=-1,bg=0,bw=1e9;
     rest.forEach((d,i)=>{const g=fitMods([...cur,...d.mods]).keep.length-base,w=d.mods.length-g;if(g>bg||(g===bg&&g>0&&w<bw)){bi=i;bg=g;bw=w}});
     if(bi<0)break;const d=rest.splice(bi,1)[0];ds.push(d);cur.push(...d.mods)}
@@ -1291,7 +1292,12 @@ function cmbPlan(c){const all=[...R.devs,...R.store],kd=all.find(d=>d.id===c.kee
  return {kd,ds,keep:f.keep,drop:f.drop,lost:ds.reduce((a,d)=>a+refund(d),0)}}
 /* the combine planners are slow on big farms: reuse their answers until a machine or modification changes */
 function modSig(){let n=0,m=0,ids=0;for(const L of [R.devs,R.store])for(const d of L){n++;ids+=d.id;m+=(d.mods||[]).length}return n+'|'+m+'|'+ids}
-function modMemo(key,fn){const sg=modSig();if(!UI.mm||UI.mm.s!==sg)UI.mm={s:sg};return key in UI.mm?UI.mm[key]:(UI.mm[key]=fn())}
+function modMemo(key,fn){const sg=modSig(),now=performance.now();if(!UI.mm||(UI.mm.s!==sg&&(UI.mmDirty||now-UI.mm.t>5000))){UI.mm={s:sg,t:now};UI.mmDirty=0}return key in UI.mm?UI.mm[key]:(UI.mm[key]=fn())}
+/* like modMemo, but never blocks a frame: shows the last answer (or nothing yet) and works out a fresh one right after */
+function modLazy(key,fn){const sg=modSig(),now=performance.now(),fresh=UI.mm&&(UI.mm.s===sg||(!UI.mmDirty&&now-UI.mm.t<=5000));
+ if(fresh&&key in UI.mm)return UI.mm[key];(UI.mmQ=UI.mmQ||{})[key]=fn;
+ if(!UI.mmT)UI.mmT=setTimeout(()=>{UI.mmT=0;const q=UI.mmQ;UI.mmQ={};for(const k in q)modMemo(k,q[k]);if(UI.tab==='mods'&&!hardOn()){UI.last='';render()}},16);
+ return UI.mm&&key in UI.mm?UI.mm[key]:null}
 const MODROWS=30;
 function rMods(){
  S.meta.modNew=0;
@@ -1309,8 +1315,8 @@ function rMods(){
  let cb='';
  const ga=modMemo('ga',()=>maxGroups(null,false)),gt=grpTxt(ga);
  const maxAll=`<div class="row"><div><div class="nm">max out everything</div><div class="sp">${ga.length?`combines modded machines of each model so as many as possible fill all ${MODCAP} slots: ${gt.ds+ga.length} machines → ${ga.length} (${gt.full} full), ${gt.ds} scrapped, nothing lost`:'nothing to do: no model has modded machines that fit together'}</div></div><button class="btn" data-a="cmbx" data-v="*" ${ga.length?'':'disabled'}>max all</button></div>`;
- const gw=modMemo('gw',()=>maxFull(null)),ww=gw.reduce((a,g)=>a+g.drop.length,0),wd=gw.reduce((a,g)=>a+g.ds.length,0);
- const maxWaste=`<div class="row"><div><div class="nm">max out everything, allow waste</div><div class="sp">${gw.length?`aims for fully maxed machines instead: ${wd+gw.length} machines → ${gw.length} with all ${MODCAP} slots filled${ww?`, <span class="h">${ww} modification${ww>1?'s':''} wasted</span>`:''}`:'nothing to do: no model has enough modifications left to fill another machine'}</div></div><button class="btn hot" data-a="cmbw" data-v="*" ${gw.length?'':'disabled'}>max all, allow waste</button></div>`;
+ const gw0=modLazy('gw',()=>maxFull(null)),gw=gw0||[],ww=gw.reduce((a,g)=>a+g.drop.length,0),wd=gw.reduce((a,g)=>a+g.ds.length,0);
+ const maxWaste=`<div class="row"><div><div class="nm">max out everything, allow waste</div><div class="sp">${!gw0?'<span class="dim">working out the best combinations…</span>':gw.length?`aims for fully maxed machines instead: ${wd+gw.length} machines → ${gw.length} with all ${MODCAP} slots filled${ww?`, <span class="h">${ww} modification${ww>1?'s':''} wasted</span>`:''}`:'nothing to do: no model has enough modifications left to fill another machine'}</div></div><button class="btn hot" data-a="cmbw" data-v="*" ${gw.length?'':'disabled'}>max all, allow waste</button></div>`;
  if(c){if(![...R.devs,...R.store].some(d=>d.id===c.keep&&d.type===c.t))act('cmbt',c.t);const r=cmbPlan(UI.cmb),g1=modMemo('g1'+c.t,()=>maxGroups(c.t,true))[0];
   cb=`<div class="row" style="margin-top:10px"><div><div class="nm">max out one ${esc(DEV[c.t].n)}</div><div class="sp">${g1?`#${g1.kd.id} takes ${g1.ds.map(d=>'#'+d.id).join(', ')} → ${g1.n} modification${g1.n>1?'s':''}${g1.n>=MODCAP?' (full)':''}, using the fewest machines`:'nothing to do: no two modded machines of this model fit together'}</div></div><button class="btn" data-a="cmbx" data-v="${c.t}" ${g1?'':'disabled'}>max one</button></div>`;
   const w1=modMemo('w1'+c.t,()=>maxFull(c.t))[0];cb+=`<div class="row"><div><div class="nm">max out one ${esc(DEV[c.t].n)}, allow waste</div><div class="sp">${w1?`#${w1.kd.id} takes ${w1.ds.map(d=>'#'+d.id).join(', ')} → all ${MODCAP} slots filled${w1.drop.length?`, <span class="h">${w1.drop.length} wasted: ${esc(modNames(w1.drop))}</span>`:''}`:'nothing to do: not enough modifications on this model to fill a machine'}</div></div><button class="btn hot" data-a="cmbw" data-v="${c.t}" ${w1?'':'disabled'}>max one, allow waste</button></div>`;
@@ -1622,7 +1628,7 @@ function render(){
 }
 
 /* ===================== EVENTS ===================== */
-$('#app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset.v,b)});
+$('#app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;UI.mmDirty=1;act(b.dataset.a,b.dataset.v,b)});
 $('#main').addEventListener('change',e=>{const t=e.target;if(t.dataset.c==='tgt'){const d=R.devs.find(d=>d.id==t.dataset.v);if(d){d.tgt=t.value;log(`${devName(d)} → ${t.value.replace(':',' · ')}`)}t.blur();UI.last='';render()}
  if(t.dataset.c==='fan'){t.blur();UI.last='';render()}
  if(t.id==='oty'){UI.f.oty=t.value;t.blur()}});
