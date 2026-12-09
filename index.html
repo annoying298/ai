@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hashfarm Terminal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE occasion: an idle game played inside a sysadmin's terminal
    IDEA a tmux session on the farm's control box: status line, pane tabs, scrolling logs
@@ -152,6 +152,7 @@ input[type=range]{accent-color:var(--ice);width:100%;max-width:340px;min-height:
 @keyframes hlp{50%{box-shadow:0 0 0 6px rgba(103,212,255,.25)}}
 @media(prefers-reduced-motion:reduce){.hl{animation:none}}
 body.tutopen #main{padding-bottom:300px}
+#catch{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:40;padding:26px 16px}#catch[hidden]{display:none}#catch .box{width:min(440px,100%)}.cbar{height:10px;border:1px solid var(--line,#333);border-radius:5px;overflow:hidden;margin-top:6px}.cbar i{display:block;height:100%;width:0;background:var(--ice,#7cf);transition:width .15s linear}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:30;padding:26px 16px;overflow:auto}
 #modal .box{max-width:520px;width:100%;background:var(--bg)}
 /* effects, events, secrets */
@@ -367,6 +368,7 @@ body.still *,body.still *::before,body.still *::after{animation-duration:.01ms!i
 <div id="fork" hidden></div>
 <aside id="tut" class="tut" hidden aria-live="polite" aria-label="Tutorial"></aside>
 <div id="modal" hidden></div>
+<div id="catch" hidden role="status" aria-live="polite"><div class="box"><h3>catching up</h3><p id="catch-t"></p><div class="cbar"><i id="catch-b"></i></div><p class="dim" style="margin:10px 0 0;font-size:12.5px">The farm kept running while you were away. Every second of it counts.</p></div></div>
 <div id="cli" hidden><div id="cli-out" role="log" aria-live="polite"></div><button id="cli-new" class="btn sm" hidden></button><div id="cli-line"><div id="cli-sug" role="listbox" aria-label="Suggestions" hidden></div><span id="cli-ps"></span><div class="cli-w"><span id="cli-gh" aria-hidden="true"></span><input id="cli-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></div></div></div>
 <div id="bntip" role="tooltip" hidden></div>
 <script>
@@ -505,7 +507,7 @@ function newRun(){
 }
 const cap1=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
 function log(m,c=''){if(!R)return;R.lid=(R.lid||0)+1;R.log.unshift({t:R.t,m,c,i:R.lid});if(R.log.length>150)R.log.length=150}
-function save(){if(!S)return;S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(!S)return;S.last=UI.catching?UI.catching.base+UI.catching.t*1000:Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 /* ===================== MODEL HELPERS ===================== */
 const hMul=()=>S&&S.set.hard?5:1,price=c=>Math.exp(R.mk[c].lp)*M.pm*hMul();
@@ -585,9 +587,12 @@ function minersOf(dev){
  if(dev.type==='pc'){const c=CPU[R.pc.cpu],g=GPU[R.pc.gpu];
   return [{part:'cpu',name:'PC · CPU',h:{randomx:c.h},w:c.w,tol:95,tgt:'VEIL:randomx',on:R.pc.cpuOn,cg:1},
           {part:'gpu',name:'PC · GPU',h:gpuH(g.h),w:g.w,tol:83,vram:g.vram,tgt:dev.tgt,on:1,cg:1}]}
- const d=DEV[dev.type],s=modStats(dev);
- return [{part:'main',name:d.n,h:d.k==='gpu'?gpuH(d.h*s.h):{[d.k]:d.h*s.h},w:d.w*s.w,tol:d.tol+s.t,q:s.q,vram:d.vram,tgt:dev.tgt,on:1,liq:d.liq,cg:d.k==='gpu'}];
+ const ms=dev.mods,c=MINC.get(dev);if(c&&c.ty===dev.type&&c.tg===dev.tgt&&c.m===ms&&c.n===(ms?ms.length:0))return c.r;
+ const d=DEV[dev.type],s=modStats(dev),[tc,ta]=String(dev.tgt).split(':');
+ const r=[{part:'main',name:d.n,h:d.k==='gpu'?gpuH(d.h*s.h):{[d.k]:d.h*s.h},w:d.w*s.w,tol:d.tol+s.t,q:s.q,vram:d.vram,tgt:dev.tgt,on:1,liq:d.liq,cg:d.k==='gpu',tc,ta}];
+ MINC.set(dev,{ty:dev.type,tg:dev.tgt,m:ms,n:ms?ms.length:0,r});return r;
 }
+const MINC=new WeakMap();
 function targetsFor(m){const out=[];for(const c in COINS)for(const a in COINS[c].algos)if(m.h[a])out.push(c+':'+a);return out}
 function blockedWhy(m,k){const[c,a]=k.split(':');if(a==='memhash'&&COINS[c].algos.memhash.dag&&(m.vram||0)<dagSize())return 'DAG > VRAM';return ''}
 function est(m,k){const[c,a]=k.split(':');const hb=(m.h[a]||0)*PROF[R.profile].h*SW[R.sw].m*(1+.05*up('sil'))*M.hash;if(!hb||blockedWhy(m,k))return 0;
@@ -650,7 +655,7 @@ function stepAll(dt,off){
  R.devs.forEach((dev,i)=>{
   dev.trip=Math.max(0,(dev.trip||0)-dt);const out=[],home=dev.type==='pc',fi=i-(pci>=0&&pci<i?1:0),chip=home?HOME_T+32:chipF,gOn=home||gridOn;
   for(const m of minersOf(dev)){
-   const[c,a]=m.tgt.split(':'),base=m.h[a]||0,tol=m.tol+tolB;let why='',f=1,h=0,fl=false;
+   let c,a;if(m.ta){c=m.tc;a=m.ta}else[c,a]=m.tgt.split(':');const base=m.h[a]||0,tol=m.tol+tolB;let why='',f=1,h=0,fl=false;
    if(!dev.on||!m.on)why='off';else if(!gOn)why=R.brk?'breaker':'power cut';else if(!home&&fi>=ports)why='no link';
    else if(!loopOK&&!home)why='loop dry';else if(m.liq&&!L)why='needs liquid';else if(dev.trip>0)why='tripped';
    else if(!base)why='no algo';else if(a==='memhash'&&COINS[c].algos.memhash.dag&&m.vram<dag)why='DAG > VRAM';
@@ -1796,6 +1801,7 @@ $('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if
  if(m==='lfx'){const a=b.dataset.la,v=b.dataset.lv;if(a==='tab'){closeModal();act('tab',v)}else act(a,v);UI.last='';render()}
  if(m==='cfset'){closeModal();act('tab','settings');UI.last='';render()}});
 $('#modal').addEventListener('input',e=>{if(e.target.id==='ans'){UI.f.ans=e.target.value;UI.ansMsg='';const h=fxHtml();if(h!==UI.fxLast){patch($('#modal'),h);UI.fxLast=h}}});
+addEventListener('keydown',e=>{if(UI.catching){e.preventDefault();e.stopImmediatePropagation()}},true);
 $('#modal').addEventListener('keydown',e=>{if(e.target.id!=='ans')return;if(e.key==='Enter')checkAns();if(e.key==='Escape')closeModal()});
 
 /* ===================== HARD MODE: the whole game through one command line ===================== */
@@ -2138,7 +2144,19 @@ function bootLog(){
  if(RAM[R.pc.ram].g<ramNeed())log(`VEIL dataset needs ${ramNeed().toFixed(1)} GB, only ${RAM[R.pc.ram].g} GB free → light mode with periodic flushes`,'y');
  log(`EMBR DAG is ${dagSize().toFixed(1)} GB; the ${GPU[R.pc.gpu].vram} GB GPU can't hold it → mining ZAPP on MemHash-lite`,'y');
 }
-function catchUp(gap){if(!(gap>=1))return;const st=clamp(gap/20000,1,10);UI.away=1;let t=0;while(t<gap){const s=Math.min(st,gap-t);stepAll(s,true);t+=s}UI.away=0}
+function catchUp(gap){if(!(gap>=1))return;const st=clamp(gap/6000,1,10);UI.away=1;let t=0;while(t<gap){const s=Math.min(st,gap-t);stepAll(s,true);t+=s}UI.away=0}
+/* long absences replay in slices: the page is up at once and a progress bar shows how far the replay has got.
+   time that passes during the replay is added on, and a save mid-replay keeps the unreplayed part for next time */
+const CUQ=new MessageChannel();CUQ.port1.onmessage=()=>cuSlice();
+function catchUpAsync(gap,done){if(!(gap>=1)){done&&done(gap||0);return}if(UI.catching){UI.catching.gap+=gap;return}
+ UI.catching={gap,t:0,w0:Date.now(),base:Date.now()-gap*1000,done,st:clamp(gap/6000,1,10),shown:0};UI.away=1;cuSlice()}
+function cuSlice(){const C=UI.catching;if(!C)return;const t0=performance.now(),goal=()=>C.gap+(Date.now()-C.w0)/1000;
+ let g=goal();while(C.t<g-.05&&performance.now()-t0<40){const s=Math.min(C.st,g-C.t);stepAll(s,true);C.t+=s}
+ g=goal();
+ if(C.t<g-.05){if(!C.shown&&performance.now()-t0>=30){C.shown=1;$('#catch').hidden=false}
+  if(C.shown){$('#catch-t').textContent=`Replaying the ${dur(g)} you were away: ${dur(C.t)} done`;$('#catch-b').style.width=(100*C.t/g).toFixed(1)+'%'}
+  CUQ.port2.postMessage(0);return}
+ UI.catching=null;UI.away=0;$('#catch').hidden=true;UI.last='';UI.shown='';render();C.done&&C.done(g)}
 function awayShow(g,cash,coins){if(g<15||S.forking)return;if(g>=28800)achF('grass');if(g>=120)log(`back after ${dur(g)}: cash ${money(cash)}, coins ${money(coins)}`,'i');if(UI.modal)return;UI.modal='away';
  openModal(`<div class="box"><h3>while you were away</h3><p>The farm ran for ${dur(g)}${up('night')?`, with Night shift adding ${up('night')*10}% hashrate`:''}. All of it counted.</p><dl class="kv"><dt>cash</dt><dd>${money(cash)}</dd><dt>coins at market</dt><dd>${money(coins)}</dd></dl><div class="flex pad"><button class="btn" data-m="close">back to work</button></div></div>`)}
 document.addEventListener('visibilitychange',()=>{if(!R||!S)return;if(document.hidden){UI.hid={t:Date.now(),cash:R.cash,h:holdUSD()}}
@@ -2150,11 +2168,12 @@ function start(data){
  if(!s){try{const j=localStorage.getItem(KEY);if(j)s=JSON.parse(j)}catch(e){}}
  if(s&&s.run&&s.meta){S=fix(s);R=S.run;}else fresh();
  stepAll(.05,true);
- let aw=null;if(!S.forking&&S.last){const g=(Date.now()-S.last)/1000,c0=R.cash,h0=holdUSD();catchUp(g);aw=[g,R.cash-c0,holdUSD()-h0]}
- boot2();if(aw)awayShow(...aw);if(S.sec.pick&&!UI.modal)showPick();
+ boot2();const pick=()=>{if(S.sec.pick&&!UI.modal)showPick()};
+ if(!S.forking&&S.last){const g=(Date.now()-S.last)/1000,c0=R.cash,h0=holdUSD();catchUpAsync(g,gg=>{awayShow(gg,R.cash-c0,holdUSD()-h0);pick()})}else pick();
  let wall=Date.now(),sv=0,rd=0;
  setInterval(()=>{const now=Date.now();let dt=(now-wall)/1000;wall=now;if(S.forking)return;
-  if(dt>5){const c0=R.cash,h0=holdUSD();catchUp(dt);if(!document.hidden&&!UI.hid)awayShow(dt,R.cash-c0,holdUSD()-h0);return}
+  if(UI.catching)return;
+  if(dt>5){const c0=R.cash,h0=holdUSD();catchUpAsync(dt,gg=>{if(!document.hidden&&!UI.hid)awayShow(gg,R.cash-c0,holdUSD()-h0)});return}
   let gt=dt*S.speed;while(gt>0){const s=Math.min(.5,gt);stepAll(s,false);gt-=s}lossCheck(dt);
   rd+=dt;if(rd>=.3){rd=0;render()}sv+=dt;if(sv>=10){sv=0;save()}},100);
  window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();return JSON.parse(JSON.stringify(S))});
