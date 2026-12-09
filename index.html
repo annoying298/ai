@@ -398,12 +398,12 @@ const DEV={
 const ROOMS=[{n:'Closet nook',h:'closet',d:1,amb:27,tar:1,c:0},{n:'Spare bedroom',h:'bedroom',d:3,amb:24,tar:1,c:1500},{n:'Detached garage',h:'garage',d:8,amb:17,tar:2,c:6000},{n:'Warehouse unit',h:'warehouse',d:20,amb:21,tar:6,c:60000},{n:'Industrial hall',h:'hall',d:50,amb:19,tar:15,c:500000},{n:'Datacenter floor',h:'dc',d:120,amb:22,tar:30,c:5e6}];
 const POW=[{n:'Power strip',cap:900,c:0},{n:'Dedicated 20 A circuit',cap:2400,c:350},{n:'240 V / 30 A run',cap:7200,c:2200},{n:'100 A sub-panel',cap:24000,c:18000},{n:'400 A three-phase service',cap:160000,c:150000},{n:'Medium-voltage feed',cap:1e6,c:1.5e6},{n:'Substation tap',cap:6e6,c:10e6},{n:'Dedicated substation',cap:25e6,c:60e6},{n:'Transmission-line interconnect',cap:100e6,c:350e6}];
 const DATA=[{n:'USB Wi-Fi dongle',ports:2,lat:85,st:.06,c:0},{n:'Cat5e + 8-port switch',ports:8,lat:25,st:.03,c:120},{n:'Cat6a + 24-port switch',ports:24,lat:9,st:.015,c:2500},{n:'Fibre + 64-port SFP switch',ports:64,lat:3,st:.006,c:60000},{n:'Dark fibre, direct pool peering',ports:256,lat:.8,st:.002,c:1.5e6},{n:'Spine-leaf fabric, 400G uplinks',ports:640,lat:.5,st:.0015,c:9e6},{n:'Private backbone, multi-site',ports:1536,lat:.3,st:.001,c:45e6}];
-const AIR=[{n:'Stock case fans',cap:250,w:10,c:0},{n:'Desk fan',cap:600,w:45,c:40},{n:'Three box fans',cap:1600,w:150,c:300},{n:'Window AC unit',cap:5000,w:1200,c:2000},{n:'Industrial exhaust fans',cap:18000,w:2500,c:30000},{n:'Ducted HVAC',cap:80000,w:12000,c:250000},{n:'Chiller plant',cap:400000,w:50000,c:4e6}];
+const AIR=[{n:'Stock case fans',cap:250,w:10,c:0},{n:'Desk fan',cap:600,w:45,c:40},{n:'Three box fans',cap:1600,w:150,c:300},{n:'Window AC unit',cap:5000,w:1200,c:2000},{n:'Industrial exhaust fans',cap:18000,w:2500,c:30000},{n:'Ducted HVAC',cap:80000,w:12000,c:250000},{n:'Chiller plant',cap:400000,w:50000,c:4e6},{n:'Evaporative cooling hall',cap:1.6e6,w:160000,c:18e6}];
 const LIQ=20000;
-const RAD=[{n:'Radiator bank S',cap:8000,c:0},{n:'Radiator bank L',cap:30000,c:60000},{n:'Dry cooler',cap:120000,c:400000},{n:'Cooling tower',cap:600000,c:2.5e6},{n:'Hyperscale tower',cap:3e6,c:10e6}];
+const RAD=[{n:'Radiator bank S',cap:8000,c:0},{n:'Radiator bank L',cap:30000,c:60000},{n:'Dry cooler',cap:120000,c:400000},{n:'Cooling tower',cap:600000,c:2.5e6},{n:'Hyperscale tower',cap:3e6,c:10e6},{n:'Tower array',cap:12e6,c:45e6},{n:'Seawater exchanger',cap:40e6,c:180e6},{n:'Ocean-cooled platform',cap:120e6,c:650e6}];
 const COOL={water:{n:'Distilled water',boil:98,C:1,off:14,c:300,d:'cheap, holds heat well, boils at 98°C'},glycol:{n:'Glycol mix',boil:118,C:.85,off:15,c:1200,d:'boils at 118°C, so the loop can run hotter safely'},oil:{n:'Mineral oil immersion',boil:175,C:.55,off:8,c:6000,d:'chips sit in oil: only 8°C above the loop'},synth:{n:'Synthetic thermal oil',boil:290,C:.5,off:11,c:25000,d:'runs past 110°C for superheated steam'}};
-const BOIL=[{n:'No boiler',cap:0,c:0},{n:'Flash boiler',cap:1e4,c:30000},{n:'Fire-tube boiler',cap:6e4,c:250000},{n:'Water-tube boiler',cap:3e5,c:1.5e6},{n:'Once-through boiler',cap:1.5e6,c:6e6}];
-const TURB=[{n:'No turbine',eff:0,c:0},{n:'Micro steam turbine',eff:.2,c:20000},{n:'Back-pressure turbine',eff:.32,c:200000},{n:'Multi-stage condensing turbine',eff:.45,c:1.5e6},{n:'Combined-cycle set',eff:.6,c:6e6}];
+const BOIL=[{n:'No boiler',cap:0,c:0},{n:'Flash boiler',cap:1e4,c:30000},{n:'Fire-tube boiler',cap:6e4,c:250000},{n:'Water-tube boiler',cap:3e5,c:1.5e6},{n:'Once-through boiler',cap:1.5e6,c:6e6},{n:'Supercritical boiler',cap:8e6,c:35e6},{n:'Ultra-supercritical boiler',cap:30e6,c:140e6}];
+const TURB=[{n:'No turbine',eff:0,c:0},{n:'Micro steam turbine',eff:.2,c:20000},{n:'Back-pressure turbine',eff:.32,c:200000},{n:'Multi-stage condensing turbine',eff:.45,c:1.5e6},{n:'Combined-cycle set',eff:.6,c:6e6},{n:'Supercritical CO₂ turbine',eff:.66,c:40e6}];
 const PROF={eco:{n:'Eco',h:.85,w:.7},bal:{n:'Balanced',h:1,w:1},turbo:{n:'Turbo',h:1.1,w:1.3}};
 const SWITCHER=8000,AIBOT=15000;
 const EVS=[
@@ -808,12 +808,13 @@ const ACH=[
  {id:'liq',r:2,n:'Liquid assets',h:'Convert to liquid cooling',d:'Finally, an asset that actually flows.',ok:()=>liq()},
  {id:'oil',r:2,n:'Sous vide',h:'Dunk the farm in mineral or synthetic oil',d:'Cooked to perfection at 175°C. Do not add garlic.',ok:()=>liq()&&(R.cool.cl==='oil'||R.cool.cl==='synth')},
  {id:'turb',r:3,n:'Perpetual motion (almost)',h:'Power the farm with its own waste heat through a turbine',d:'Thermodynamics sends its regards and an invoice.',ok:()=>R.cool.turb>0&&D.gen>0},
- {id:'tower',r:3,n:'Big chill',h:'Install a hyperscale cooling tower',d:'Visible from orbit. Mostly steam. Some regret.',ok:()=>liq()&&R.cool.rad>=RAD.length-1},
+ {id:'tower',r:3,n:'Big chill',h:'Install a hyperscale cooling tower',d:'Visible from orbit. Mostly steam. Some regret.',ok:()=>liq()&&R.cool.rad>=4},
  {id:'eco',r:1,n:'Save the planet (a little)',h:'Run the Eco profile with 10 or more machines',d:'Ten crypto miners and a conscience. Pick one.',ok:()=>R.profile==='eco'&&nF()>=10},
  {id:'turbo',r:1,n:'Speed holes',h:'Run the Turbo profile while chips are throttling',d:'It goes faster because it is slower.',ok:()=>R.profile==='turbo'&&nF()>0&&D.chip>minTol()},
  {id:'triple',r:2,n:'Stack overflow',h:'Upgrade a desk to a triple rack',d:'Nine machines, one desk, zero building inspectors.',ok:()=>(R.rack||[]).some(t=>t>=3)},
  {id:'dc',r:3,n:'Cloud provider',h:'Move into a datacenter floor',d:'You are the cloud now. Please update your LinkedIn.',ok:()=>R.room>=ROOMS.length-1},
  {id:'destroy',r:4,n:'I have become the very thing I swore to destroy',h:'Fill a full datacenter floor: 120 triple racks, every slot a GPU server',d:'Next step: float it on the ocean and call it sustainable.',ok:()=>R.room>=ROOMS.length-1&&R.desks>=ROOMS[R.room].d&&Array.from({length:R.desks},(_,d)=>rackT(d)).every(t=>t>=3)&&nF()>=slots()&&R.devs.every(d=>d.type==='pc'||d.type==='srv8')},
+ {id:'ocean',r:4,n:'Sustainable, apparently',h:'Cool the farm with an ocean-cooled platform',d:'The fish are mining crypto now. Nobody asked the fish.',ok:()=>liq()&&R.cool.rad>=RAD.length-1},
  {id:'power',r:4,n:'Unlimited power!',h:'Connect the farm straight to a transmission line',d:'The town&#39;s lights flicker whenever you sell a coin.',ok:()=>R.power>=POW.length-1},
  {id:'tubes',r:4,n:'A series of tubes',h:'Build a private multi-site backbone',d:'It is not a big truck. It is a big truck of fibre.',ok:()=>R.data>=DATA.length-1},
  {id:'hoard',r:3,n:'Hoarder',h:'Keep 100 machines in storage',d:'They might be useful one day. All hundred of them.',ok:()=>R.store.length>=100},
@@ -1298,9 +1299,11 @@ function roomViz(th){
  for(let r=0;r<=rows;r++){const ya=top+r*rh-30;if(ya<y0+10||ya>y1-8)continue;let d=`M${x0+6} ${ya}`;for(let x=x0+26;x<=x1-6;x+=20)d+=` L${x} ${(ya+Math.sin(x/34+r)*5).toFixed(1)}`;
   s+=`<path class="af" d="${d}" stroke="${th?'url(#vaf)':'var(--ice)'}" stroke-width="${th?3:1.5}" opacity="${th?(L?.35:.85):(L||!tier?.12:.3)}" style="animation-duration:${afd}s"/>`}
  // heat blobs
+ let hb='';if(th)defs+=`<clipPath id="vclip"><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}"/></clipPath>`;
  if(th)for(let i=0;i<at.length;i++){const[d,j]=at[i];if(!R.devs[i+P])continue;const w=devW(i);if(w<3)continue;const q=mp(d,j),t=locT(i),cx=q.x+q.w/2,cy=q.y+q.h/2,r=clamp(18+Math.sqrt(w)*1.1,18,74),c=tcol(t,lo,hi);
   defs+=`<radialGradient id="vh${i}"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset=".45" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
-  s+=`<circle class="hb" cx="${cx.toFixed(1)}" cy="${cy}" r="${r.toFixed(0)}" fill="url(#vh${i})"/>`}
+  hb+=`<circle class="hb" cx="${cx.toFixed(1)}" cy="${cy}" r="${r.toFixed(0)}" fill="url(#vh${i})"/>`}
+ if(hb)s+=`<g clip-path="url(#vclip)">${hb}</g>`;
  // cabling (plan view only)
  if(!th){const ld=D.draw/POW[R.power].cap,pc=R.brk?'#5d6b60':ld>.9?'var(--hot)':ld>.7?'#ffb347':'var(--yel)',lastRow=r=>Math.min(own,(r+1)*cols)-1;
   s+=`<line x1="0" y1="${y0+27}" x2="${x0-9}" y2="${y0+27}" stroke="${pc}" stroke-width="3"/><text x="2" y="${y0+20}">Grid</text>`;
@@ -1336,7 +1339,7 @@ function roomViz(th){
   if(tier===3)fg+=`<rect x="${(x0+x1)/2-34}" y="${y0-8}" width="68" height="16" fill="#0f2230" stroke="${ic}"/><text x="${(x0+x1)/2}" y="${y0+3}" text-anchor="middle" class="lb">Window AC</text>`+walls(1,x1,hc);
   if(tier===4)fg+=[0,1,2,3].map(k=>`<rect x="${x0-4}" y="${y0+60+k*12}" width="8" height="6" fill="${ic}" opacity=".6"/>`).join('')+walls(3,x1,hc);
   if(tier===5){fg+=`<rect x="${x0+40}" y="${y0+4}" width="${x1-x0-80}" height="10" fill="#0f2230" stroke="${ic}"/>`;for(let c=0;c<cols;c++)fg+=`<rect x="${gx+c*cw+cw/2-8}" y="${y0+14}" width="16" height="5" fill="${ic}"/>`;fg+=walls(2,x1,hc)}
-  if(tier===6){fg+=`<rect x="612" y="${y0+4}" width="136" height="46" fill="#0f1c22" stroke="${ic}"/><text x="680" y="${y0+31}" text-anchor="middle" class="lb">Chiller plant</text><path d="M612 ${y0+20}H${x1}M612 ${y0+36}H${x1}" stroke="${ic}" stroke-width="2"/>`+walls(3,x0,ic)}
+  if(tier>=6){fg+=`<rect x="612" y="${y0+4}" width="136" height="46" fill="#0f1c22" stroke="${ic}"/><text x="680" y="${y0+31}" text-anchor="middle" class="lb">${tier===6?'Chiller plant':'Evaporative hall'}</text><path d="M612 ${y0+20}H${x1}M612 ${y0+36}H${x1}" stroke="${ic}" stroke-width="2"/>`+walls(3,x0,ic)}
   if(tier>=2)fg+=`<text x="${x0+60}" y="${y1-8}">${esc(A.n.toLowerCase())} · air in → out</text>`}
  // desks and machines
  for(let d=0;d<cnt;d++){const x=dx(d),y=dy(d);
