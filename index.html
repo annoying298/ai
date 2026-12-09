@@ -539,8 +539,8 @@ const minerCost=k=>cost(hwPrice(k));
 const bulkD=n=>clamp(.025*(n-1),0,.25);
 const pctS=x=>(Math.round(x*1000)/10).toString().replace(/\.0$/,'')+'%';
 const orderCost=(k,n)=>Math.ceil(minerCost(k)*n*(1-bulkD(n)));
-const STMAX=Infinity;
-function maxOrder(k,free){let hi=1;while(hi<free&&orderCost(k,Math.min(hi*2,free))<=R.cash)hi*=2;hi=Math.min(hi*2,free);if(!(hi>=1)||orderCost(k,1)>R.cash)return 0;let lo=1;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(orderCost(k,m)<=R.cash)lo=m;else hi=m-1}return lo}
+const STMAX=100;
+function maxOrder(k,free){free=Math.min(free,STMAX);let hi=1;while(hi<free&&orderCost(k,Math.min(hi*2,free))<=R.cash)hi*=2;hi=Math.min(hi*2,free);if(!(hi>=1)||orderCost(k,1)>R.cash)return 0;let lo=1;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(orderCost(k,m)<=R.cash)lo=m;else hi=m-1}return lo}
 /* ---- modifications: random factory variations rolled on every purchase ---- */
 const RAR=[{n:'common',c:'var(--ink)',w:60},{n:'uncommon',c:'var(--grn)',w:28},{n:'rare',c:'var(--ice)',w:10},{n:'epic',c:'var(--vio)',w:2}];
 const MODS={
