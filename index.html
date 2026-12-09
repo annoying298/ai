@@ -65,9 +65,9 @@ h2{font-size:22px;margin:0 0 4px;color:var(--grn);font-weight:800;letter-spacing
 .row .nm{font-weight:600}.row .sp{color:var(--dim);font-size:13px}
 .row>div{min-width:0;overflow-wrap:anywhere}.kv dd,.kv dt{min-width:0;overflow-wrap:anywhere}
 .row.cur0 .nm{color:var(--grn)}
-#cli{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--bg);padding:14px 18px 12px;font-size:14px}#cli[hidden]{display:none}
+#cli{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--bg);padding:14px 18px 12px;font-size:14px}#cli[hidden]{display:none}#cli-new{position:absolute;right:22px;bottom:58px;transition:opacity .15s;z-index:2;box-shadow:0 2px 10px #0008}
 #cli-out{flex:1;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;padding-bottom:6px}#cli-out .cmd{color:var(--ink);font-weight:700;margin-top:8px}#cli-out .hot{color:var(--hot)}#cli-out .htl{color:var(--ice);border-left:2px solid var(--ice);padding-left:10px}#cli-in::placeholder{color:#2f5a6b}
-#cli-line{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px}#cli-ps{color:var(--grn);white-space:nowrap;font-weight:700}#cli-ps.h{color:var(--hot)}
+#cli-line{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px;position:relative}#cli-sug{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 0;box-shadow:0 -6px 18px #0009;max-height:45vh;overflow-y:auto}#cli-sug[hidden]{display:none}#cli-sug .sg{display:grid;grid-template-columns:minmax(9ch,max-content) 1fr;gap:14px;padding:2px 12px;cursor:pointer;line-height:1.45}#cli-sug .sg b{color:var(--grn);font-weight:700;white-space:nowrap}#cli-sug .sg span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cli-sug .sg.on{background:#1b2a22}#cli-sug .sg.on span{color:var(--ink)}#cli-sug .sg:hover{background:#16201b}#cli-sug .more{padding:2px 12px;color:var(--dim);font-size:12px}#cli-sug .kh{padding:3px 12px 1px;color:var(--dim);font-size:12px;border-top:1px solid var(--line);margin-top:3px}#cli.sugon #cli-new{opacity:0;pointer-events:none}#cli-ps{color:var(--grn);white-space:nowrap;font-weight:700}#cli-ps.h{color:var(--hot)}
 .cli-w{position:relative;flex:1;min-width:0}#cli-in{all:unset;display:block;width:100%;font:inherit;color:var(--ink);caret-color:var(--grn);position:relative;z-index:1;white-space:pre}
 #cli-gh{position:absolute;inset:0;color:var(--dim);white-space:pre;pointer-events:none;overflow:hidden;font:inherit}#cli-gh .gv{visibility:hidden}
 .dim{color:var(--dim)}.g{color:var(--grn)}.h{color:var(--hot)}.i{color:var(--ice)}.y{color:var(--yel)}
@@ -367,7 +367,7 @@ body.still *,body.still *::before,body.still *::after{animation-duration:.01ms!i
 <div id="fork" hidden></div>
 <aside id="tut" class="tut" hidden aria-live="polite" aria-label="Tutorial"></aside>
 <div id="modal" hidden></div>
-<div id="cli" hidden><div id="cli-out" role="log" aria-live="polite"></div><div id="cli-line"><span id="cli-ps"></span><div class="cli-w"><span id="cli-gh" aria-hidden="true"></span><input id="cli-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></div></div></div>
+<div id="cli" hidden><div id="cli-out" role="log" aria-live="polite"></div><button id="cli-new" class="btn sm" hidden></button><div id="cli-line"><div id="cli-sug" role="listbox" aria-label="Suggestions" hidden></div><span id="cli-ps"></span><div class="cli-w"><span id="cli-gh" aria-hidden="true"></span><input id="cli-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></div></div></div>
 <div id="bntip" role="tooltip" hidden></div>
 <script>
 {
@@ -548,7 +548,7 @@ const minerCost=k=>cost(hwPrice(k));
 const bulkD=n=>clamp(.025*(n-1),0,.25);
 const pctS=x=>(Math.round(x*1000)/10).toString().replace(/\.0$/,'')+'%';
 const orderCost=(k,n)=>Math.ceil(minerCost(k)*n*(1-bulkD(n)));
-const STMAX=100;
+const STMAX=1000;
 function maxOrder(k,free){free=Math.min(free,STMAX);let hi=1;while(hi<free&&orderCost(k,Math.min(hi*2,free))<=R.cash)hi*=2;hi=Math.min(hi*2,free);if(!(hi>=1)||orderCost(k,1)>R.cash)return 0;let lo=1;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(orderCost(k,m)<=R.cash)lo=m;else hi=m-1}return lo}
 /* ---- modifications: random factory variations rolled on every purchase ---- */
 const RAR=[{n:'common',c:'var(--ink)',w:60},{n:'uncommon',c:'var(--grn)',w:28},{n:'rare',c:'var(--ice)',w:10},{n:'epic',c:'var(--vio)',w:2}];
@@ -713,7 +713,8 @@ const AIL=[null,
 const AIREQ=[null,{ram:0,npu:0},{ram:2,npu:1},{ram:3,npu:2},{ram:4,npu:3}];
 const aiHome=()=>pcIn()>=0&&!!pcDev().on,aiPC=()=>{let L=0;for(let l=1;l<AIREQ.length;l++){const q=AIREQ[l];if(R.pc.ram>=q.ram&&(R.pc.npu||0)>=q.npu)L=l;else break}return L};
 const aiLv=()=>S.meta.ai||0,aiEff=()=>aiHome()?Math.min(aiLv(),aiPC()):0,aiSk=k=>{const i=AIL.findIndex(l=>l&&l.k===k);return aiEff()>=i&&!(S.meta.aiOff||{})[k]};
-const aiSpdAt=n=>[1,1.15,1.4,1.8,2.5][n]||1,aiSpd=()=>aiSpdAt(R.pc.npu||0);
+/* the AI thinks faster with a better NPU and a better CPU; the two multiply */
+const aiSpdAt=n=>[1,1.15,1.4,1.8,2.5][n]||1,aiCpuAt=n=>[1,1.25,1.6,2,2.6][n]||1,aiSpd=()=>aiSpdAt(R.pc.npu||0)*aiCpuAt(R.pc.cpu||0);
 function aiGpu(){return !!S.meta.ai&&R.aiOn!==0&&!R.pc.npu&&aiHome()}
 const reqTxt=l=>{const q=AIREQ[l];return [q.ram?RAM[q.ram].g+' GB RAM':'',q.npu?NPU[q.npu].n.split(' · ')[0]+' NPU':''].filter(Boolean).join(' + ')||'the stock PC'};
 const reqMiss=l=>{const q=AIREQ[l];return [R.pc.ram<q.ram?RAM[q.ram].g+' GB RAM':'',(R.pc.npu||0)<q.npu?'a '+NPU[q.npu].n.split(' · ')[0]+' NPU':''].filter(Boolean).join(' and ')};
@@ -729,6 +730,50 @@ function aiFund(c){let need=c-aiSpare();if(need<=0)return true;const ok=Object.k
 /* what the AI may spend money on: the player switches categories and single miner models off */
 const AIBC=[['miners','New miners'],['pc','PC parts and NPU'],['sw','Miner software'],['space','Desks, racks and rooms'],['power','Power cabling'],['net','Data cabling'],['cool','Cooling']];
 const aiOk=c=>!(S.meta.aiNo||{})[c],aiOkM=k=>aiOk('miners')&&!(S.meta.aiNoM||{})[k];
+/* how the Operator combines modifications: off, norm (never loses a modification) or waste (fills all slots, may lose some) */
+const AICM=[['off','off','I leave modifications alone'],['norm','combine','stacks modded machines of a model so no modification is lost'],['waste','allow waste','aims for fully maxed machines even if some modifications are destroyed']];
+const aiCm=()=>S.meta.aiCm||'norm';
+/* Autopilot mod hunting: once the farm is full, keep buying allowed miners into storage just for their modifications */
+function aiCombine(q){const m=aiCm(),n0=R.devs.length+R.store.length;
+ if(m!=='off'){UI.cfOk=1;try{if(m==='waste'){if(maxFull(null).length)act('cmbw','*')}else if(maxGroups(null,false).length)act('cmbx','*')}finally{UI.cfOk=0}}
+ // rack the best-modded machine of each model: swap a stored one in for a racked one of the same model with fewer modifications
+ let sw=0;for(const d of [...R.store].sort((p,q)=>modScore(q)-modScore(p))){if(!(d.mods||[]).length||d.type==='pc'||(DEV[d.type].liq&&!liq()))continue;
+  let wi=-1,ws=modScore(d);R.devs.forEach((x,i)=>{if(x.type===d.type&&modScore(x)<ws){ws=modScore(x);wi=i}});if(wi<0)continue;
+  const out=R.devs[wi];if(S.meta.aiHunt&&!(out.mods||[]).length)out.hunt=1;d.tgt=out.tgt;d.on=1;R.devs[wi]=d;R.store.splice(R.store.indexOf(d),1,out);sw++}
+ if(sw&&!q)log(`AI: racked ${sw} better-modded machine${sw>1?'s':''} in place of ${sw>1?'ones':'one'} with fewer modifications`,'i');
+ return n0-(R.devs.length+R.store.length)}
+
+/* Autopilot fleet upgrades: once the farm is full, put better machines in place of the weakest racked ones */
+const AIRM=[['off','off','I never take a racked machine out'],['store','store them','I swap weaker machines out for better ones and keep the old ones in storage'],['sell','sell them','I swap weaker machines out for better ones and sell the old ones (70% back)']];
+const aiRm=()=>S.meta.aiRep||'off';
+function devNet(d){const m=minersOf(d)[0];if(!m)return 0;let e=0;for(const t of targetsFor(m))e=Math.max(e,est(m,t));return e-minerW(d.type)*modStats(d).w*D.tar}
+function aiReplace(q,best){const mode=aiRm();if(mode==='off')return false;
+ const cap=POW[R.power].cap*.95,ok=d=>d.type!=='pc'&&!(DEV[d.type].liq&&!liq());
+ const worst=R.devs.map((d,i)=>({d,i})).filter(x=>ok(x.d)).map(x=>(x.v=devNet(x.d),x)).sort((a,b)=>a.v-b.v);let wi=0,inN=0,outV=0,sold=0,got=0;
+ const out=d=>{if(mode==='sell'&&d.type!=='pc'){const g=refund(d);R.cash+=g;got+=g;sold++}else{d.on=1;d.aiOff=0;R.store.push(d)}};
+ const swap=(nd,w)=>{nd.on=1;nd.aiOff=0;R.devs[w.i]=nd;const si=R.store.indexOf(nd);if(si>=0)R.store.splice(si,1);out(w.d);inN++;outV+=w.v};
+ // 1. stored machines that clearly out-earn the weakest racked ones
+ const st=R.store.filter(ok).map(d=>({d,v:devNet(d)})).sort((a,b)=>b.v-a.v);
+ for(const s of st){const w=worst[wi];if(!w||s.v<=0||s.v<w.v*1.2+.01)break;if(potDraw()+minerW(s.d.type)*modStats(s.d).w-minerW(w.d.type)*modStats(w.d).w>cap)continue;swap(s.d,w);wi++}
+ // 2. buy a clearly better model when the gain pays it back within an hour
+ if(best){const k=best.k,nb=devNet({type:k,mods:[],tgt:''}),c=minerCost(k);let n=0;
+  while(n<20&&worst[wi+n]){const w=worst[wi+n],keep=mode==='sell'?refund(w.d):0,gain=nb-Math.max(0,w.v);if(gain<=0||nb<w.v*1.5+.01||(c-keep)/gain>3600)break;n++}
+  if(n>0&&potDraw()+n*(minerW(k)-minerW(worst[wi].d.type))<=cap&&aiFund(orderCost(k,n))){const id0=R.nid,s0=R.spent;UI.force=true;act('dev',k+':'+n);UI.force=false;
+   if(R.spent>s0){const fresh=R.store.filter(d=>d.id>=id0&&d.type===k);for(const nd of fresh){const w=worst[wi];if(!w)break;swap(nd,w);wi++}if(!q)log(`AI: bought ${fresh.length} ${DEV[k].n} to replace weaker machines`,'i')}}}
+ if(!inN)return false;
+ if(!q)log(`AI: swapped ${inN} weaker machine${inN>1?'s':''} for better ones`+(sold?`, sold the old ones for ${money(got)}`:', the old ones are in storage'),'i');
+ return true}
+function aiHunt(q,sp){if(!S.meta.aiHunt||!aiOk('miners'))return;
+ // sell what earlier hunts bought that came without a modification
+ const sell=()=>{let sold=0,got=0;for(let i=R.store.length-1;i>=0;i--){const d=R.store[i];if(d.hunt&&!(d.mods||[]).length){R.cash+=refund(d);got+=refund(d);R.store.splice(i,1);sold++}}
+  if(sold&&!q)log(`AI: sold ${sold} machine${sold>1?'s':''} that came without a modification for ${money(got)}`,'i')};sell();
+ // hunt the allowed model the farm runs most of
+ const cnt={};for(const d of R.devs)if(d.type!=='pc'&&aiOkM(d.type)&&!(DEV[d.type].liq&&!liq()))cnt[d.type]=(cnt[d.type]||0)+1;
+ const k=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];if(!k)return;
+ const c=minerCost(k),n=Math.min(50,Math.floor(sp*.1/c));if(n<1||!aiFund(orderCost(k,n)))return;
+ const id0=R.nid,s0=R.spent;UI.force=true;act('dev',k+':'+n);UI.force=false;if(R.spent<=s0)return;
+ let mod=0;for(const d of R.store)if(d.id>=id0){d.hunt=1;if((d.mods||[]).length)mod++}
+ if(!q)log(`AI: bought ${n} ${DEV[k].n} to hunt for modifications (${mod} came with one)`,'i');sell();aiCombine(q)}
 function aiBuy(c,what,fn,why,cat){if(cat&&!aiOk(cat))return false;if(!aiFund(c))return false;const s0=R.spent;fn();if(R.spent>s0){log(`AI: bought ${what} for ${money(c)}${why?` (${why})`:''}`,'i');return true}return false}
 function aiStep(dt,off){if(!S.meta.ai)return;R.aiE=R.aiE||{};R.aiC=R.aiC||{};const k=1-Math.exp(-dt/600);
  for(const c in COINS){const p=price(c);R.aiE[c]=R.aiE[c]?R.aiE[c]+(p-R.aiE[c])*k:p}
@@ -757,7 +802,7 @@ function aiOperate(q){let n=0;
  let dep=0;while(nF()<slots()&&nF()<DATA[R.data].ports){let bi=-1,bs=0;R.store.forEach((d,i)=>{if(d.type==='pc'||(DEV[d.type].liq&&!liq()))return;const m=minersOf(d).find(x=>x.part!=='cpu');if(!m)return;let e=0;for(const k of targetsFor(m))e=Math.max(e,est(m,k));const s=e-minerW(d.type)*modStats(d).w*fee;if(s>bs){bs=s;bi=i}});
   if(bi<0||potDraw()+minerW(R.store[bi].type)>POW[R.power].cap*.95)break;R.devs.push(R.store.splice(bi,1)[0]);dep++}
  if(dep&&!q)log(`AI: racked ${dep} machine${dep>1?'s':''} from storage`,'i');
- if(maxGroups(null,false).length){UI.cfOk=1;try{act('cmbx','*')}finally{UI.cfOk=0}}}
+ aiCombine(q)}
 function aiEngineer(q){const bn=bottlenecks();
  for(const[key,why]of bn.k){const[a,b,c]=key.split(':');let cst=0,nm='',fn=null;
   if(a==='pc'){const T={ram:RAM,gpu:GPU}[b],i=+c;cst=cost(T[i].c);nm=b==='ram'?T[i].g+' GB RAM':T[i].n;fn=()=>act('pc',b+':'+i)}
@@ -776,14 +821,20 @@ function aiInvest(q){const fee=D.tar,sp=aiSpare()+holdUSD();if(sp<=0)return;
  for(const[T,cur,v,nm]of [[CPU,R.pc.cpu,'cpu',t=>t.n],[GPU,R.pc.gpu,'gpu',t=>t.n],[RAM,R.pc.ram,'ram',t=>t.g+' GB RAM'],[NPU,R.pc.npu||0,'npu',t=>t.n.split(' · ')[0]+' NPU']]){const t=T[cur+1];if(t&&cost(t.c)<=sp*.25&&aiBuy(cost(t.c),nm(t),()=>act('pc',v+':'+(cur+1)),'PC upgrade','pc'))return}
  const sw=SW[R.sw+1];if(sw&&cost(sw.c)<=sp*.5&&D.usd*(sw.m/SW[R.sw].m-1)*1800>=cost(sw.c)&&aiBuy(cost(sw.c),sw.n,()=>act('pc','sw:'+(R.sw+1)),'pays back in under 30 minutes','sw'))return;
  // new miners: best payback first. make room for them first: slots, network ports, power
+ const hunt=()=>{if(nF()>=slots()||nF()>=DATA[R.data].ports){if(!aiReplace(q,best))aiHunt(q,sp)}};
  let best=null;for(const k in DEV){const d=DEV[k];if((d.liq&&!liq())||!aiOkM(k))continue;const m={h:d.k==='gpu'?{memhash:d.h}:{[d.k]:d.h},tgt:'',vram:d.vram||0};let e=0;for(const t of targetsFor(m))e=Math.max(e,est(m,t));
   const net=e-minerW(k)*fee,c=minerCost(k);if(net<=0)continue;const pb=c/net;if(pb<3600&&(!best||pb<best.pb))best={k,pb,c}}
- if(!best)return;const why='room for more miners';
+ if(!best)return hunt();const why='room for more miners';
  if(nF()>=slots()){const o=[];if(R.desks<ROOMS[R.room].d)o.push([deskCost(),'a desk',()=>act('desk')]);const d=rackNext();if(d>=0)o.push([rackCost(d),RACK[rackT(d)+1].n.toLowerCase(),()=>act('rack',String(d))]);
-  if(!o.length&&ROOMS[R.room+1])o.push([cost(ROOMS[R.room+1].c),'the '+ROOMS[R.room+1].n.toLowerCase(),()=>act('room')]);o.sort((x,y)=>x[0]-y[0]);if(o[0])aiBuy(o[0][0],o[0][1],o[0][2],why,'space');return}
- if(nF()>=DATA[R.data].ports){const i=R.data+1;if(DATA[i])aiBuy(cost(DATA[i].c),DATA[i].n,()=>act('data',String(i)),'network ports for more miners','net');return}
+  if(!o.length&&ROOMS[R.room+1])o.push([cost(ROOMS[R.room+1].c),'the '+ROOMS[R.room+1].n.toLowerCase(),()=>act('room')]);o.sort((x,y)=>x[0]-y[0]);if(!(o[0]&&aiBuy(o[0][0],o[0][1],o[0][2],why,'space')))hunt();return}
+ if(nF()>=DATA[R.data].ports){const i=R.data+1;if(!(DATA[i]&&aiBuy(cost(DATA[i].c),DATA[i].n,()=>act('data',String(i)),'network ports for more miners','net')))hunt();return}
  const need=potDraw()+minerW(best.k);if(need>POW[R.power].cap*.9){const i=POW.findIndex((p,i)=>i>R.power&&p.cap*.9>=need);if(i>0)aiBuy(cost(POW[i].c),POW[i].n,()=>act('pow',String(i)),'power for more miners','power');return}
  if(!aiFund(best.c))return;const s0=R.spent;UI.force=true;act('dev',best.k+':1');UI.force=false;if(R.spent>s0&&!q)log(`AI: bought a ${DEV[best.k].n} (pays for itself in about ${dur(best.pb)})`,'i')}
+function aiModHtml(L){if(L<2)return '';const m=aiCm(),h=!!S.meta.aiHunt;
+ return `<h4 class="aih">modifications</h4><p class="dim" style="margin:2px 0 6px">When I combine machines: ${esc(AICM.find(x=>x[0]===m)[2])}.</p>
+ <div class="flex aib">${AICM.map(([k,n])=>`<button class="btn sm ${m===k?'sel':''} ${k==='waste'?'hot':''}" data-a="aicm" data-v="${k}" aria-pressed="${m===k}">${n}</button>`).join('')}</div>
+ ${L>=4?`<h4 class="aih">replace weaker machines</h4><p class="dim" style="margin:2px 0 6px">Once the farm is full: ${esc(AIRM.find(x=>x[0]===aiRm())[2])}. I always rack the copy of a model with the most modifications.</p><div class="flex aib">${AIRM.map(([k,n])=>`<button class="btn sm ${aiRm()===k?'sel':''} ${k==='sell'?'hot':''}" data-a="airep" data-v="${k}" aria-pressed="${aiRm()===k}">${n}</button>`).join('')}</div>`:''}
+ ${L>=4?`<div class="row" style="margin-top:8px"><div><div class="nm">hunt for modifications</div><div class="sp">Once the farm is full, I keep buying the allowed miner model you run most of (up to 10% of spare cash each time I shop, which is every 20 seconds divided by my speed), combine the modded ones and sell the rest back at 70%.${aiOk('miners')?'':' <span class="y">New miners are switched off above.</span>'}${m==='off'?' <span class="y">Combining is off, so modded machines just pile up in storage.</span>':''}</div></div><button class="btn sm ${h?'sel':''}" data-a="aihunt">${h?'on':'off'}</button></div>`:''}`}
 function aiShopHtml(L){if(L<3&&aiLv()<=aiPC())return '';const no=S.meta.aiNo||{},noM=S.meta.aiNoM||{},mOn=aiOk('miners');
  return `<h4 class="aih">what I may buy</h4><p class="dim" style="margin:2px 0 6px">${L>=4?'Autopilot buys whatever pays back fast, ':L>=3?'Engineer buys whatever clears a bottleneck, ':'I only buy PC parts I need to run, '}but only from the switched-on categories.</p>
  <div class="flex aib">${AIBC.map(([k,n])=>`<button class="btn sm ${no[k]?'':'sel'}" data-a="aib" data-v="${k}" aria-pressed="${!no[k]}">${no[k]?'✕':'✓'} ${n}</button>`).join('')}</div>
@@ -793,11 +844,11 @@ function aiBox(){const cs=Object.keys(COINS).filter(c=>R.coins[c]>0),L=aiLv(),nx
  if(!L)return `<div class="box"><h3>AI trading bot</h3><p class="dim" style="margin-top:0">A one-time hire that stays with you through every hard fork. It runs on your home PC and ${AIL[1].d}. Upgrade it later to run more of the farm, and eventually all of it: each level needs a better PC first.</p><button class="btn" data-a="ai" ${R.cash<cost(AIBOT)?'disabled':''}>hire for ${money(cost(AIBOT))}</button></div>`;
  const adv=aiAdvice(),E=aiEff(),home=aiHome(),pl=aiPC(),nxOk=pl>=L+1;
  return `<div class="box"><h3>AI · level ${L} ${AIL[L].n} · ${!home?'offline':R.aiOn===0?'paused':'running'}</h3>
- <p class="dim" style="margin-top:0">⌂ Runs on your home PC · ${R.pc.npu?NPU[R.pc.npu].n+`, reacts ×${+aiSpd().toFixed(2)} faster`:'no NPU, so it borrows 25% of the PC&#39;s GPU'}</p>
+ <p class="dim" style="margin-top:0">⌂ Runs on your home PC · ${R.pc.npu?NPU[R.pc.npu].n:'no NPU, so it borrows 25% of the PC&#39;s GPU'} · ${esc(CPU[R.pc.cpu].n)} · ${aiSpd()>1?`acts ×${+aiSpd().toFixed(2)} faster (NPU ×${+aiSpdAt(R.pc.npu||0).toFixed(2)}, CPU ×${+aiCpuAt(R.pc.cpu||0).toFixed(2)})`:'acts at base speed: a better CPU or an NPU makes it faster'}</p>
  ${!home?'<p class="h">Offline: the home PC is switched off. Switch it on in the Mining pane.</p>':E<L?`<p class="y">Your PC can only run level ${E} ${AIL[E].n}. Level ${E+1} ${AIL[E+1].n} needs ${reqMiss(E+1)}. I will buy ${reqMiss(E+1).includes(' and ')?'them':'it'} myself once spare cash allows, or upgrade the PC pane yourself.</p>`:''}
  <div class="aisk">${AIL.slice(1,L+1).map((l,k)=>{const on=!(S.meta.aiOff||{})[l.k],run=E>=k+1;return `<div class="row"><div><div class="nm">${l.n}${run?'':' <span class="y">· needs '+reqTxt(k+1)+'</span>'}</div><div class="sp">${l.d}</div></div><button class="btn sm ${on?'sel':''}" data-a="aisk" data-v="${l.k}">${on?'on':'off'}</button></div>`}).join('')}</div>
  ${nx?`<div class="row aiup"><div><div class="nm">Upgrade to level ${L+1}: ${nx.n}</div><div class="sp">${nx.d}</div><div class="sp ${nxOk?'g':'y'}">${nxOk?'✓ your PC can run it':'Upgrade the PC first: needs '+reqMiss(L+1)+' (PC pane)'}</div></div><button class="btn" data-a="aiup" ${R.cash<cost(nx.c)||!nxOk?'disabled':''}>${nxOk?'upgrade '+money(cost(nx.c)):'PC too weak'}</button></div>`:'<p class="g" style="margin:10px 0 0">Fully upgraded. The farm runs itself; hard forks are still yours to call.</p>'}
- ${aiShopHtml(L)}
+ ${aiShopHtml(L)}${aiModHtml(L)}
  <dl class="kv" style="margin-top:12px"><dt>cash buffer target</dt><dd class="${R.cash>=aiReserve()?'g':'y'}">${money(aiReserve())}</dd>${cs.map(c=>{const r=aiR(c);return `<dt>${c} vs 10-min average</dt><dd class="${r>=1.06?'g':r<=.9?'h':''}">${r>=1?'+':''}${((r-1)*100).toFixed(1)}% · ${r>=1.06?'selling':r<=.9?'holding (crash)':'waiting'}</dd>`}).join('')}</dl>
  <h4 class="aih">advice</h4>${adv.length?`<ul class="aiadv">${adv.map(([,t])=>`<li>${t}</li>`).join('')}</ul>`:'<p class="g" style="margin:4px 0 0">All good: cash covers the bills and I am waiting for prices to run before selling.</p>'}
  <div class="flex pad"><button class="btn ${R.aiOn===0?'':'sel'}" data-a="aiOn">AI: ${R.aiOn===0?'paused':'on'}</button></div></div>`}
@@ -953,6 +1004,9 @@ function act(a,v,el){
  case 'modall':UI.modAll=!UI.modAll;break;
  case 'cmball':UI.cmbAll=!UI.cmbAll;break;
  case 'aib':{const o=S.meta.aiNo||(S.meta.aiNo={});o[v]=!o[v];const n=(AIBC.find(x=>x[0]===v)||[,v])[1];log(`AI may ${o[v]?'no longer':'now'} buy: ${n.toLowerCase()}`);break}
+ case 'aicm':{if(!AICM.some(x=>x[0]===v))break;S.meta.aiCm=v;log(`AI combining: ${AICM.find(x=>x[0]===v)[1]}`);break}
+ case 'airep':{if(!AIRM.some(x=>x[0]===v))break;S.meta.aiRep=v;log(`AI replacing weaker machines: ${AIRM.find(x=>x[0]===v)[1]}`);break}
+ case 'aihunt':S.meta.aiHunt=!S.meta.aiHunt;log(`AI mod hunting ${S.meta.aiHunt?'on':'off'}`);break;
  case 'aim':{if(!DEV[v])break;const o=S.meta.aiNoM||(S.meta.aiNoM={});o[v]=!o[v];log(`AI may ${o[v]?'no longer':'now'} buy the ${DEV[v].n}`);break}
  case 'aimall':{const o=S.meta.aiNoM={};if(v==='0')for(const k in DEV)o[k]=true;log(`AI may buy ${v==='0'?'no':'every'} miner model`);break}
  case 'aisk':{const o=S.meta.aiOff||(S.meta.aiOff={});o[v]=!o[v];const l=AIL.find(l=>l&&l.k===v);log(`AI ${l?l.n.toLowerCase():v}: ${o[v]?'off':'on'}`);break}
@@ -1283,7 +1337,7 @@ function rPC(){
  <tr><td>miner</td><td>${SW[R.sw].n}</td><td class="n">×${SW[R.sw].m.toFixed(2)}</td><td colspan="2" class="dim">applies to every device</td></tr></table></div>
  <p class="${light?'y':'g'}" style="margin:14px 0 0">RAM ${bar(Math.min(ram,need)/need,20)} ${ram}/${need.toFixed(1)} GB ${light?'→ light mode, 35% speed':'→ full dataset in memory'}</p>
  ${light?`<p class="${D.stall?'h':'dim'}" style="margin:4px 0 0">flush ${bar(fl,20)} ${D.stall?'FLUSHING: reloading dataset chunk':'hashing until RAM fills ('+(6-Math.min(6,R.flush)).toFixed(1)+' s)'}</p>`:''}</div>
- <div class="cols"><div class="box"><h3>CPU</h3>${tierList(CPU,R.pc.cpu,'pc',t=>`${hs(t.h)} RandomX · ${wt(t.w)} · needs ${(2+2.3*Math.ceil(t.cores/8)).toFixed(1)} GB`,'cpu:')}</div>
+ <div class="cols"><div class="box"><h3>CPU</h3>${tierList(CPU,R.pc.cpu,'pc',t=>`${hs(t.h)} RandomX · ${wt(t.w)} · needs ${(2+2.3*Math.ceil(t.cores/8)).toFixed(1)} GB${S.meta.ai&&aiCpuAt(CPU.indexOf(t))>1?` · AI acts ×${+aiCpuAt(CPU.indexOf(t)).toFixed(2)} faster`:''}`,'cpu:')}</div>
  <div class="box"><h3>memory</h3>${tierList(RAM.map(r=>({...r,n:r.g+' GB DDR'})),R.pc.ram,'pc',t=>t.g>=need?'fits the dataset':'too small for this CPU','ram:')}</div>
  <div class="box"><h3>GPU</h3>${tierList(GPU,R.pc.gpu,'pc',t=>`${hs(t.h)} MemHash · ${t.vram} GB VRAM · ${wt(t.w)}`,'gpu:')}<p class="dim">EMBR DAG is ${dagSize().toFixed(2)} GB and grows ~3 GB per hour.</p></div>
  <div class="box"><h3>miner software</h3>${tierList(SW,R.sw,'pc',t=>`×${t.m.toFixed(2)} hashrate on all devices`,'sw:')}</div>
@@ -1739,9 +1793,14 @@ $('#modal').addEventListener('input',e=>{if(e.target.id==='ans'){UI.f.ans=e.targ
 $('#modal').addEventListener('keydown',e=>{if(e.target.id!=='ans')return;if(e.key==='Enter')checkAns();if(e.key==='Escape')closeModal()});
 
 /* ===================== HARD MODE: the whole game through one command line ===================== */
-const CLI={hist:[],hi:0,lid:0,run:null,tabs:0,pend:null};
+const CLI={hist:[],hi:0,lid:0,run:null,tabs:0,pend:null,sel:-1,sl:null,sugOff:0};
 const hardOn=()=>!!(S&&S.set.hard);
-function cliPrint(t,c=''){const o=$('#cli-out');if(!o)return;const d=document.createElement('div');d.className='cl'+(c?' '+c:'');d.textContent=t===''?' ':t;o.appendChild(d);while(o.childElementCount>800)o.firstChild.remove();o.scrollTop=o.scrollHeight}
+/* follow new output only while the reader is at the bottom; their own commands always jump down */
+const cliAtEnd=o=>o.scrollHeight-o.scrollTop-o.clientHeight<48;
+function cliNew(n){const b=$('#cli-new');if(!b)return;CLI.unread=n;b.hidden=!n;if(n)b.textContent=`▼ ${n} new line${n>1?'s':''}`}
+function cliPrint(t,c=''){const o=$('#cli-out');if(!o)return;const stick=c==='cmd'||cliAtEnd(o);const d=document.createElement('div');d.className='cl'+(c?' '+c:'');d.textContent=t===''?' ':t;o.appendChild(d);
+ while(o.childElementCount>800){const f=o.firstChild,h=stick?0:f.offsetHeight;f.remove();if(h)o.scrollTop-=h}
+ if(stick){o.scrollTop=o.scrollHeight;cliNew(0)}else cliNew((CLI.unread||0)+1)}
 function cliOut(L,c){for(const l of [].concat(L))for(const x of String(l).split('\n'))cliPrint(x,c)}
 function h2t(h){const d=document.createElement('div');d.innerHTML=String(h).replace(/<button[\s\S]*?<\/button>/g,'').replace(/<\/(p|h3|h4|li|dd|div|tr|ol|ul)>/g,'$&\n').replace(/<br\s*\/?>/g,'\n').replace(/<\/dt>/g,': ').replace(/<li>/g,'• ');
  return d.textContent.split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean)}
@@ -1780,7 +1839,7 @@ const CMDS=[
    const bn=bottlenecks();for(const w of new Set(bn.k.values()))cliPrint('! '+w,'y');if(net<0)cliPrint('! the farm is losing money. type why','h')}},
  {n:'tip',cat:'basics',d:'One suggestion for what to do next.',f:()=>{if(needRun())cliOut(h2t(tip()),'i')}},
  {n:'log',cat:'basics',a:'[lines]',d:'Show the last lines of the farm log (new lines also appear as they happen).',f:a=>{if(!needRun())return;const n=clamp(+a[0]||15,1,150);for(const l of R.log.slice(0,n).reverse())cliPrint(`[${clock(l.t)}] ${cap1(l.m)}`,l.c)}},
- {n:'clear',al:['cls'],cat:'basics',d:'Clear the screen.',fork:1,f:()=>{$('#cli-out').innerHTML=''}},
+ {n:'clear',al:['cls'],cat:'basics',d:'Clear the screen.',fork:1,f:()=>{$('#cli-out').innerHTML='';cliNew(0)}},
  {n:'why',cat:'basics',d:'If the farm is losing money: why, and how to stop it.',f:()=>{if(needRun())lossText(true)}},
  {n:'fix',cat:'basics',a:'coins|off',d:'Act on the loss advice: move losing machines to better coins, or switch them off.',ac:a=>a.length===1?pre(['coins','off'],a[0]):[],
   f:a=>{if(!needRun())return;if(a[0]==='coins')act('lossre');else if(a[0]==='off')act('lossoff');else cliErr('fix coins  or  fix off')}},
@@ -1804,10 +1863,13 @@ const CMDS=[
   f:a=>{if(!needRun())return;const c=coinOf(a[0]),ty=a[1],p=parseFloat(a[2]),pct=clamp(parseFloat(a[3])||100,1,100);if(!c||!['tp','sl'].includes(ty)||!(p>0))return cliErr('order <coin> <tp|sl> <price> [percent]');
    R.orders.push({c,ty,p,pct});log(`order placed: ${ty==='tp'?'take-profit':'stop-loss'} ${pct}% ${c} at ${px(p)}`)}},
  {n:'cancel',cat:'market',a:'<order number>',d:'Cancel a limit order (numbers from orders).',f:a=>{if(!needRun())return;const i=(+a[0]||0)-1;if(!R.orders[i])return cliErr('No such order. See: orders');R.orders.splice(i,1);cliOk('order cancelled')}},
- {n:'ai',cat:'market',a:'[hire|upgrade|on|off|<skill> on|off|buy [<what> on|off]]',d:'The AI: hire it, upgrade it level by level until it runs the whole farm (except hard forks), pause it, switch single skills, or choose what it may buy (categories and miner models).',ex:['ai hire','ai upgrade','ai op off','ai buy','ai buy cool off','ai buy s21h on','ai buy miners none'],
-  ac:a=>a.length===1?pre(['hire','upgrade','on','off','trade','op','eng','inv','buy'],a[0]):a.length===2&&['trade','op','eng','inv'].includes(a[0])?pre(['on','off'],a[1]):a.length===2&&a[0]==='buy'?pre([...AIBC.map(x=>x[0]),...Object.keys(DEV)],a[1]):a.length===3&&a[0]==='buy'?pre(a[1]==='miners'?['on','off','all','none']:['on','off'],a[2]):[],
+ {n:'ai',cat:'market',a:'[hire|upgrade|on|off|<skill> on|off|buy [<what> on|off]|combine off|normal|waste|replace off|store|sell|hunt on|off]',d:'The AI: hire it, upgrade it level by level until it runs the whole farm (except hard forks), pause it, switch single skills, choose what it may buy (categories and miner models), how it combines modifications, and whether it keeps buying miners to hunt for them.',ex:['ai hire','ai upgrade','ai op off','ai buy','ai buy cool off','ai buy s21h on','ai buy miners none','ai combine waste','ai replace store','ai hunt on'],
+  ac:a=>a.length===1?pre(['hire','upgrade','on','off','trade','op','eng','inv','buy','combine','replace','hunt'],a[0]):a.length===2&&a[0]==='replace'?pre(['off','store','sell'],a[1]):a.length===2&&a[0]==='combine'?pre(['off','normal','waste'],a[1]):a.length===2&&a[0]==='hunt'?pre(['on','off'],a[1]):a.length===2&&['trade','op','eng','inv'].includes(a[0])?pre(['on','off'],a[1]):a.length===2&&a[0]==='buy'?pre([...AIBC.map(x=>x[0]),...Object.keys(DEV)],a[1]):a.length===3&&a[0]==='buy'?pre(a[1]==='miners'?['on','off','all','none']:['on','off'],a[2]):[],
   f:a=>{if(!needRun())return;const s=(a[0]||'').toLowerCase();
    if(!S.meta.ai){if(s!=='hire')return cliOut([`The AI trading bot is not hired. It costs ${money(cost(AIBOT))}, once, and stays for every future run.`,'type: ai hire'],'dim');if(cash(cost(AIBOT),'The AI trading bot'))act('ai');return}
+   if(s==='combine'){const v=(a[1]||'').toLowerCase(),k={off:'off',normal:'norm',norm:'norm',waste:'waste'}[v];if(!v)return cliOut(`AI combining: ${AICM.find(x=>x[0]===aiCm())[1]} (${AICM.find(x=>x[0]===aiCm())[2]}). Change it: ai combine off|normal|waste`,'dim');if(!k)return cliErr('ai combine off|normal|waste');if(aiLv()<2)return cliErr('Combining is an Operator skill (AI level 2).');return act('aicm',k)}
+   if(s==='replace'){const v=(a[1]||'').toLowerCase();if(!v)return cliOut(`AI replacing weaker machines: ${AIRM.find(x=>x[0]===aiRm())[1]} (${AIRM.find(x=>x[0]===aiRm())[2]}). Change it: ai replace off|store|sell`,'dim');if(!AIRM.some(x=>x[0]===v))return cliErr('ai replace off|store|sell');if(aiLv()<4)return cliErr('Replacing machines is an Autopilot skill (AI level 4).');return act('airep',v)}
+   if(s==='hunt'){const v=(a[1]||'').toLowerCase();if(!v)return cliOut(`AI mod hunting is ${S.meta.aiHunt?'on':'off'}. Change it: ai hunt on|off`,'dim');if(!['on','off'].includes(v))return cliErr('ai hunt on|off');if(aiLv()<4)return cliErr('Mod hunting is an Autopilot skill (AI level 4).');if(!!S.meta.aiHunt===(v==='on'))return cliDim(`already ${v}`);return act('aihunt')}
    if(s==='buy'){const w=(a[1]||'').toLowerCase(),v=(a[2]||'').toLowerCase(),no=S.meta.aiNo||{},noM=S.meta.aiNoM||{};
     if(!w){cliPrint('WHAT THE AI MAY BUY  · ai buy <category|model> on|off','i');cliOut(tbl(AIBC.map(([k,n])=>[no[k]?'✕':'✓',k,n])));cliPrint('miner models  · ai buy miners all|none','i');cliOut(tbl(Object.keys(DEV).map(k=>[noM[k]||no.miners?'✕':'✓',k,DEV[k].n])));return}
     if(w==='miners'&&(v==='all'||v==='none'))return act('aimall',v==='all'?'1':'0');
@@ -1984,13 +2046,46 @@ function cliRun(raw){const s=raw.trim();cliPrint(`${$('#cli-ps').textContent} ${
  if(c.n!=='tutorial')htutStep(c.n)}
 function cliCands(v){const parts=v.split(/\s+/);if(parts.length===1)return pre([...CMDS.map(c=>c.n)],parts[0]).filter(n=>!S.forking||findCmd(n).fork);
  const c=findCmd(parts[0]);if(!c||!c.ac)return [];try{return c.ac(parts.slice(1)).map(String)}catch(e){return []}}
-function cliGhost(){const i=$('#cli-in'),g=$('#cli-gh');if(!i||!g)return;const v=i.value;g.textContent='';if(!v||i.selectionStart!==v.length||CLI.pend){g.dataset.s='';return}
- const last=v.split(/\s+/).pop(),cs=cliCands(v),m=cs.find(c=>c.toLowerCase().startsWith(last.toLowerCase())&&c.length>last.length);const suf=m?m.slice(last.length):'';
+
+/* ---- suggestion list above the prompt: every match for the word being typed, with what it does ---- */
+const SGW={on:'switch on',off:'switch off',all:'every one',max:'as many as fit and you can afford',none:'none of them',min:'slowest',
+ normal:'combine without losing a modification',waste:'fill all slots even if some modifications are lost',yes:'confirm',
+ hire:'hire the AI trading bot',upgrade:'upgrade the AI one level',buy:'choose what the AI may buy',combine:'how the AI combines modifications',hunt:'keep buying miners to hunt for modifications',replace:'swap weaker machines for better ones',store:'keep the old ones in storage',sell:'sell the old ones (70% back)',
+ coins:'by coin',miners:'miner models',pc:'home PC parts',power:'power line',cooling:'cooling',room:'room, desks and racks',
+ cpu:'next CPU',gpu:'next PC graphics card',ram:'next RAM upgrade',software:'next miner software',npu:'next NPU',network:'next data cabling',
+ fans:'more fans',liquid:'liquid cooling loop',radiator:'next radiator',coolant:'change the coolant',boiler:'boiler',turbine:'steam turbine',
+ desk:'another desk',rack:'next rack upgrade',switcher:'auto coin switcher',ai:'the AI trading bot',eco:'lower power, less hash',bal:'balanced',turbo:'more hash, more power',
+ x:'time speed ×',1:'one',5:'five',10:'ten'};
+function cliDesc(parts,c){const k=c.toLowerCase();
+ if(!parts.length){const m=findCmd(c);return m?(m.a?m.a+' · ':'')+m.d:''}
+ const c0=findCmd(parts[0]);if(!c0)return '';
+ if(c0.n==='help'){const m=findCmd(c);return m?m.d:''}
+ if(c0.n==='settings'&&CLISET[c])return CLISET[c][0];
+ if(c0.n==='ai'&&parts.length===1){const l=AIL.find(x=>x&&x.k===k);if(l)return `${l.n} skill: ${l.d}`}
+ if(c0.n==='ai'&&parts[1]==='buy'&&parts.length===2){const b=AIBC.find(x=>x[0]===k);if(b)return b[1]}
+ if(DEV[c]){const o=R?R.devs.filter(d=>d.type===c).length+R.store.filter(d=>d.type===c).length:0;return `${DEV[c].n} · ${money(minerCost(c))}${o?` · you own ${o}`:''}`}
+ if(COINS[c.toUpperCase()]){const C=c.toUpperCase();return `${COINS[C].n}${R&&R.coins[C]>0?` · you hold ${+R.coins[C].toPrecision(4)}`:''}`}
+ if(/^\d+$/.test(c)&&R){const d=[...R.devs,...R.store].find(x=>String(x.id)===c);if(d){const n=(d.mods||[]).length;return `${devName(d)} · ${R.devs.includes(d)?(d.on?'racked, on':'racked, off'):'in storage'}${n?` · ${n} modification${n>1?'s':''}`:''}`}}
+ if(COOL[c])return COOL[c].n;
+ return SGW[k]||''}
+function cliSug(){const i=$('#cli-in'),b=$('#cli-sug');if(!i||!b)return;const v=i.value;
+ const hide=()=>{b.hidden=true;CLI.sl=null;CLI.sel=-1;$('#cli').classList.remove('sugon')};
+ if(!v.trim()||CLI.pend||CLI.sugOff||i.selectionStart!==v.length)return hide();
+ const parts=v.split(/\s+/),last=parts.pop(),L=[...new Set(cliCands(v).filter(c=>c.toLowerCase().startsWith(last.toLowerCase())))];
+ if(!L.length||(L.length===1&&L[0].toLowerCase()===last.toLowerCase()))return hide();
+ CLI.sl={parts,L};if(CLI.sel>=L.length)CLI.sel=L.length-1;const sel=CLI.sel,N=8,st=sel<N?0:sel-N+1,shown=L.slice(st,st+N);
+ b.innerHTML=shown.map((c,j)=>{const ix=st+j,d=cliDesc(parts,c);return `<div class="sg ${ix===sel?'on':''}" role="option" aria-selected="${ix===sel}" data-i="${ix}"><b>${esc(c)}</b><span>${esc(d)}</span></div>`}).join('')
+  +(L.length>N?`<div class="more">${st?`${st} above · `:''}${Math.max(0,L.length-st-N)?`${L.length-st-N} more below`:''}</div>`:'')
+  +`<div class="kh">↑ ↓ pick · Tab or Enter fills it in · Esc hides</div>`;
+ b.hidden=false;$('#cli').classList.add('sugon')}
+function cliAccept(c){const i=$('#cli-in'),parts=i.value.split(/\s+/);parts.pop();i.value=[...parts,c].join(' ')+' ';CLI.sel=-1;CLI.sugOff=0;cliGhost();i.focus()}
+function cliGhost(){cliSug();const i=$('#cli-in'),g=$('#cli-gh');if(!i||!g)return;const v=i.value;g.textContent='';if(!v||i.selectionStart!==v.length||CLI.pend){g.dataset.s='';return}
+ const last=v.split(/\s+/).pop(),cs=cliCands(v),pk=CLI.sl&&CLI.sel>=0?CLI.sl.L[CLI.sel]:null,m=pk&&pk.toLowerCase().startsWith(last.toLowerCase())?pk:cs.find(c=>c.toLowerCase().startsWith(last.toLowerCase())&&c.length>last.length);const suf=m&&m.length>last.length?m.slice(last.length):'';
  g.dataset.s=suf;g.innerHTML=`<span class="gv">${esc(v)}</span>${esc(suf)}`}
 function cliComplete(){const i=$('#cli-in'),v=i.value,parts=v.split(/\s+/),last=parts.pop(),cs=cliCands(v).filter(c=>c.toLowerCase().startsWith(last.toLowerCase()));
  if(!cs.length){CLI.tabs=0;return}
  if(cs.length===1){i.value=[...parts,cs[0]].join(' ')+' ';CLI.tabs=0}
- else{let p=cs[0];for(const c of cs)while(!c.toLowerCase().startsWith(p.toLowerCase()))p=p.slice(0,-1);if(p.length>last.length){i.value=[...parts,p].join(' ')}else if(++CLI.tabs>=2||true){cliDim(cs.slice(0,60).join('   ')+(cs.length>60?`   … ${cs.length-60} more`:''));CLI.tabs=0}}
+ else{let p=cs[0];for(const c of cs)while(!c.toLowerCase().startsWith(p.toLowerCase()))p=p.slice(0,-1);if(p.length>last.length){i.value=[...parts,p].join(' ')}else if(CLI.sl&&!$('#cli-sug').hidden){CLI.sel=Math.max(0,CLI.sel)}else if(++CLI.tabs>=2||true){cliDim(cs.slice(0,60).join('   ')+(cs.length>60?`   … ${cs.length-60} more`:''));CLI.tabs=0}}
  cliGhost()}
 function cliBoot(){const o=$('#cli-out');if(!o.dataset.on){o.dataset.on=1;
   cliOut(['hashfarm 1.0 · HARD MODE','Coins are worth 5× more. Math codes are off. Everything happens at this prompt.','Type help for every command, status for the farm, and Tab to autocomplete.','To go back to the normal screen: hardmode off',''],'g')}
@@ -2007,13 +2102,20 @@ function applyHard(){const h=hardOn();document.body.classList.toggle('hard',h);$
 function forkText(){const f=S.forking;if(!f)return;cliOut(f.lines,'dim');cliOk(`hard fork complete · +◆ ${f.g} · ◆ ${S.meta.gb} banked`);cliDim('upgrades lists permanent upgrades · upgrade <id> buys a level · boot starts the next run');cliPrompt()}
 (()=>{const i=$('#cli-in');
  i.addEventListener('keydown',e=>{const k=e.key;
-  if(k==='Enter'){const v=i.value;i.value='';cliRun(v);cliGhost();e.preventDefault();return}
-  if(k==='Tab'){e.preventDefault();cliComplete();return}
+  const sugOn=!$('#cli-sug').hidden&&CLI.sl;
+  if(k==='Enter'&&sugOn&&CLI.sel>=0){cliAccept(CLI.sl.L[CLI.sel]);e.preventDefault();return}
+  if(k==='Enter'){const v=i.value;i.value='';CLI.sugOff=0;CLI.sel=-1;cliRun(v);cliGhost();e.preventDefault();return}
+  if(k==='Tab'){e.preventDefault();if(sugOn&&CLI.sel>=0)cliAccept(CLI.sl.L[CLI.sel]);else cliComplete();return}
+  if((k==='ArrowUp'||k==='ArrowDown')&&sugOn){const n=CLI.sl.L.length;CLI.sel=k==='ArrowDown'?(CLI.sel+1)%n:(CLI.sel<=0?n-1:CLI.sel-1);cliGhost();e.preventDefault();return}
   if(k==='ArrowRight'&&i.selectionStart===i.value.length&&$('#cli-gh').dataset.s){i.value+=$('#cli-gh').dataset.s;cliGhost();e.preventDefault();return}
-  if(k==='ArrowUp'||k==='ArrowDown'){if(!CLI.hist.length)return;CLI.hi=clamp(CLI.hi+(k==='ArrowUp'?-1:1),0,CLI.hist.length);i.value=CLI.hist[CLI.hi]||'';setTimeout(()=>{i.selectionStart=i.selectionEnd=i.value.length;cliGhost()});e.preventDefault();return}
-  if(k==='l'&&e.ctrlKey){$('#cli-out').innerHTML='';e.preventDefault();return}
-  if(k==='Escape'){i.value='';cliGhost()}});
- i.addEventListener('input',cliGhost);i.addEventListener('click',cliGhost);
+  if(k==='ArrowUp'||k==='ArrowDown'){if(!CLI.hist.length)return;CLI.sugOff=1;CLI.hi=clamp(CLI.hi+(k==='ArrowUp'?-1:1),0,CLI.hist.length);i.value=CLI.hist[CLI.hi]||'';setTimeout(()=>{i.selectionStart=i.selectionEnd=i.value.length;cliGhost()});e.preventDefault();return}
+  if(k==='l'&&e.ctrlKey){$('#cli-out').innerHTML='';cliNew(0);e.preventDefault();return}
+  if(k==='Escape'){if(sugOn){CLI.sugOff=1;cliGhost();return}i.value='';cliGhost()}});
+ i.addEventListener('input',()=>{CLI.sugOff=0;CLI.sel=-1;cliGhost()});
+ $('#cli-sug').addEventListener('mousedown',e=>e.preventDefault());
+ $('#cli-sug').addEventListener('click',e=>{const r=e.target.closest('.sg');if(r&&CLI.sl)cliAccept(CLI.sl.L[+r.dataset.i])});i.addEventListener('click',cliGhost);
+ $('#cli-new').addEventListener('click',()=>{const o=$('#cli-out');o.scrollTop=o.scrollHeight;cliNew(0);i.focus()});
+ $('#cli-out').addEventListener('scroll',e=>{if(CLI.unread&&cliAtEnd(e.target))cliNew(0)});
  $('#cli').addEventListener('mouseup',()=>{if(!getSelection().toString())i.focus()});
  document.addEventListener('keydown',e=>{if(!hardOn()||document.activeElement===i||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.length===1||e.key==='Tab'||e.key==='Enter'){i.focus()}});
 })();
