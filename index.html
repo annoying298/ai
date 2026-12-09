@@ -96,6 +96,14 @@ textarea{width:100%;min-height:90px;font-size:12px}
 .slot{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);padding:calc(8px*var(--s,1)) calc(10px*var(--s,1));display:grid;gap:2px;font-size:max(10px,calc(13px*var(--s,1)));background:color-mix(in srgb,var(--hot) var(--h,0%),var(--bg));min-height:calc(76px*var(--s,1))}
 .floor.tiny .slot .ln:not(:last-child){display:none}.floor.tiny .desk.ghost,.floor.tiny .desk.add{font-size:11px}
 .slot:hover{border-color:var(--grn)}
+.floor.cmp{gap:8px;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.floor.cmp .desk{min-height:0;padding:15px 5px 5px;gap:3px;animation:none;content-visibility:auto;contain-intrinsic-size:auto 70px}
+.floor.cmp .desk .dl{font-size:10px;top:1px;left:5px}
+.floor.cmp .slot,.floor.cmp>*{animation:none}
+.slot.t{min-height:22px;padding:0 2px;border:1px solid var(--line);border-bottom:3px solid #3b4a40;font-size:9px;color:var(--dim);display:grid;place-items:center;overflow:hidden;white-space:nowrap;letter-spacing:.02em}.slot.t.ok{color:var(--ink)}
+.slot.t.ok{border-bottom-color:var(--grn)}.slot.t.thr{border-bottom-color:var(--yel)}.slot.t.err{border-bottom-color:var(--hot)}
+.slot.t.md{box-shadow:inset 0 0 0 1px var(--vio)}.slot.t.empty{border:1px dashed var(--line);background:transparent}
+.cleg{color:var(--dim);font-size:12px;margin:6px 0 0}.cleg i{display:inline-block;width:10px;height:4px;margin:0 4px 2px 10px;background:#3b4a40}.cleg .ok{background:var(--grn)}.cleg .thr{background:var(--yel)}.cleg .err{background:var(--hot)}
 .slot:focus-visible{outline:2px solid var(--ice)}
 .slot b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot .ln{display:flex;justify-content:space-between;gap:8px;color:var(--dim)}
@@ -1058,7 +1066,13 @@ function hotClass(){const mt=minTol();return D.chip>mt?'h':D.chip>mt-6?'y':'i'}
 function status(o){if(o.why)return o.why==='off'?['','off']:['err',o.why];if(o.fl)return['thr','RAM flush'];if(o.f<1)return['thr','throttle '+Math.round(o.f*100)+'%'];return['ok',o.light?'light mode':'hashing']}
 function devStatus(i){const os=D.dv[i]||[];let best=['','off'];const rank={err:3,thr:2,ok:1,'':0};for(const o of os){const s=status(o);if(rank[s[0]]>rank[best[0]])best=s}return best}
 function devName(dev){return dev.type==='pc'?'Home PC':DEV[dev.type].n}
-function slot(k){
+/* big floors draw each machine as one small tile: far fewer page elements, no per-tile animation */
+const BIGF=60,bigFloor=()=>slots()>BIGF;
+function slotT(k){const i=k+pcOff(),dev=R.devs[i];
+ if(!dev)return `<button class="slot t empty" data-k="e${k}" data-a="tab" data-v="room" title="Empty slot: buy hardware in the Room pane" aria-label="Empty slot"></button>`;
+ const os=D.dv[i]||[],[cls,txt]=devStatus(i),chip=os[0]?os[0].chip:0,h=Math.round(clamp((chip-45)/55,0,1)*42/6)*6,nm=devName(dev),md=(dev.mods||[]).length;
+ return `<button class="slot t ${cls||'off'}${md?' md':''}" data-k="d${dev.id}" style="--h:${h}%" data-a="tab" data-v="mining" title="${esc(nm)} · ${txt} · ${Math.round(chip)}°C${md?` · ${md} mod${md>1?'s':''}`:''}" aria-label="${esc(nm)}, ${txt}">${dev.type.toUpperCase()}</button>`}
+function slot(k){if(UI.big)return slotT(k);
  const i=k+pcOff(),dev=R.devs[i];
  if(!dev)return `<button class="slot empty" data-k="e${k}" data-a="tab" data-v="room">[ Empty slot ]<br>Buy hardware →</button>`;
  const os=D.dv[i]||[],[cls,txt]=devStatus(i),chip=os[0]?os[0].chip:0,h=clamp((chip-45)/55,0,1)*42;
@@ -1088,7 +1102,7 @@ function homeStrip(){const pi=pcIn();if(pi<0)return '';const d=R.devs[pi],os=D.d
  const ln=os.map(o=>`${o.part==='cpu'?'CPU':'GPU'} ${o.tgt.split(':')[0]} ${hs(o.h)}`).join(' · ');
  return `<div class="homeb"><b>⌂ At home</b><span>Home PC ${d.on?'mining while you study':'switched off'}${d.on&&ln?': '+ln:''}${S.meta.ai?` · AI ${!aiHome()?'<span class="h">offline</span>':R.aiOn===0?'paused':`level ${E} ${AIL[E].n}${E<aiLv()?' <span class="y">(PC too weak for level '+aiLv()+')</span>':''}`}`:''}</span><button class="btn sm" data-a="tab" data-v="pc">PC →</button></div>`}
 function rOverview(){
- const room=ROOMS[R.room];let desks='';const shown=Math.min(room.d,R.desks+3);
+ UI.big=bigFloor();const room=ROOMS[R.room];let desks='';const shown=Math.min(room.d,R.desks+3);
  for(let d=0;d<shown;d++){
   if(d<R.desks){const t=rackT(d),K=RACK[t],o=deskOff(d);let sl='';for(let j=0;j<K.cols*K.lay;j++)sl+=slot(o+j);
    desks+=`<div class="desk r${t}" data-k="k${d}" style="--c:${K.cols}"><span class="dl">${t?K.n+' '+(d+1):'Desk '+(d+1)}</span>${sl}</div>`}
@@ -1098,7 +1112,7 @@ function rOverview(){
  const rows=Object.keys(COINS).filter(c=>D.exp[c]).map(c=>`<dt>${c} <span class="dim">${R.mode[c]}</span></dt><dd>${amt(D.exp[c])}/s · ${money(D.exp[c]*price(c))}/s</dd>`).join('');
  const fn=Math.max(1,R.desks,Math.ceil(slots()/2.5)),fs=clamp(1.08-.13*Math.log2(fn),.5,1);
  return `<h2>${room.n}</h2><p class="sub">${nF()} machine${nF()===1?'':'s'} on ${R.desks} desk${R.desks>1?'s':''} (${slots()} slots) · ambient ${room.amb}°C · run time ${clock(R.t)}</p>${note('pi')}
- <div class="floor${fs<.66?' tiny':''}" style="--s:${fs.toFixed(2)}"><span class="lbl">Floor plan</span><span class="lbr">${liq()?'Liquid loop '+R.T.toFixed(0)+'°C':'Room air '+R.T.toFixed(0)+'°C'}</span>${desks}</div>
+ <div class="floor${fs<.66?' tiny':''}${UI.big?' cmp':''}" style="--s:${fs.toFixed(2)}"><span class="lbl">Floor plan</span><span class="lbr">${liq()?'Liquid loop '+R.T.toFixed(0)+'°C':'Room air '+R.T.toFixed(0)+'°C'}</span>${desks}</div>${UI.big?'<p class="cleg"><b>Compact view</b> for big floors: each tile is one machine. <i class="ok"></i>hashing <i class="thr"></i>throttled <i class="err"></i>error <i class="off"></i>off · redder = hotter · hover a tile for details, click for the Mining pane</p>':''}
  ${homeStrip()}
  <div class="tip">${tip()}</div>
  <div class="cols"><div class="box"><h3>readout</h3><dl class="kv">${rows||'<dt>mining</dt><dd>nothing</dd>'}
@@ -1525,6 +1539,7 @@ function render(){
  const m=$('#main'),ae=document.activeElement;
  if(UI.holding)return;
  if(ae&&m.contains(ae)&&ae.tagName==='SELECT')return;
+ if(UI.shown===UI.tab&&UI.tab==='overview'&&nF()>=120){const now=performance.now();if(now-(UI.ovT||0)<1000){renderFx();renderLoss();tutTick();return}UI.ovT=now}
  const html=PANES[UI.tab]();
  if(UI.shown!==UI.tab){m.innerHTML=html;UI.shown=UI.tab;UI.last=html;m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');m.scrollTop=0}
  else if(html!==UI.last){patch(m,html);UI.last=html}
