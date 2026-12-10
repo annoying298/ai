@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breachline</title>
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--vi:#b99bff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.22em;color:var(--cy)}
+header nav{display:flex;gap:6px}
+.sp{flex:1}
+.shards{color:var(--vi);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--cy)}
+.btn:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:#0f2c3a;border-color:var(--cy);color:#e4f8ff}
+.btn.bad{border-color:#6b2730;color:#ffc9ce}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn.on{border-color:var(--cy);color:var(--cy)}
+main{max-width:1120px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.cy{color:var(--cy)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.vi{color:var(--vi)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--cy);margin:0 0 10px}
+/* title */
+.hero{text-align:center;padding:38px 12px 22px}
+.hero .logo{font-size:clamp(34px,7vw,64px);letter-spacing:.3em;font-weight:800;color:var(--cy);text-shadow:0 0 24px rgba(79,214,255,.45);margin:0 0 6px;padding-left:.3em}
+.hero p{max-width:640px;margin:8px auto;color:var(--dim)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:22px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}
+.how b{color:var(--ink)}
+/* run */
+.hud{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.hud .k{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.08em;display:block}
+.hud .v{font-weight:700;font-size:16px}
+.hpbar{width:180px;height:10px;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:4px}
+.hpbar i{display:block;height:100%;background:var(--gr);transition:width .15s}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;min-height:4px}
+.chip{font-size:12px;border:1px solid #5a2630;color:#ffb3bb;border-radius:20px;padding:2px 9px;background:#1a0c10}
+.chip.u{border-color:#244b5c;color:#a9e8ff;background:#0a1820}
+.stage{position:relative;width:min(100%,calc(100vh - 210px));min-width:300px;aspect-ratio:1;margin:0 auto}
+canvas{display:block;width:100%;height:100%;border:1px solid var(--line);border-radius:12px;background:radial-gradient(circle at 50% 50%,#0c1722 0,#07090d 70%);cursor:crosshair;touch-action:manipulation}
+.ov{position:absolute;inset:0;background:rgba(4,7,10,.86);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;overflow:auto;gap:12px;text-align:center}
+.ov h3{margin:0;font-size:18px;letter-spacing:.08em}
+.ov .sub{color:var(--dim);margin:0;max-width:560px;font-size:14px}
+.cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:100%}
+.card{width:200px;min-height:150px;background:var(--pane2);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .12s,border-color .12s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--cy);outline:none}
+.card .t{font-weight:800}
+.card .d{color:var(--dim);font-size:13.5px;flex:1}
+.card .r{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.card.r0 .r{color:var(--dim)}.card.r1{border-color:#2c5468}.card.r1 .r{color:var(--cy)}.card.r2{border-color:#4f3e79}.card.r2 .r{color:var(--vi)}
+.card.curse{border-color:#5a2630;background:#150b0e}.card.curse .r{color:var(--rd)}.card.curse:hover,.card.curse:focus-visible{border-color:var(--rd)}
+.card .key{font-size:11px;color:var(--dim)}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;width:100%;max-width:640px}
+.shop .it{background:var(--pane2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.shop .it .d{color:var(--dim);font-size:13px;flex:1}
+.build{font-size:13px;color:var(--dim);max-width:640px;width:100%;text-align:left;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 14px}
+.build b{color:var(--ink);font-weight:600}
+.ctl{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+/* lab */
+.labhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.lab{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.lab .u{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.lab .u.cheap{border-color:#2c5468}
+.lab .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.lab .n{font-weight:800}
+.lab .lv{color:var(--dim);font-size:13px}
+.lab .d{color:var(--dim);font-size:13.5px}
+.lab .eff{font-size:14px}
+.lab .bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden}.lab .bar i{display:block;height:100%;background:var(--vi)}
+.lab .buy{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lab .cost{color:var(--vi);font-weight:700;margin-right:auto}
+/* end + stats */
+.end{max-width:620px;margin:20px auto;text-align:center}
+.end .big{font-size:34px;font-weight:800;letter-spacing:.15em;margin:6px 0}
+dl.kv{display:grid;grid-template-columns:1fr auto;gap:4px 18px;text-align:left;max-width:420px;margin:14px auto}
+dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--pane2);border:1px solid var(--cy);border-radius:8px;padding:8px 14px;z-index:20;font-size:14px}
+@media (max-width:640px){.card{width:100%;min-height:0}.hpbar{width:120px}main{padding:10px}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>BREACHLINE</h1>
+ <nav aria-label="Screens">
+  <button class="btn sm" data-go="title">Home</button>
+  <button class="btn sm" data-go="lab">Lab</button>
+  <button class="btn sm" data-go="stats">Stats</button>
+ </nav>
+ <span class="sp"></span>
+ <span>Shards <span class="shards" id="h-shards">0</span></span>
+</header>
+<main>
+ <!-- TITLE -->
+ <section id="s-title" class="scr">
+  <div class="hero">
+   <p class="logo">BREACHLINE</p>
+   <p>Malware is coming for your server. Hold the line for <b class="cy">30 rounds</b>, build your defences between waves, and take on problems that make the run harder but pay out more.</p>
+   <div class="row" style="margin-top:18px">
+    <button class="btn pri" id="b-start">Start run</button>
+    <button class="btn" id="b-resume" hidden>Resume run</button>
+    <button class="btn" data-go="lab">Lab</button>
+   </div>
+   <div class="row" id="threat-row" style="margin-top:14px" hidden></div>
+   <p class="dim" id="t-line" style="margin-top:14px"></p>
+  </div>
+  <div class="how">
+   <div class="box"><h2>Defend</h2><p>Daemons orbit your <b>core</b> and fire at anything in range. <b>Click enemies</b> to zap them yourself. If your integrity hits zero, the run is over.</p></div>
+   <div class="box"><h2>Upgrade</h2><p>After every round, <b>pick one of three upgrades</b> and spend credits in the shop. Rarer upgrades change how your build plays.</p></div>
+   <div class="box"><h2>Suffer</h2><p>Every third round you <b>must take one of two curses</b>. Each curse makes the run harder and adds <b>+12% shards</b> at the end.</p></div>
+   <div class="box"><h2>Research</h2><p>Win or lose, you earn <b class="vi">shards</b>. Spend them in the <b>Lab</b> on permanent upgrades. Each one goes up to level 1,000 and prices keep climbing, so spread your shards around.</p></div>
+  </div>
+ </section>
+
+ <!-- RUN -->
+ <section id="s-run" class="scr" hidden>
+  <div class="hud">
+   <div><span class="k">Round</span><span class="v" id="r-round">1 / 30</span></div>
+   <div><span class="k">Integrity</span><span class="v" id="r-hp">100 / 100</span><div class="hpbar"><i id="r-hpb"></i></div></div>
+   <div><span class="k">Credits</span><span class="v gd" id="r-cr">0</span></div>
+   <div><span class="k">Kills</span><span class="v" id="r-k">0</span></div>
+   <div><span class="k">Threat</span><span class="v rd" id="r-th">0</span></div>
+   <span class="sp"></span>
+   <div><span class="k">Shields</span><span class="v cy" id="r-sh">0</span></div>
+  </div>
+  <div class="chips" id="r-chips"></div>
+  <div class="stage" id="stage">
+   <canvas id="cv" width="800" height="800" aria-label="Battlefield: click enemies to zap them"></canvas>
+   <div class="ov" id="ov" hidden></div>
+  </div>
+  <div class="ctl">
+   <button class="btn sm" data-spd="1">1×</button>
+   <button class="btn sm" data-spd="2">2×</button>
+   <button class="btn sm" data-spd="3">3×</button>
+   <button class="btn sm" id="b-pause">Pause</button>
+   <button class="btn sm bad" id="b-quit">Abandon run</button>
+  </div>
+  <p class="dim" style="text-align:center;font-size:13px;margin:8px 0 0">Space: pause · 1/2/3: pick a card · F: change speed</p>
+ </section>
+
+ <!-- END -->
+ <section id="s-end" class="scr" hidden>
+  <div class="box end" id="end-box"></div>
+ </section>
+
+ <!-- LAB -->
+ <section id="s-lab" class="scr" hidden>
+  <div class="labhead">
+   <h2 style="margin:0">Lab</h2>
+   <span>Shards: <b class="shards" id="l-shards">0</b></span>
+   <span class="sp"></span>
+   <button class="btn sm" id="b-cheap">Buy cheapest</button>
+   <button class="btn pri" id="b-labrun">Start run</button>
+  </div>
+  <p class="dim" style="margin:0 0 14px;font-size:14px">Each upgrade goes up to level 1,000 and changes its stat by 1% per level, compounding. Every level costs a little more than the last, so it's cheaper to raise several upgrades together than to push one. The highlighted card has the cheapest next level.</p>
+  <div class="lab" id="lab"></div>
+ </section>
+
+ <!-- STATS -->
+ <section id="s-stats" class="scr" hidden>
+  <div class="box end">
+   <h2>Stats</h2>
+   <dl class="kv" id="st-kv"></dl>
+   <div class="row" style="margin-top:16px"><button class="btn bad sm" id="b-reset">Reset all progress</button></div>
+  </div>
+ </section>
+</main>
+
+<!-- ===== game core: rules and simulation, no page access (also runs headless for balance tests) ===== -->
+<script id="core">
+const BL=(()=>{
+'use strict';
+const ROUNDS=30,CX=400,CY=400,CORE=24,SPAWN=395,MAXL=1000,CURSE_EVERY=3;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+/* ---- permanent lab upgrades: k is the factor per level, compounding ---- */
+const META=[
+ {id:'dmg',n:'Daemon damage',d:'Damage of every daemon shot',base:10,k:1.01},
+ {id:'rate',n:'Fire rate',d:'Daemon shots per second (above 20 a second, the extra turns into damage)',base:10,k:1.01},
+ {id:'hp',n:'Core integrity',d:'Maximum integrity of your core',base:8,k:1.01},
+ {id:'bonus',n:'Round bonus',d:'Credits from every round bonus',base:8,k:1.01},
+ {id:'seed',n:'Seed funds',d:'Credits you start each run with',base:6,k:1.01},
+ {id:'bounty',n:'Kill bounty',d:'Credits for every enemy destroyed',base:7,k:1.01},
+ {id:'zap',n:'Manual zap',d:'Damage when you click an enemy',base:5,k:1.01},
+ {id:'slow',n:'Latency injection',d:'Enemy movement speed',base:14,k:.999},
+ {id:'firm',n:'Firmware',d:'Strength of every curse you take',base:12,k:.999},
+ {id:'yield',n:'Shard yield',d:'Shards earned at the end of each run',base:20,k:1.005},
+];
+const METAI=Object.fromEntries(META.map(m=>[m.id,m]));
+const metaCost=(m,l)=>Math.ceil(m.base*Math.pow(l+1,1.18));
+const mv=(S,id)=>Math.pow(METAI[id].k,S.meta[id]||0);
+
+/* ---- in-run upgrades. r: 0 common, 1 rare, 2 epic ---- */
+const UPS=[
+ {id:'dmg',n:'Hardened payload',d:'+25% daemon damage',r:0},
+ {id:'rate',n:'Overclocked threads',d:'+20% fire rate',r:0},
+ {id:'daemon',n:'Spawn daemon',d:'+1 daemon orbiting the core',r:1},
+ {id:'range',n:'Wide scan',d:'+15% daemon range',r:0,max:6},
+ {id:'crit',n:'Exploit finder',d:'+10% chance of a critical hit',r:0,max:7},
+ {id:'critd',n:'Kernel panic',d:'+60% critical hit damage',r:1},
+ {id:'chain',n:'Lateral movement',d:'Shots jump to 1 more nearby enemy for 60% damage',r:1,max:5},
+ {id:'splash',n:'Fork bomb',d:'Shots also hit enemies around the target for 40% damage. More picks widen the blast',r:1,max:4},
+ {id:'zap',n:'Root shell',d:'+60% click damage',r:0},
+ {id:'hp',n:'RAID array',d:'+25% max integrity, and repair 25% now',r:0},
+ {id:'regen',n:'Auto-patcher',d:'+4% integrity repaired after every round',r:0,max:8},
+ {id:'bonus',n:'Bug bounty program',d:'+8 credits on every round bonus',r:0},
+ {id:'int',n:'Cold wallet',d:'+4% interest on banked credits after every round',r:1,max:5},
+ {id:'bounty',n:'Trophy logs',d:'+1 credit for every kill',r:0},
+ {id:'shield',n:'Sandbox',d:'Block +1 hit on the core every round',r:1,max:6},
+ {id:'slowf',n:'Tarpit',d:'Enemies near the core move 15% slower',r:1,max:4},
+ {id:'ring',n:'Firewall ring',d:'A burning ring around the core damages everything inside it. More picks make it wider and hotter',r:2,max:5},
+ {id:'exec',n:'Garbage collector',d:'Enemies with less than 10% health left are deleted (+5% per extra pick)',r:2,max:3},
+ {id:'twin',n:'Hyperthreading',d:'Every daemon fires a second shot at a different target',r:2,max:1},
+];
+const UPI=Object.fromEntries(UPS.map(u=>[u.id,u]));
+const RAR=['common','rare','epic'];
+
+/* ---- curses: forced choices. v is the strength of one stack ---- */
+const CURSES=[
+ {id:'ddos',n:'DDoS',d:'+30% more enemies in every wave',v:.3},
+ {id:'enc',n:'Encrypted payloads',d:'Enemies have +25% health',v:.25},
+ {id:'zd',n:'Zero-day',d:'Enemies move 15% faster',v:.15},
+ {id:'leak',n:'Memory leak',d:'Lose 4% of max integrity after every round',v:.04},
+ {id:'budget',n:'Budget cut',d:'Round bonus −25%',v:.25},
+ {id:'lag',n:'Lag spike',d:'Daemons fire 12% slower',v:.12},
+ {id:'blind',n:'Blind spot',d:'Daemon range −12%',v:.12},
+ {id:'rootkit',n:'Rootkit',d:'Enemies repair 2% of their health every second',v:.02},
+ {id:'phish',n:'Phishing',d:'Click damage −40%',v:.4},
+ {id:'infl',n:'Inflation',d:'Shop prices +30%',v:.3},
+ {id:'armor',n:'Hardened malware',d:'20% of enemies spawn armoured, with double health',v:.2},
+ {id:'ransom',n:'Ransomware',d:'Lose 15% of banked credits after every round',v:.15},
+ {id:'spike',n:'Payload spike',d:'Enemies hit the core 25% harder',v:.25},
+ {id:'botnet',n:'Botnet',d:'Every wave brings extra swarms of fast bots',v:1},
+];
+const CUI=Object.fromEntries(CURSES.map(c=>[c.id,c]));
+
+/* ---- enemies ---- */
+const ET={
+ pkt:{n:'Packet',hp:1,spd:38,dmg:6,r:8,col:'#6ef2a0'},
+ worm:{n:'Worm',hp:.55,spd:70,dmg:4,r:6,col:'#ffcc4d'},
+ troj:{n:'Trojan',hp:3.4,spd:22,dmg:14,r:12,col:'#ff8a5c'},
+ swarm:{n:'Bot',hp:.3,spd:58,dmg:2,r:4,col:'#b99bff'},
+ boss:{n:'Ransomware core',hp:45,spd:13,dmg:40,r:26,col:'#ff5d6c'},
+};
+
+/* ---- save ---- */
+const KEY='breachline.save.v1';
+function newSave(){return {v:1,shards:0,meta:{},stats:{runs:0,wins:0,best:0,earned:0,kills:0,curses:0},maxThreat:0,run:null,set:{speed:1}}}
+function fix(s){const d=newSave();if(!s||typeof s!=='object')return d;
+ for(const k in d)if(s[k]==null||typeof s[k]!==typeof d[k])s[k]=d[k];
+ for(const k in d.stats)if(typeof s.stats[k]!=='number')s.stats[k]=d.stats[k];
+ for(const k in s.meta)if(!METAI[k])delete s.meta[k];return s}
+
+/* ---- derived numbers ---- */
+const firm=S=>mv(S,'firm');
+const cs=(S,run,id)=>(run.curses[id]||0)*firm(S);
+function stats(S,run){
+ const u=k=>run.ups[k]||0,c=k=>cs(S,run,k),m=k=>mv(S,k);
+ let rate=1.2*m('rate')*(1+.2*u('rate'))*Math.pow(1-CUI.lag.v,c('lag'));
+ let dmg=5*m('dmg')*(1+.25*u('dmg'))*(1+.15*run.shop.oc);
+ let dn=1+u('daemon')+run.shop.daemon;
+ if(rate>20){dmg*=rate/20;rate=20}
+ if(dn>12){dmg*=dn/12;dn=12}
+ return {rate,dmg,dn,
+  range:170*(1+.15*u('range'))*Math.pow(1-CUI.blind.v,c('blind')),
+  crit:Math.min(.75,.05+.1*u('crit')),critM:2+.6*u('critd'),
+  chain:u('chain'),splash:u('splash')?28+12*u('splash'):0,
+  zap:dmg*2*m('zap')*(1+.6*u('zap'))*Math.pow(1-CUI.phish.v,c('phish')),
+  maxHp:100*m('hp')*(1+.25*u('hp'))*run.leak,
+  regen:.05+.04*u('regen'),
+  bonus:(12+2*run.round+8*u('bonus'))*m('bonus')*Math.pow(1-CUI.budget.v,c('budget')),
+  bounty:(.5+u('bounty'))*m('bounty'),
+  intr:.04*u('int'),
+  shield:u('shield'),
+  slowR:u('slowf')?150:0,slowF:Math.max(.4,1-.15*u('slowf')),
+  ring:u('ring')?{r:55+12*u('ring'),dps:dmg*rate*.5*u('ring')}:null,
+  exec:u('exec')?.05+.05*u('exec'):0,
+  twin:u('twin')>0,
+  price:1+CUI.infl.v*c('infl')};
+}
+const dps=st=>st.dmg*st.rate*st.dn*(1+st.crit*(st.critM-1))*(st.twin?2:1);
+
+/* ---- run lifecycle ---- */
+function newRun(S,threat){
+ const run={round:1,threat:threat||0,credits:25*mv(S,'seed'),kills:0,ups:{},curses:{},curseN:0,shop:{daemon:0,oc:0},leak:1,hp:0,phase:'wave',choices:null,rerolls:0,cleared:0,dealt:0};
+ run.hp=stats(S,run).maxHp;return run}
+function rollChoices(S,run){
+ const pool=UPS.filter(u=>!(u.max&&(run.ups[u.id]||0)>=u.max)),out=[];
+ const w=r=>[60,26+run.round*.5,7+run.round*.45][r];
+ while(out.length<3&&pool.length){let tot=0;for(const u of pool)tot+=w(u.r);let x=Math.random()*tot,i=0;
+  for(;i<pool.length;i++){x-=w(pool[i].r);if(x<=0)break}
+  out.push(pool.splice(Math.min(i,pool.length-1),1)[0].id)}
+ return out}
+function rollCurses(){const p=[...CURSES],o=[];while(o.length<2)o.push(p.splice(Math.floor(Math.random()*p.length),1)[0].id);return o}
+function pickUp(S,run,id){const before=stats(S,run).maxHp;run.ups[id]=(run.ups[id]||0)+1;
+ if(id==='hp'){const mx=stats(S,run).maxHp;run.hp=Math.min(mx,run.hp+(mx-before)+mx*.25)}
+ run.choices=null;run.phase=run.cleared%CURSE_EVERY===0?'curse':'shop';if(run.phase==='curse')run.choices=rollCurses()}
+function pickCurse(S,run,id){run.curses[id]=(run.curses[id]||0)+1;run.curseN++;run.choices=null;run.phase='shop';
+ const mx=stats(S,run).maxHp;if(run.hp>mx)run.hp=mx}
+const rerollCost=(S,run)=>Math.ceil((4+run.round)*Math.pow(1.5,run.rerolls)*stats(S,run).price);
+function reroll(S,run){const c=rerollCost(S,run);if(run.credits<c||run.phase!=='pick')return false;run.credits-=c;run.rerolls++;run.choices=rollChoices(S,run);return true}
+const SHOP=[
+ {id:'rep',n:'Repair',d:'Repair 30% of max integrity',cost:run=>8+3*run.round},
+ {id:'oc',n:'Overclock',d:'+15% daemon damage for the rest of the run',cost:run=>20*Math.pow(1.4,run.shop.oc)},
+ {id:'daemon',n:'Extra daemon',d:'+1 daemon for the rest of the run',cost:run=>45*Math.pow(1.7,run.shop.daemon)},
+];
+const shopCost=(S,run,id)=>Math.ceil(SHOP.find(x=>x.id===id).cost(run)*stats(S,run).price);
+function buy(S,run,id){const c=shopCost(S,run,id),st=stats(S,run);if(run.credits<c)return false;
+ if(id==='rep'){if(run.hp>=st.maxHp-.5)return false;run.hp=Math.min(st.maxHp,run.hp+st.maxHp*.3)}else run.shop[id]++;
+ run.credits-=c;return true}
+
+/* after a wave is survived: pay out, repair, and move to the upgrade pick (or win) */
+function finishRound(S,run){
+ const st=stats(S,run),rep={};
+ if(cs(S,run,'ransom')>0){rep.ransom=run.credits*(1-Math.pow(1-CUI.ransom.v,cs(S,run,'ransom')));run.credits-=rep.ransom}
+ rep.intr=Math.min(run.credits*st.intr,(6+2*run.round)*(run.ups.int||0));
+ rep.bonus=st.bonus;run.credits+=rep.bonus+rep.intr;
+ if(cs(S,run,'leak')>0)run.leak*=Math.pow(1-CUI.leak.v,cs(S,run,'leak'));
+ const mx=stats(S,run).maxHp,h0=run.hp;run.hp=Math.min(mx,run.hp+mx*st.regen);rep.heal=run.hp-h0;
+ run.cleared=run.round;
+ if(run.round>=ROUNDS){rep.end=endRun(S,run,true);return rep}
+ run.round++;run.phase='pick';run.rerolls=0;run.choices=rollChoices(S,run);return rep}
+function shardsFor(S,run,win){const cl=win?ROUNDS:run.cleared;
+ const base=8*Math.pow(cl,1.4),kill=run.kills*.12,wb=win?150:0,cm=1+.12*run.curseN,tm=1+.3*run.threat,ym=mv(S,'yield');
+ return {base,kill,wb,cm,tm,ym,total:Math.floor((base+kill+wb)*cm*tm*ym)}}
+function endRun(S,run,win){const sh=shardsFor(S,run,win);
+ S.shards+=sh.total;S.stats.runs++;S.stats.earned+=sh.total;S.stats.kills+=run.kills;S.stats.curses+=run.curseN;
+ S.stats.best=Math.max(S.stats.best,run.cleared+(win?0:0));
+ if(win){S.stats.wins++;if(run.threat>=S.maxThreat)S.maxThreat=run.threat+1}
+ S.run=null;return {win,round:win?ROUNDS:run.round,cleared:run.cleared,kills:run.kills,curses:run.curseN,threat:run.threat,sh}}
+function buyMeta(S,id,n){const m=METAI[id];let b=0;
+ while(b<n&&(S.meta[id]||0)<MAXL){const c=metaCost(m,S.meta[id]||0);if(S.shards<c)break;S.shards-=c;S.meta[id]=(S.meta[id]||0)+1;b++}return b}
+function buyCheapest(S){let b=0;for(;;){let best=null,bc=Infinity;for(const m of META){const l=S.meta[m.id]||0;if(l>=MAXL)continue;const c=metaCost(m,l);if(c<bc){bc=c;best=m}}
+ if(!best||S.shards<bc)return b;buyMeta(S,best.id,1);b++}}
+
+/* ---- the wave simulation ---- */
+function buildWave(S,run){
+ const r=run.round,c=k=>cs(S,run,k),q=[],dur=9+r*.35;
+ const n=Math.round((6+1.6*r)*(1+CUI.ddos.v*c('ddos')));
+ for(let i=0;i<n;i++){const x=Math.random(),at=Math.random()*dur;let t='pkt';
+  if(r>=7&&x<.12)t='swarm';else if(r>=5&&x<.32)t='troj';else if(r>=3&&x<.55)t='worm';
+  if(t==='swarm'){const a=Math.random()*Math.PI*2;for(let j=0;j<5;j++)q.push({t:at+j*.15,ty:'swarm',a:a+(Math.random()-.5)*.3})}
+  else q.push({t:at,ty:t})}
+ const g=Math.round(2*c('botnet'));
+ for(let k=0;k<g;k++){const at=Math.random()*dur,a=Math.random()*Math.PI*2;for(let j=0;j<6;j++)q.push({t:at+j*.12,ty:'swarm',a:a+(Math.random()-.5)*.25})}
+ if(r%10===0)q.push({t:dur*.45,ty:'boss'});
+ q.sort((a,b)=>a.t-b.t);return q}
+const hpScale=run=>8*Math.pow(1.17,run.round-1)*(1+.4*run.threat);
+function newWorld(S,run){const st=stats(S,run);
+ return {t:0,st,q:buildWave(S,run),qi:0,en:[],beams:[],parts:[],zaps:[],shieldLeft:st.shield,cd:new Array(12).fill(0).map((_,i)=>i*.07),rot:0,endT:0,done:false,lost:false,zapCd:0,hits:0,dealt:0}}
+function spawn(S,run,w,s){const T=ET[s.ty],c=k=>cs(S,run,k),a=s.a??Math.random()*Math.PI*2;
+ let hp=T.hp*hpScale(run)*(1+CUI.enc.v*c('enc'));const armor=s.ty!=='boss'&&Math.random()<Math.min(.8,CUI.armor.v*c('armor'));if(armor)hp*=2;
+ w.en.push({ty:s.ty,x:CX+Math.cos(a)*SPAWN,y:CY+Math.sin(a)*SPAWN,hp,max:hp,armor,r:T.r,
+  spd:T.spd*(1+CUI.zd.v*c('zd'))*mv(S,'slow')*(1+.008*run.round),
+  dmg:T.dmg*(1+.06*(run.round-1))*(1+CUI.spike.v*c('spike'))*(1+.3*run.threat),d:SPAWN,dead:false,hitT:0})}
+function kill(S,run,w,e){if(e.dead)return;e.dead=true;run.kills++;run.credits+=w.st.bounty;
+ const T=ET[e.ty],n=e.ty==='boss'?40:6;for(let i=0;i<n&&w.parts.length<400;i++){const a=Math.random()*6.283,v=40+Math.random()*120;w.parts.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.4,c:T.col})}}
+function hurt(S,run,w,e,d){if(e.dead)return;e.hp-=d;w.dealt+=d;e.hitT=.08;if(e.hp<=0||(w.st.exec&&e.hp<e.max*w.st.exec&&e.ty!=='boss'))kill(S,run,w,e)}
+function shoot(S,run,w,sx,sy,tg){const st=w.st,crit=Math.random()<st.crit,d=st.dmg*(crit?st.critM:1);
+ w.beams.push({x1:sx,y1:sy,x2:tg.x,y2:tg.y,l:.12,c:crit?2:0});hurt(S,run,w,tg,d);
+ if(st.splash){for(const o of w.en)if(o!==tg&&!o.dead&&(o.x-tg.x)**2+(o.y-tg.y)**2<st.splash**2)hurt(S,run,w,o,d*.4);w.beams.push({x1:tg.x,y1:tg.y,x2:tg.x,y2:tg.y,l:.18,c:3,r:st.splash})}
+ if(st.chain){const hit=new Set([tg]);let cur=tg,cd=d;
+  for(let k=0;k<st.chain;k++){let nb=null,bd=110*110;for(const o of w.en){if(o.dead||hit.has(o))continue;const q=(o.x-cur.x)**2+(o.y-cur.y)**2;if(q<bd){bd=q;nb=o}}
+   if(!nb)break;cd*=.6;hit.add(nb);w.beams.push({x1:cur.x,y1:cur.y,x2:nb.x,y2:nb.y,l:.12,c:1});hurt(S,run,w,nb,cd);cur=nb}}}
+function step(S,run,w,dt){
+ if(w.done)return;const st=w.st;w.t+=dt;w.zapCd=Math.max(0,w.zapCd-dt);
+ while(w.qi<w.q.length&&w.q[w.qi].t<=w.t)spawn(S,run,w,w.q[w.qi++]);
+ const rk=cs(S,run,'rootkit')*CUI.rootkit.v;
+ for(const e of w.en){if(e.dead)continue;
+  if(rk&&e.hp<e.max)e.hp=Math.min(e.max,e.hp+e.max*rk*dt);
+  if(st.ring&&e.d<st.ring.r+e.r)hurt(S,run,w,e,st.ring.dps*dt);if(e.dead)continue;
+  const f=st.slowR&&e.d<st.slowR?st.slowF:1,dx=CX-e.x,dy=CY-e.y,dd=Math.hypot(dx,dy)||1,mvd=e.spd*f*dt;
+  e.x+=dx/dd*mvd;e.y+=dy/dd*mvd;e.d=dd-mvd;e.hitT=Math.max(0,e.hitT-dt);
+  if(e.d<=CORE+e.r){e.dead=true;w.hits++;if(w.shieldLeft>0){w.shieldLeft--;w.beams.push({x1:e.x,y1:e.y,x2:e.x,y2:e.y,l:.3,c:4,r:CORE+10})}else run.hp-=e.dmg}}
+ w.rot+=dt*.7;
+ for(let i=0;i<st.dn;i++){w.cd[i]-=dt;if(w.cd[i]>0)continue;
+  let a=null,b=null,ad=1e9,bd=1e9;for(const e of w.en){if(e.dead||e.d>st.range)continue;if(e.d<ad){b=a;bd=ad;a=e;ad=e.d}else if(e.d<bd){b=e;bd=e.d}}
+  if(!a){w.cd[i]=0;continue}
+  const an=w.rot+i*6.283/st.dn,sx=CX+Math.cos(an)*42,sy=CY+Math.sin(an)*42;
+  shoot(S,run,w,sx,sy,a);if(st.twin)shoot(S,run,w,sx,sy,b&&!b.dead?b:a);
+  w.cd[i]+=1/st.rate;if(w.cd[i]<-1/st.rate)w.cd[i]=0}
+ if(w.en.some(e=>e.dead))w.en=w.en.filter(e=>!e.dead);
+ for(const b of w.beams)b.l-=dt;if(w.beams.length)w.beams=w.beams.filter(b=>b.l>0);
+ for(const p of w.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.94;p.vy*=.94;p.l-=dt}if(w.parts.length)w.parts=w.parts.filter(p=>p.l>0);
+ for(const z of w.zaps)z.l-=dt;if(w.zaps.length)w.zaps=w.zaps.filter(z=>z.l>0);
+ run.dealt=(run.dealt||0);
+ if(run.hp<=0){run.hp=0;w.done=true;w.lost=true;return}
+ if(w.qi>=w.q.length&&!w.en.length){w.endT+=dt;if(w.endT>.7)w.done=true}}
+function zap(S,run,w,x,y){if(w.zapCd>0||w.done)return false;let best=null,bd=30*30;
+ for(const e of w.en){if(e.dead)continue;const q=(e.x-x)**2+(e.y-y)**2-e.r*e.r;if(q<bd){bd=q;best=e}}
+ if(!best)return false;w.zapCd=.1;w.zaps.push({x:best.x,y:best.y,l:.18});hurt(S,run,w,best,w.st.zap);return true}
+
+return {ROUNDS,CX,CY,CORE,SPAWN,MAXL,CURSE_EVERY,META,METAI,UPS,UPI,RAR,CURSES,CUI,ET,SHOP,KEY,
+ newSave,fix,stats,dps,mv,metaCost,newRun,rollChoices,pickUp,pickCurse,reroll,rerollCost,shopCost,buy,finishRound,shardsFor,endRun,buyMeta,buyCheapest,newWorld,step,zap,hpScale,cs};
+})();
+if(typeof module!=='undefined')module.exports=BL;
+</script>
+
+<!-- ===== page: screens, drawing and input ===== -->
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(n){if(!isFinite(n))return '∞';const a=Math.abs(n);if(a<1000)return (a<10&&a%1?n.toFixed(1):Math.floor(n).toString());
+ const u=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No'];let i=-1,v=a;while(v>=1000&&i<u.length-1){v/=1000;i++}
+ if(v>=1000)return n.toExponential(2);return (n<0?'-':'')+v.toFixed(v<10?2:v<100?1:0)+u[i]}
+const pct=x=>x===1?'0%':(x>1?'+':'−')+fmt(Math.abs(x-1)*100)+'%';
+
+let S;try{S=BL.fix(JSON.parse(localStorage.getItem(BL.KEY)))}catch(e){S=BL.newSave()}
+const save=()=>{try{localStorage.setItem(BL.KEY,JSON.stringify(S))}catch(e){}};
+let W=null,paused=false,scr='title',acc=0,last=performance.now();
+
+/* ---------- screens ---------- */
+function go(id){scr=id;for(const s of $$('.scr'))s.hidden=s.id!=='s-'+id;
+ if(id==='title')drawTitle();if(id==='lab')drawLab();if(id==='stats')drawStats();if(id==='run')drawRun();hdr()}
+function hdr(){$('#h-shards').textContent=fmt(S.shards)}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(scr==='run'&&S.run&&S.run.phase==='wave'&&!paused)setPause(true);go(g.dataset.go)}});
+
+function drawTitle(){const r=S.run;$('#b-resume').hidden=!r;$('#b-start').textContent=r?'New run':'Start run';
+ const tr=$('#threat-row');tr.hidden=S.maxThreat<1;
+ if(S.maxThreat>=1){S.set.threat=Math.min(S.set.threat||0,S.maxThreat);
+  tr.innerHTML='<span class="dim">Threat level:</span>'+Array.from({length:S.maxThreat+1},(_,i)=>`<button class="btn sm ${i===(S.set.threat||0)?'on':''}" data-th="${i}">${i}</button>`).join('')+`<span class="dim" style="font-size:13px">tougher enemies, +30% shards per level</span>`}
+ $('#t-line').textContent=S.stats.runs?`${S.stats.runs} run${S.stats.runs===1?'':'s'} · ${S.stats.wins} win${S.stats.wins===1?'':'s'} · best ${S.stats.best} rounds cleared`:'Your first run will be short. That is fine: shards from every run make the next one easier.'}
+$('#threat-row').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.set.threat=+b.dataset.th;save();drawTitle()});
+function startRun(){if(S.run&&!confirm('Abandon the current run? You will get shards for the rounds you cleared.'))return;
+ if(S.run)quitRun(true);S.run=BL.newRun(S,S.set.threat||0);W=null;save();go('run');beginWave()}
+$('#b-start').onclick=startRun;$('#b-labrun').onclick=startRun;
+$('#b-resume').onclick=()=>{go('run');if(S.run.phase==='wave')beginWave()};
+
+/* ---------- run ---------- */
+function beginWave(){const r=S.run;r.phase='wave';W=BL.newWorld(S,r);paused=false;$('#b-pause').textContent='Pause';save();drawRun()}
+function setPause(p){paused=p;$('#b-pause').textContent=p?'Resume':'Pause'}
+$('#b-pause').onclick=()=>{if(S.run&&S.run.phase==='wave')setPause(!paused)};
+$$('[data-spd]').forEach(b=>b.onclick=()=>{S.set.speed=+b.dataset.spd;save();spdBtns()});
+const spdBtns=()=>$$('[data-spd]').forEach(b=>b.classList.toggle('on',+b.dataset.spd===S.set.speed));
+$('#b-quit').onclick=()=>{if(S.run&&confirm('Abandon this run? You will get shards for the rounds you cleared.'))quitRun()};
+function quitRun(silent){const r=S.run;r.cleared=Math.max(r.cleared,r.round-1);const res=BL.endRun(S,r,false);W=null;save();if(!silent)showEnd(res)}
+
+function hud(){const r=S.run;if(!r)return;const st=BL.stats(S,r);
+ $('#r-round').textContent=`${r.round} / ${BL.ROUNDS}`;
+ $('#r-hp').textContent=`${fmt(Math.max(0,r.hp))} / ${fmt(st.maxHp)}`;
+ const f=clampF(r.hp/st.maxHp);const b=$('#r-hpb');b.style.width=(f*100).toFixed(1)+'%';b.style.background=f>.5?'var(--gr)':f>.25?'var(--gd)':'var(--rd)';
+ $('#r-cr').textContent=fmt(r.credits);$('#r-k').textContent=fmt(r.kills);$('#r-th').textContent=r.threat;
+ $('#r-sh').textContent=W&&r.phase==='wave'?W.shieldLeft:st.shield}
+function chips(){const r=S.run;const c=Object.entries(r.curses).map(([k,n])=>`<span class="chip" title="${esc(BL.CUI[k].d)}">${esc(BL.CUI[k].n)}${n>1?' ×'+n:''}</span>`);
+ const u=Object.entries(r.ups).map(([k,n])=>`<span class="chip u" title="${esc(BL.UPI[k].d)}">${esc(BL.UPI[k].n)}${n>1?' ×'+n:''}</span>`);
+ $('#r-chips').innerHTML=c.join('')+u.join('')}
+function drawRun(){if(!S.run){go('title');return}spdBtns();hud();chips();overlay()}
+
+function card(id,i,curse){const U=curse?BL.CUI[id]:BL.UPI[id],have=curse?(S.run.curses[id]||0):(S.run.ups[id]||0);
+ return `<button class="card ${curse?'curse':'r'+U.r}" data-pick="${id}"><span class="r">${curse?'curse':BL.RAR[U.r]}</span><span class="t">${esc(U.n)}</span><span class="d">${esc(U.d)}</span><span class="key">${have?(curse?'taken ':'owned ')+have+'× · ':''}press ${i+1}</span></button>`}
+function buildHtml(st){const r=S.run;
+ return `<div class="build"><span>Damage per second <b>${fmt(BL.dps(st))}</b></span><span>Daemons <b>${st.dn}</b></span><span>Shot damage <b>${fmt(st.dmg)}</b></span><span>Fire rate <b>${st.rate.toFixed(2)}/s</b></span><span>Range <b>${Math.round(st.range)}</b></span><span>Crit <b>${Math.round(st.crit*100)}% ×${st.critM.toFixed(1)}</b></span><span>Click damage <b>${fmt(st.zap)}</b></span><span>Round bonus <b>${fmt(st.bonus)}</b></span><span>Next enemy health <b>×${fmt(BL.hpScale({round:r.round,threat:r.threat})/8)}</b></span></div>`}
+function overlay(){const r=S.run,ov=$('#ov');if(!r||r.phase==='wave'){ov.hidden=true;return}ov.hidden=false;const st=BL.stats(S,r);
+ if(r.phase==='pick'){const rc=BL.rerollCost(S,r);
+  ov.innerHTML=`<h3 class="cy">Round ${r.cleared} cleared</h3>${rep()}<p class="sub">Pick one upgrade.</p><div class="cards">${r.choices.map((id,i)=>card(id,i,false)).join('')}</div>
+  <button class="btn sm" data-act="reroll" ${r.credits<rc?'disabled':''}>Reroll · ${fmt(rc)} credits</button>`}
+ else if(r.phase==='curse'){ov.innerHTML=`<h3 class="rd">A problem appears</h3><p class="sub">You must take one of these curses. It lasts for the rest of the run. Each curse taken adds <b class="vi">+12% shards</b> at the end.</p><div class="cards">${r.choices.map((id,i)=>card(id,i,true)).join('')}</div>`}
+ else if(r.phase==='shop'){
+  ov.innerHTML=`<h3 class="gd">Shop</h3><p class="sub">You have <b class="gd">${fmt(r.credits)}</b> credits. Next up: round ${r.round}${r.round%10===0?' <b class="rd">(boss)</b>':''}.</p>
+  <div class="shop">${BL.SHOP.map(it=>{const c=BL.shopCost(S,r,it.id),dis=r.credits<c||(it.id==='rep'&&r.hp>=st.maxHp-.5);
+   return `<div class="it"><b>${it.n}${it.id!=='rep'&&r.shop[it.id]?` <span class="dim">(${r.shop[it.id]})</span>`:''}</b><span class="d">${it.d}</span><button class="btn sm" data-buy="${it.id}" ${dis?'disabled':''}>Buy · ${fmt(c)}</button></div>`}).join('')}</div>
+  ${buildHtml(st)}<button class="btn pri" data-act="next">Start round ${r.round} ▶</button>`}
+ hud()}
+let lastRep=null;
+function rep(){const p=lastRep;if(!p)return '';const bits=[`<span class="gd">+${fmt(p.bonus)} round bonus</span>`];
+ if(p.intr>.5)bits.push(`<span class="gd">+${fmt(p.intr)} interest</span>`);if(p.ransom>.5)bits.push(`<span class="rd">−${fmt(p.ransom)} ransomware</span>`);if(p.heal>.5)bits.push(`<span class="gr">+${fmt(p.heal)} repaired</span>`);
+ return `<p class="sub">${bits.join(' · ')}</p>`}
+$('#ov').addEventListener('click',e=>{const r=S.run;if(!r)return;const p=e.target.closest('[data-pick]'),b=e.target.closest('[data-buy]'),a=e.target.closest('[data-act]');
+ if(p)choose(p.dataset.pick);else if(b){if(BL.buy(S,r,b.dataset.buy)){save();overlay()}}
+ else if(a&&a.dataset.act==='reroll'){if(BL.reroll(S,r)){save();overlay()}}
+ else if(a&&a.dataset.act==='next'){lastRep=null;beginWave()}});
+function choose(id){const r=S.run;if(r.phase==='pick')BL.pickUp(S,r,id);else if(r.phase==='curse')BL.pickCurse(S,r,id);else return;save();chips();overlay()}
+
+function waveDone(){const r=S.run,w=W;
+ if(w.lost){r.cleared=r.round-1;const res=BL.endRun(S,r,false);W=null;save();showEnd(res);return}
+ const p=BL.finishRound(S,r);W=null;save();if(p.end){showEnd(p.end);return}lastRep=p;drawRun()}
+
+function showEnd(res){const s=res.sh;go('end');
+ $('#end-box').innerHTML=`<p class="dim" style="margin:0">${res.win?'All 30 rounds held':'Core breached in round '+res.round}</p>
+ <p class="big ${res.win?'gr':'rd'}">${res.win?'SYSTEM SECURE':'BREACHED'}</p>
+ <dl class="kv"><dt>Rounds cleared</dt><dd>${res.cleared}</dd><dt>Enemies destroyed</dt><dd>${fmt(res.kills)}</dd><dt>Curses taken</dt><dd>${res.curses}</dd>${res.threat?`<dt>Threat level</dt><dd>${res.threat}</dd>`:''}
+ <dt>Shards from rounds</dt><dd>${fmt(s.base)}</dd><dt>Shards from kills</dt><dd>${fmt(s.kill)}</dd>${s.wb?`<dt>Victory bonus</dt><dd>${fmt(s.wb)}</dd>`:''}
+ <dt>Curse multiplier</dt><dd>×${s.cm.toFixed(2)}</dd>${s.tm>1?`<dt>Threat multiplier</dt><dd>×${s.tm.toFixed(2)}</dd>`:''}${s.ym>1?`<dt>Shard yield</dt><dd>×${s.ym.toFixed(2)}</dd>`:''}
+ <dt class="vi">Shards earned</dt><dd class="vi" style="font-size:20px">+${fmt(s.total)}</dd></dl>
+ ${res.win&&res.threat+1===S.maxThreat?`<p class="gd">Threat level ${S.maxThreat} unlocked: tougher enemies, more shards.</p>`:''}
+ <div class="row"><button class="btn pri" data-go="lab">Spend shards in the Lab</button><button class="btn" id="b-again">New run</button></div>`;
+ $('#b-again').onclick=startRun;hdr()}
+
+/* ---------- lab ---------- */
+function effTxt(m,l){const v=Math.pow(m.k,l);return m.k>1?'×'+(v<100?v.toFixed(2):fmt(v)):pct(v)}
+function drawLab(){$('#l-shards').textContent=fmt(S.shards);let cheap=null,cc=Infinity;
+ for(const m of BL.META){const l=S.meta[m.id]||0;if(l<BL.MAXL){const c=BL.metaCost(m,l);if(c<cc){cc=c;cheap=m.id}}}
+ $('#lab').innerHTML=BL.META.map(m=>{const l=S.meta[m.id]||0,mx=l>=BL.MAXL,c=mx?0:BL.metaCost(m,l);
+  let c10=0;for(let i=0;i<10&&l+i<BL.MAXL;i++)c10+=BL.metaCost(m,l+i);
+  return `<div class="u ${m.id===cheap?'cheap':''}"><div class="top"><span class="n">${m.n}</span><span class="lv">level ${l} / ${BL.MAXL}</span></div>
+  <span class="d">${m.d}</span><span class="eff">${effTxt(m,l)}${mx?'':` <span class="dim">→</span> <b class="cy">${effTxt(m,l+1)}</b>`}</span>
+  <div class="bar"><i style="width:${l/BL.MAXL*100}%"></i></div>
+  <div class="buy">${mx?'<span class="gr">maxed</span>':`<span class="cost">${fmt(c)} shards</span><button class="btn sm" data-mb="${m.id}" data-n="1" ${S.shards<c?'disabled':''}>+1</button><button class="btn sm" data-mb="${m.id}" data-n="10" ${S.shards<c10?'disabled':''} title="${fmt(c10)} shards">+10</button><button class="btn sm" data-mb="${m.id}" data-n="1000" ${S.shards<c?'disabled':''}>Max</button>`}</div></div>`}).join('');
+ $('#b-cheap').disabled=!cheap||S.shards<cc;hdr()}
+$('#lab').addEventListener('click',e=>{const b=e.target.closest('[data-mb]');if(!b)return;const n=BL.buyMeta(S,b.dataset.mb,+b.dataset.n);if(n){save();drawLab()}});
+$('#b-cheap').onclick=()=>{const n=BL.buyCheapest(S);if(n){save();drawLab();toast(`Bought ${n} level${n>1?'s':''}, cheapest first`)}};
+
+function drawStats(){const t=S.stats,lv=BL.META.reduce((a,m)=>a+(S.meta[m.id]||0),0);
+ $('#st-kv').innerHTML=`<dt>Runs</dt><dd>${t.runs}</dd><dt>Wins</dt><dd>${t.wins}</dd><dt>Most rounds cleared</dt><dd>${t.best}</dd><dt>Highest threat unlocked</dt><dd>${S.maxThreat}</dd><dt>Enemies destroyed</dt><dd>${fmt(t.kills)}</dd><dt>Curses taken</dt><dd>${t.curses}</dd><dt>Shards earned</dt><dd>${fmt(t.earned)}</dd><dt>Lab levels bought</dt><dd>${lv} / ${BL.META.length*BL.MAXL}</dd>`}
+$('#b-reset').onclick=()=>{if(confirm('Delete every shard, lab level and stat? This cannot be undone.')){S=BL.newSave();W=null;save();go('title')}};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+
+/* ---------- drawing ---------- */
+const cv=$('#cv'),g=cv.getContext('2d');let px=1;
+function size(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,s=Math.max(300,Math.round(r.width*d));if(cv.width!==s){cv.width=cv.height=s}px=s/800}
+new ResizeObserver(size).observe(cv);
+function shape(e,T){const r=e.r;g.beginPath();
+ if(e.ty==='pkt')g.rect(e.x-r,e.y-r,r*2,r*2);
+ else if(e.ty==='worm'){const a=Math.atan2(BL.CY-e.y,BL.CX-e.x);g.moveTo(e.x+Math.cos(a)*r*1.4,e.y+Math.sin(a)*r*1.4);g.lineTo(e.x+Math.cos(a+2.4)*r,e.y+Math.sin(a+2.4)*r);g.lineTo(e.x+Math.cos(a-2.4)*r,e.y+Math.sin(a-2.4)*r);g.closePath()}
+ else{const n=e.ty==='troj'?6:e.ty==='boss'?8:12;for(let i=0;i<n;i++){const a=i/n*6.283+(e.ty==='boss'?W.t*.5:0);g[i?'lineTo':'moveTo'](e.x+Math.cos(a)*r,e.y+Math.sin(a)*r)}g.closePath()}}
+const clampF=x=>Math.max(0,Math.min(1,x));
+function draw(){size();g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,800,800);
+ const r=S.run,st=W?W.st:r?BL.stats(S,r):null,cx=BL.CX,cy=BL.CY;
+ g.strokeStyle='rgba(79,214,255,.06)';g.lineWidth=1;for(let i=1;i<=4;i++){g.beginPath();g.arc(cx,cy,i*95,0,6.283);g.stroke()}
+ if(!st)return;
+ g.setLineDash([4,8]);g.strokeStyle='rgba(79,214,255,.22)';g.beginPath();g.arc(cx,cy,st.range,0,6.283);g.stroke();g.setLineDash([]);
+ if(st.slowR){g.fillStyle='rgba(185,155,255,.05)';g.beginPath();g.arc(cx,cy,st.slowR,0,6.283);g.fill()}
+ if(st.ring){g.strokeStyle='rgba(255,140,80,.55)';g.lineWidth=3+Math.sin(performance.now()/120)*1.2;g.beginPath();g.arc(cx,cy,st.ring.r,0,6.283);g.stroke();g.lineWidth=1}
+ const f=r?clampF(r.hp/st.maxHp):1,cc=f>.5?'#4fd6ff':f>.25?'#ffcc4d':'#ff5d6c';
+ g.shadowColor=cc;g.shadowBlur=24;g.fillStyle='#0b1c26';g.strokeStyle=cc;g.lineWidth=3;g.beginPath();
+ for(let i=0;i<6;i++){const a=i/6*6.283+.52;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*BL.CORE,cy+Math.sin(a)*BL.CORE)}g.closePath();g.fill();g.stroke();g.shadowBlur=0;
+ g.fillStyle=cc;g.beginPath();g.arc(cx,cy,BL.CORE*.36*(.5+f*.5),0,6.283);g.fill();
+ if(W&&W.shieldLeft>0){g.strokeStyle='rgba(79,214,255,.5)';g.lineWidth=2;g.beginPath();g.arc(cx,cy,BL.CORE+9,0,6.283);g.stroke()}
+ const rot=W?W.rot:performance.now()/1400;
+ for(let i=0;i<st.dn;i++){const a=rot+i*6.283/st.dn,x=cx+Math.cos(a)*42,y=cy+Math.sin(a)*42;g.fillStyle='#e4f8ff';g.shadowColor='#4fd6ff';g.shadowBlur=10;g.beginPath();g.moveTo(x,y-6);g.lineTo(x+5,y);g.lineTo(x,y+6);g.lineTo(x-5,y);g.closePath();g.fill()}
+ g.shadowBlur=0;if(!W)return;
+ for(const e of W.en){const T=BL.ET[e.ty];g.fillStyle=e.hitT>0?'#ffffff':T.col;g.globalAlpha=.9;shape(e,T);g.fill();g.globalAlpha=1;
+  if(e.armor){g.strokeStyle='#c8d4e0';g.lineWidth=2;shape(e,T);g.stroke()}
+  if(e.hp<e.max&&e.r>=6){const w=Math.max(16,e.r*2.4);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(e.x-w/2,e.y-e.r-8,w,3);g.fillStyle=T.col;g.fillRect(e.x-w/2,e.y-e.r-8,w*Math.max(0,e.hp/e.max),3)}}
+ for(const b of W.beams){const a=Math.min(1,b.l/.12);
+  if(b.c===3){g.strokeStyle=`rgba(255,160,90,${a*.5})`;g.lineWidth=2;g.beginPath();g.arc(b.x1,b.y1,b.r*(1.2-a*.2),0,6.283);g.stroke();continue}
+  if(b.c===4){g.strokeStyle=`rgba(79,214,255,${a})`;g.lineWidth=3;g.beginPath();g.arc(cx,cy,b.r,0,6.283);g.stroke();continue}
+  g.strokeStyle=b.c===2?`rgba(255,204,77,${a})`:b.c===1?`rgba(185,155,255,${a})`:`rgba(160,235,255,${a})`;g.lineWidth=b.c===2?3:1.6;g.beginPath();g.moveTo(b.x1,b.y1);g.lineTo(b.x2,b.y2);g.stroke()}
+ for(const z of W.zaps){const a=z.l/.18;g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);
+  for(let i=1;i<=5;i++){const t=i/5;g.lineTo(cx+(z.x-cx)*t+(i<5?(Math.random()-.5)*18:0),cy+(z.y-cy)*t+(i<5?(Math.random()-.5)*18:0))}g.stroke();
+  g.beginPath();g.arc(z.x,z.y,14*(1.4-a),0,6.283);g.stroke()}
+ for(const p of W.parts){g.globalAlpha=Math.max(0,p.l/.9);g.fillStyle=p.c;g.fillRect(p.x-1.5,p.y-1.5,3,3)}g.globalAlpha=1;
+ if(paused){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,800,800);g.fillStyle='#d6e2ee';g.font='bold 34px ui-monospace,monospace';g.textAlign='center';g.fillText('PAUSED',400,410)}
+ const boss=W.en.find(e=>e.ty==='boss');if(boss){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(200,20,400,10);g.fillStyle='#ff5d6c';g.fillRect(200,20,400*Math.max(0,boss.hp/boss.max),10);g.fillStyle='#ffc9ce';g.font='13px ui-monospace,monospace';g.textAlign='center';g.fillText('RANSOMWARE CORE',400,46)}}
+
+cv.addEventListener('pointerdown',e=>{if(!W||!S.run||S.run.phase!=='wave'||paused)return;const r=cv.getBoundingClientRect();
+ BL.zap(S,S.run,W,(e.clientX-r.left)/r.width*800,(e.clientY-r.top)/r.height*800)});
+
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(scr==='run'&&W&&S.run&&S.run.phase==='wave'){
+  if(!paused&&!document.hidden){acc+=dt*S.set.speed;let n=0;while(acc>=1/60&&n<12){BL.step(S,S.run,W,1/60);acc-=1/60;n++;if(W.done)break}if(n>=12)acc=0;
+   if(W.done){acc=0;waveDone()}}
+  hud()}
+ if(scr==='run')draw();requestAnimationFrame(loop)}
+
+document.addEventListener('keydown',e=>{if(scr!=='run'||!S.run||e.ctrlKey||e.metaKey||e.altKey)return;const r=S.run;
+ if(e.key===' '&&r.phase==='wave'){e.preventDefault();setPause(!paused)}
+ else if((e.key==='f'||e.key==='F')){S.set.speed=S.set.speed%3+1;save();spdBtns()}
+ else if(/^[1-3]$/.test(e.key)&&(r.phase==='pick'||r.phase==='curse')&&r.choices[+e.key-1])choose(r.choices[+e.key-1])});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&W&&S.run&&S.run.phase==='wave')setPause(true)});
+addEventListener('beforeunload',save);
+
+go('title');requestAnimationFrame(t=>{last=t;loop(t)});
+})();
+</script>
+</body>
+</html>
