@@ -13,12 +13,17 @@
  <polygon points="268,140 280,133 292,140 292,154 280,161 268,154" fill="#ff8a5c"/>
  <g fill="#b99bff"><circle cx="250" cy="34" r="3"/><circle cx="262" cy="28" r="3"/><circle cx="258" cy="42" r="3"/><circle cx="272" cy="38" r="3"/></g>
  <polygon points="356,82 368,70 384,70 396,82 396,98 384,110 368,110 356,98" fill="#ff5d6c" fill-opacity=".9"/>
- <!-- shots -->
- <g stroke-width="1.6"><line x1="186" y1="76" x2="104" y2="156" stroke="#a0ebff" stroke-opacity=".8"/><line x1="226" y1="88" x2="306" y2="58" stroke="#a0ebff" stroke-opacity=".7"/><line x1="214" y1="124" x2="280" y2="147" stroke="#ffcc4d" stroke-width="3"/></g>
+ <!-- shots: each daemon fires in turn, beams start at the daemon -->
+ <g stroke-width="1.6" stroke-linecap="round">
+  <line class="fire" x1="200" y1="68" x2="258" y2="42" stroke="#a0ebff"/>
+  <line class="fire" style="animation-delay:.5s" x1="232" y1="100" x2="306" y2="58" stroke="#a0ebff"/>
+  <line class="fire" style="animation-delay:1s" x1="200" y1="132" x2="280" y2="147" stroke="#ffcc4d" stroke-width="3"/>
+  <line class="fire" style="animation-delay:1.5s" x1="168" y1="100" x2="98" y2="156" stroke="#a0ebff"/>
+ </g>
  <polyline points="200,100 185,92 172,96 160,84 144,86 130,76" fill="none" stroke="#fff" stroke-width="2"/>
  <circle cx="128" cy="76" r="10" fill="none" stroke="#fff" stroke-opacity=".7"/>
  <!-- core and daemons -->
  <polygon points="200,82 215.6,91 215.6,109 200,118 184.4,109 184.4,91" fill="#0b1c26" stroke="#4fd6ff" stroke-width="3"/>
  <circle cx="200" cy="100" r="6" fill="#4fd6ff"/>
- <g class="spin" fill="#e4f8ff"><path d="M200 62 l5 6 -5 6 -5 -6z"/><path d="M238 100 l-6 5 -6 -5 6 -5z"/><path d="M200 138 l5 -6 -5 -6 -5 6z"/><path d="M162 100 l6 5 6 -5 -6 -5z"/></g>
+ <g fill="#e4f8ff"><path class="dfl" d="M200 62 l5 6 -5 6 -5 -6z"/><path class="dfl" style="animation-delay:.5s" d="M238 100 l-6 5 -6 -5 6 -5z"/><path class="dfl" style="animation-delay:1s" d="M200 138 l5 -6 -5 -6 -5 6z"/><path class="dfl" style="animation-delay:1.5s" d="M162 100 l6 5 6 -5 -6 -5z"/></g>
 </svg>

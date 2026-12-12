@@ -59,12 +59,14 @@ footer b{color:var(--ink)}
 body.playing #gbar{display:none!important}
 #frame{width:100%;height:100%;border:0;display:block}
 .blink{animation:blink 1.6s steps(2) infinite}
-.spin{animation:spin 9s linear infinite;transform-box:view-box;transform-origin:200px 100px}
+.fire{animation:fire 2s linear infinite;opacity:0}
+.dfl{animation:dfl 2s linear infinite}
 .rise{animation:rise 4s linear infinite}
 @keyframes blink{50%{opacity:.25}}
-@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fire{0%{opacity:0}3%{opacity:1}18%{opacity:0}100%{opacity:0}}
+@keyframes dfl{0%,15%{fill:#fff4c2}20%,100%{fill:#e4f8ff}}
 @keyframes rise{from{transform:translateY(30px);opacity:0}20%{opacity:1}to{transform:translateY(-60px);opacity:0}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fire{opacity:.85}}
 </style>
 </head>
 <body>
