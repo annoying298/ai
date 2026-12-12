@@ -111,13 +111,17 @@ function open(id){const g=GAMES.find(x=>x.id===id);if(!g)return home();
  const old=$('#frame'),f=document.createElement('iframe');f.id='frame';f.title=g.name;old.replaceWith(f);
  if(g.html!=null)f.srcdoc=g.html;else f.src=g.src;f.onload=()=>f.focus();
  if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}
-function home(){const f=$('#frame');
+let shared=[];
+// a game's console commands (window.__console in the game) are copied here while it is open, so they work from the console of this page
+function share(names,win){unshare();for(const k of names)if(win[k]&&!(k in window)){window[k]=win[k];shared.push(k)}}
+function unshare(){for(const k of shared)delete window[k];shared=[]}
+function home(){const f=$('#frame');unshare();
  // let the game save before it closes (the games save on beforeunload)
  try{f.contentWindow&&f.contentWindow.dispatchEvent(new Event('beforeunload'))}catch(e){}
  const b=document.createElement('iframe');b.id='frame';b.title='Game';f.replaceWith(b);
  game.hidden=true;hub.hidden=false;bar(true);document.title='Game hub';if(location.hash)history.replaceState(null,'',location.pathname+location.search);stats()}
 const bar=on=>document.body.classList.toggle('playing',!on);// the hub's own theme switch hides while a game (with its own) is open
-window.__gamesHub={home};// the ◂ Games button inside each game calls this
+window.__gamesHub={home,share};// the ◂ Games button inside each game calls this
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)open(b.dataset.g)});
 document.addEventListener('keydown',e=>{if(hub.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const i=+e.key;if(i>=1&&i<=GAMES.length)open(GAMES[i-1].id)});
 addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id&&GAMES.some(g=>g.id===id))open(id);else if(!id&&!game.hidden)home()});

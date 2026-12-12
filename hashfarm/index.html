@@ -1811,6 +1811,7 @@ function askCf(k,val,nm,q,yes,a,v){if(UI.cfOk||!needCf(k,val,nm))return false;if
  <div class="flex pad"><button class="btn" data-m="close">cancel</button><button class="btn hot" data-m="cfyes">${yes}</button></div><p class="dim" style="margin:12px 0 0;font-size:12.5px">Change when this asks in <button class="lnk" data-m="cfset">Settings → confirmations</button>.</p></div>`);return true}
 function sneaky(){if(S.set.snkOff||UI.modal)return;UI.modal='snk';openModal(`<div class="box gold snk"><h3>console</h3><div class="gt">sneaky ;)</div><p>Cash is now <b>${money(R.cash)}</b>. We saw nothing.</p><div class="flex pad" style="justify-content:center"><button class="btn gbtn" data-m="close">shh</button></div></div>`)}
 window.sneaky={silence(b=true){S.set.snkOff=!!b;save();return b?'popup silenced. still sneaky though':'popup back on ;)'}};
+window.__console=['money','sneaky'];// the games hub shares these with its own console
 window.money={add(n){n=+n;if(!isFinite(n))return 'money.add(number)';achF('sneaky');R.cash+=n;log(`${n>=0?'+':'−'}${money(Math.abs(n))} appeared out of nowhere`,'y');UI.flash='fg';UI.last='';render();sneaky();return R.cash},
  set(n){n=+n;if(!isFinite(n))return 'money.set(number)';R.cash=n;log(`cash set to ${money(n)}. nobody saw that`,'y');UI.flash='fg';UI.last='';render();sneaky();return R.cash}};
 function openModal(html){if(hardOn()){cliOut(h2t(html),'y');UI.modal=null;return}const m=$('#modal');clearTimeout(UI.mT);m.innerHTML=html;m.classList.remove('out');m.hidden=false;const f=m.querySelector('#ans')||m.querySelector('button');f&&f.focus({preventScroll:true})}
@@ -2253,7 +2254,9 @@ const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.te
 // a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
 const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
 if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
-else if(hub)back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
 else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
 show();
 }

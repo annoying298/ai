@@ -49,7 +49,9 @@ const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.te
 // a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
 const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
 if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
-else if(hub)back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
 else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
 show();
 }

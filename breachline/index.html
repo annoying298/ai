@@ -92,6 +92,12 @@ canvas{display:block;width:100%;height:100%;border:1px solid var(--line);border-
 .end .big{font-size:34px;font-weight:800;letter-spacing:.15em;margin:6px 0}
 dl.kv{display:grid;grid-template-columns:1fr auto;gap:4px 18px;text-align:left;max-width:420px;margin:14px auto}
 dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
+.snk{position:fixed;right:18px;bottom:18px;z-index:30;width:min(300px,calc(100vw - 36px));background:var(--pane);border:1px solid var(--gd);border-radius:10px;padding:14px 16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:snkIn .25s ease-out}
+.snk .gt{font-size:22px;font-weight:700;color:var(--gd);letter-spacing:.04em;margin:2px 0 6px}
+.snk h3{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:500}
+.snk p{margin:0 0 10px;font-size:14px}
+@keyframes snkIn{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.snk{animation:none}}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--pane2);border:1px solid var(--cy);border-radius:8px;padding:8px 14px;z-index:20;font-size:14px}
 @media (max-width:640px){.card{width:100%;min-height:0}.hpbar{width:120px}main{padding:10px}}
 /* tooltip for upgrade and curse names */
@@ -736,8 +742,25 @@ $('#lab').addEventListener('click',e=>{const v=e.target.closest('[data-mv]');if(
 $('#b-cheap').onclick=()=>{const n=BL.buyCheapest(S);if(n){save();drawLab();spdBtns();toast(`Bought ${n} level${n>1?'s':''}, cheapest first`)}};
 
 function drawStats(){const t=S.stats,lv=BL.META.reduce((a,m)=>a+(S.meta[m.id]||0),0);
- $('#st-kv').innerHTML=`<dt>Runs</dt><dd>${t.runs}</dd><dt>Wins</dt><dd>${t.wins}</dd><dt>Most rounds cleared</dt><dd>${t.best}</dd><dt>Highest threat unlocked</dt><dd>${S.maxThreat}</dd><dt>Enemies destroyed</dt><dd>${fmt(t.kills)}</dd><dt>Curses taken</dt><dd>${t.curses}</dd><dt>Shards earned</dt><dd>${fmt(t.earned)}</dd><dt>Lab levels bought</dt><dd>${lv} / ${BL.META.length*BL.MAXL}</dd>`}
+ $('#st-kv').innerHTML=`<dt>Runs</dt><dd>${t.runs}</dd><dt>Wins</dt><dd>${t.wins}</dd><dt>Most rounds cleared</dt><dd>${t.best}</dd><dt>Highest threat unlocked</dt><dd>${S.maxThreat}</dd><dt>Enemies destroyed</dt><dd>${fmt(t.kills)}</dd><dt>Curses taken</dt><dd>${t.curses}</dd><dt>Shards earned</dt><dd>${fmt(t.earned)}</dd><dt>Lab levels bought</dt><dd>${lv} / ${BL.META.length*BL.MAXL}</dd>${t.cheats?`<dt>Console tricks</dt><dd>${fmt(t.cheats)} <span class="dim">(we saw nothing)</span></dd>`:''}`}
 $('#b-reset').onclick=()=>{if(confirm('Delete every shard, lab level and stat? This cannot be undone.')){S=BL.newSave();W=null;save();go('title')}};
+/* ---------- console tricks, like Hashfarm's money.add() ----------
+   credits.add(n) / credits.set(n): credits in the current run
+   crystals.add(n) / crystals.set(n): shards (shards.add / shards.set work too)
+   sneaky.silence() turns the popup off, sneaky.silence(false) back on */
+let snkT=0;
+function sneaky(what,val){S.stats.cheats=(S.stats.cheats||0)+1;save();hdr();
+ if(scr==='run'){hud();if(S.run&&S.run.phase!=='wave')overlay()}if(scr==='lab')drawLab();if(scr==='title')drawTitle();if(scr==='stats')drawStats();
+ if(S.set.snkOff)return;document.querySelector('.snk')?.remove();clearTimeout(snkT);
+ const d=document.createElement('div');d.className='snk';d.setAttribute('role','status');
+ d.innerHTML=`<h3>console</h3><div class="gt">sneaky ;)</div><p>${what} now <b>${fmt(val)}</b>. We saw nothing.</p><button class="btn sm">shh</button>`;
+ d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);snkT=setTimeout(()=>d.remove(),6000)}
+function trick(name,get,put,what){const f=(n,abs)=>{n=+n;if(!isFinite(n))return `${name}.${abs?'set':'add'}(number)`;const err=put(abs?n:get()+n);if(err)return err;sneaky(what,get());return get()};
+ return{add:n=>f(n,false),set:n=>f(n,true),get value(){return get()}}}
+window.credits=trick('credits',()=>S.run?S.run.credits:0,v=>{if(!S.run)return 'No run in progress: start a run first, then try again.';S.run.credits=Math.max(0,v)},'Credits are');
+window.crystals=window.shards=trick('crystals',()=>S.shards,v=>{S.shards=Math.max(0,v)},'Shards are');
+window.sneaky={silence(b=true){S.set.snkOff=!!b;save();return b?'popup silenced. still sneaky though':'popup back on ;)'}};
+window.__console=['credits','crystals','shards','sneaky'];// the games hub shares these with its own console
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 
 /* ---------- drawing ---------- */
@@ -748,12 +771,14 @@ function shape(e,T){const r=e.r;g.beginPath();
  if(e.ty==='pkt')g.rect(e.x-r,e.y-r,r*2,r*2);
  else if(e.ty==='worm'){const a=Math.atan2(BL.CY-e.y,BL.CX-e.x);g.moveTo(e.x+Math.cos(a)*r*1.4,e.y+Math.sin(a)*r*1.4);g.lineTo(e.x+Math.cos(a+2.4)*r,e.y+Math.sin(a+2.4)*r);g.lineTo(e.x+Math.cos(a-2.4)*r,e.y+Math.sin(a-2.4)*r);g.closePath()}
  else{const n=e.ty==='troj'?6:e.ty==='boss'?8:12;for(let i=0;i<n;i++){const a=i/n*6.283+(e.ty==='boss'?W.t*.5:0);g[i?'lineTo':'moveTo'](e.x+Math.cos(a)*r,e.y+Math.sin(a)*r)}g.closePath()}}
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const clampF=x=>Math.max(0,Math.min(1,x));
 function draw(){size();g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,800,800);
  const r=S.run,st=W?W.st:r?BL.stats(S,r):null,cx=BL.CX,cy=BL.CY;
  g.strokeStyle='rgba(79,214,255,.06)';g.lineWidth=1;for(let i=1;i<=4;i++){g.beginPath();g.arc(cx,cy,i*95,0,6.283);g.stroke()}
  if(!st)return;
- g.setLineDash([4,8]);g.strokeStyle='rgba(79,214,255,.22)';g.beginPath();g.arc(cx,cy,st.range,0,6.283);g.stroke();g.setLineDash([]);
+ // range ring turns with game time: stops when paused, faster at higher speeds, still for reduced motion
+ g.setLineDash([4,8]);g.lineDashOffset=W&&!RM.matches?-W.t*.35*st.range:0;g.strokeStyle='rgba(79,214,255,.22)';g.beginPath();g.arc(cx,cy,st.range,0,6.283);g.stroke();g.setLineDash([]);g.lineDashOffset=0;
  if(st.slowR){g.fillStyle='rgba(185,155,255,.05)';g.beginPath();g.arc(cx,cy,st.slowR,0,6.283);g.fill()}
  if(st.ring){g.strokeStyle='rgba(255,140,80,.55)';g.lineWidth=3+Math.sin(performance.now()/120)*1.2;g.beginPath();g.arc(cx,cy,st.ring.r,0,6.283);g.stroke();g.lineWidth=1}
  const f=r?clampF(r.hp/st.maxHp):1,cc=f>.5?'#4fd6ff':f>.25?'#ffcc4d':'#ff5d6c';
@@ -951,7 +976,9 @@ const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.te
 // a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
 const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
 if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
-else if(hub)back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
 else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
 show();
 }
