@@ -233,6 +233,8 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
    <div><b>Auto mode spending</b> <span class="dim">· what auto mode does with your shards after each run</span></div>
    <div class="seg" id="autolab"></div>
    <span class="dim" id="autolab-d" style="font-size:13.5px"></span>
+   <div class="row" style="justify-content:flex-start;margin-top:4px"><button class="btn sm" id="b-nozap" aria-pressed="true"></button>
+    <span class="dim" style="font-size:13.5px">Auto mode never zaps. When on, it skips Root shell, Zap capacitor and Manual zap, and takes Phishing whenever it is offered.</span></div>
   </div>
   <div class="lab" id="lab"></div>
  </section>
@@ -301,7 +303,7 @@ const UPS=[
  {id:'critd',n:'Kernel panic',d:'+60% critical hit damage',r:1},
  {id:'chain',n:'Lateral movement',d:'Shots jump to 1 more nearby enemy for 60% damage',r:1,max:5},
  {id:'splash',n:'Fork bomb',d:'Shots also hit enemies around the target for 40% damage. More picks widen the blast',r:1,max:4},
- {id:'zap',n:'Root shell',d:'+60% click damage',r:0},
+ {id:'zap',n:'Root shell',d:'+60% zap damage',r:0},
  {id:'hp',n:'RAID array',d:'+25% max integrity, and repair 25% now',r:0},
  {id:'regen',n:'Auto-patcher',d:'+4% integrity repaired after every round',r:0,max:8},
  {id:'bonus',n:'Bug bounty program',d:'+8 credits on every round bonus',r:0},
@@ -326,7 +328,7 @@ const CURSES=[
  {id:'lag',n:'Lag spike',d:'Daemons fire 12% slower',v:.12},
  {id:'blind',n:'Blind spot',d:'Daemon range −12%',v:.12},
  {id:'rootkit',n:'Rootkit',d:'Enemies repair 2% of their health every second',v:.02},
- {id:'phish',n:'Phishing',d:'Click damage −40%',v:.4},
+ {id:'phish',n:'Phishing',d:'Zap damage −40%',v:.4},
  {id:'infl',n:'Inflation',d:'Shop prices +30%',v:.3},
  {id:'armor',n:'Hardened malware',d:'20% of enemies spawn armoured, with double health',v:.2},
  {id:'ransom',n:'Ransomware',d:'Lose 15% of banked credits after every round',v:.15},
@@ -341,7 +343,7 @@ const ET={
  worm:{n:'Worm',hp:.55,spd:70,dmg:4,r:6,col:'#ffcc4d'},
  troj:{n:'Trojan',hp:3.4,spd:22,dmg:14,r:12,col:'#ff8a5c'},
  swarm:{n:'Bot',hp:.3,spd:58,dmg:2,r:4,col:'#b99bff'},
- boss:{n:'Ransomware core',hp:70,spd:30,dmg:40,r:26,col:'#ff5d6c'},
+ boss:{n:'Ransomware core',hp:50,spd:30,dmg:40,r:26,col:'#ff5d6c'},
  shot:{n:'Payload',hp:0,spd:95,dmg:0,r:5,col:'#ff9aa6'},// boss bullets: no health, any hit destroys them
 };
 
@@ -438,11 +440,11 @@ function buy(S,run,id){if(!SHOPI[id]||(!ALWAYS.includes(id)&&!offers(run).includ
 /* sensible shopping, used by auto mode and the balance tests: repair when low, then buy what gives the most
    value per credit. Extra daemon is always for sale, so it is worth saving up for; offers change every round */
 const VAL={daemon:2.4,oc:1.2,cool:1.1,crit:.8,lens:.6,plate:.5,shield:.6,miner:.8,scan:.4,cap:.05};
-function autoShop(S,run,done){const mx=stats(S,run).maxHp;
+function autoShop(S,run,done,skip){const mx=stats(S,run).maxHp;
  if(run.hp<mx*.5)while(run.hp<stats(S,run).maxHp*.9&&buy(S,run,'rep'))done.push(['buy','rep']);
  for(let g=0;g<60;g++){let best=null,bv=0;
   const vd=VAL.daemon/shopCost(S,run,'daemon');
-  for(const id of offers(run)){let v=VAL[id]||.3;if((id==='miner'||id==='scan')&&run.round>18)v*=.3;if(v<.2)continue;const c=shopCost(S,run,id);if(c>run.credits)continue;v/=c;if(v>bv){bv=v;best=id}}
+  for(const id of offers(run)){if(skip&&skip.includes(id))continue;let v=VAL[id]||.3;if((id==='miner'||id==='scan')&&run.round>18)v*=.3;if(v<.2)continue;const c=shopCost(S,run,id);if(c>run.credits)continue;v/=c;if(v>bv){bv=v;best=id}}
   if(!best||vd*1.6>bv)best='daemon';// like before: the daemon unless something is much better value
   if(!buy(S,run,best))break;done.push(['buy',best])}
  return done}
@@ -468,7 +470,7 @@ function endRun(S,run,win){const sh=shardsFor(S,run,win);
  S.run=null;return {win,round:win?ROUNDS:run.round,cleared:run.cleared,kills:run.kills,curses:run.curseN,threat:run.threat,sh}}
 function buyMeta(S,id,n){const m=METAI[id];let b=0;
  while(b<n&&(S.meta[id]||0)<mxOf(m)){const c=metaCost(m,S.meta[id]||0);if(S.shards<c)break;S.shards-=c;S.meta[id]=(S.meta[id]||0)+1;b++}return b}
-function buyCheapest(S){let b=0;for(;;){let best=null,bc=Infinity;for(const m of META){const l=S.meta[m.id]||0;if(l>=mxOf(m))continue;const c=metaCost(m,l);if(c<bc){bc=c;best=m}}
+function buyCheapest(S,skip){let b=0;for(;;){let best=null,bc=Infinity;for(const m of META){if(skip&&skip.includes(m.id))continue;const l=S.meta[m.id]||0;if(l>=mxOf(m))continue;const c=metaCost(m,l);if(c<bc){bc=c;best=m}}
  if(!best||S.shards<bc)return b;buyMeta(S,best.id,1);b++}}
 
 /* ---- the wave simulation ---- */
@@ -493,7 +495,7 @@ function spawn(S,run,w,s){const T=ET[s.ty],c=k=>cs(S,run,k),a=s.a??Math.random()
   dmg:T.dmg*(1+.06*(run.round-1))*(1+CUI.spike.v*c('spike'))*(1+.3*run.threat),d:SPAWN,dead:false,hitT:0,
   // a boss stops at a medium distance, inside the daemons' range, circles the core and fires curving payloads
   hold:s.ty==='boss'?Math.max(CORE+60,w.st.range*.68):0,ft:1})}
-const BOSS_FIRE=1.3,SHOT_DMG=.35,SHOT_TURN=2.4;// a volley of two payloads, one curving in from each side
+const BOSS_FIRE=1.3,SHOT_DMG=.35,SHOT_TURN=2.4,PD=CORE+55;// PD: daemons only lock onto a payload this close to the core// a volley of two payloads, one curving in from each side
 function kill(S,run,w,e){if(e.dead)return;e.dead=true;const T=ET[e.ty],n=e.ty==='boss'?40:e.ty==='shot'?3:6;
  if(e.ty!=='shot'){run.kills++;run.credits+=w.st.bounty}for(let i=0;i<n&&w.parts.length<400;i++){const a=Math.random()*6.283,v=40+Math.random()*120;w.parts.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.4,c:T.col})}}
 function hurt(S,run,w,e,d){if(e.dead)return;e.hp-=d;w.dealt+=d;e.hitT=.08;if(e.hp<=0||(w.st.exec&&e.hp<e.max*w.st.exec&&e.ty!=='boss'))kill(S,run,w,e)}
@@ -516,10 +518,10 @@ function step(S,run,w,dt){
    e.x+=Math.cos(e.h)*mvd;e.y+=Math.sin(e.h)*mvd;e.d=Math.hypot(CX-e.x,CY-e.y)}
   else if(e.hold&&dd<=e.hold){// boss in position: circle slowly and fire
    const a=Math.atan2(-dy,-dx)+mvd*.5/dd;e.x=CX+Math.cos(a)*dd;e.y=CY+Math.sin(a)*dd;e.d=dd;
-   e.ft-=dt;if(e.ft<=0){e.ft+=BOSS_FIRE;
+   e.ft-=dt;if(e.ft<=0){e.ft+=BOSS_FIRE;e.flash=.18;
     for(const sd of [-1,1])fired.push({ty:'shot',x:e.x,y:e.y,hp:0,max:0,armor:false,r:ET.shot.r,spd:ET.shot.spd*(1+.008*run.round),dmg:e.dmg*SHOT_DMG,d:dd,dead:false,hitT:0,h:Math.atan2(dy,dx)+sd*1.25})}}
   else{e.x+=dx/dd*mvd;e.y+=dy/dd*mvd;e.d=dd-mvd}
-  e.hitT=Math.max(0,e.hitT-dt);
+  e.hitT=Math.max(0,e.hitT-dt);if(e.flash)e.flash=Math.max(0,e.flash-dt);
   if(e.d<=CORE+e.r){e.dead=true;w.hits++;if(w.shieldLeft>0){w.shieldLeft--;w.beams.push({x1:e.x,y1:e.y,x2:e.x,y2:e.y,l:.3,c:4,r:CORE+10})}else run.hp-=e.dmg}}
  for(const b of fired)w.en.push(b);
  w.rot+=dt*.7;
@@ -527,7 +529,7 @@ function step(S,run,w,dt){
  for(let i=0;i<w.fl.length;i++)w.fl[i]=Math.max(0,w.fl[i]-dt);
  const gap=1/(st.rate*st.dn);w.ft+=dt;
  while(w.ft>=gap){
-  let a=null,b=null,ad=1e9,bd=1e9;for(const e of w.en){if(e.dead||e.d>st.range)continue;if(e.d<ad){b=a;bd=ad;a=e;ad=e.d}else if(e.d<bd){b=e;bd=e.d}}
+  let a=null,b=null,ad=1e9,bd=1e9;for(const e of w.en){if(e.dead||e.d>st.range||(e.ty==='shot'&&e.d>PD))continue;if(e.d<ad){b=a;bd=ad;a=e;ad=e.d}else if(e.d<bd){b=e;bd=e.d}}
   if(!a){w.ft=gap;break}
   const i=w.nx%st.dn,an=w.rot+i*6.283/st.dn,sx=CX+Math.cos(an)*42,sy=CY+Math.sin(an)*42;w.nx=i+1;w.fl[i]=.15;
   shoot(S,run,w,sx,sy,a);if(st.twin)shoot(S,run,w,sx,sy,b&&!b.dead?b:a);
@@ -546,20 +548,25 @@ function zap(S,run,w){if(w.done)return false;const best=nearest(w);
 
 /* ---- auto mode: random upgrade and curse, sensible shopping ---- */
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
-function autoTurn(S,run){const done=[];
- if(run.phase==='pick'&&run.choices&&run.choices.length){const id=pickOne(run.choices);pickUp(S,run,id);done.push(['up',id])}
- if(run.phase==='curse'&&run.choices&&run.choices.length){const id=pickOne(run.choices);pickCurse(S,run,id);done.push(['curse',id])}
- if(run.phase==='shop')autoShop(S,run,done);
+/* with noZap, auto mode leaves zapping out, since it never zaps: it skips upgrades that make zaps stronger
+   and takes curses that only weaken zaps */
+const ZAP={ups:['zap'],curses:['phish'],shop:['cap'],meta:['zap']};
+function autoTurn(S,run,o){const done=[],nz=o&&o.noZap;
+ if(run.phase==='pick'&&run.choices&&run.choices.length){let p=run.choices;if(nz){const q=p.filter(id=>!ZAP.ups.includes(id));if(q.length)p=q}
+  const id=pickOne(p);pickUp(S,run,id);done.push(['up',id])}
+ if(run.phase==='curse'&&run.choices&&run.choices.length){let p=run.choices;if(nz){const q=p.filter(id=>ZAP.curses.includes(id));if(q.length)p=q}
+  const id=pickOne(p);pickCurse(S,run,id);done.push(['curse',id])}
+ if(run.phase==='shop')autoShop(S,run,done,nz?ZAP.shop:null);
  return done}
 /* ---- auto mode: how shards are spent after each run ---- */
 const canBuy=(S,m)=>(S.meta[m.id]||0)<mxOf(m)&&S.shards>=metaCost(m,S.meta[m.id]||0);
-function buyRandom(S){let b=0;for(;;){const ok=META.filter(m=>canBuy(S,m));if(!ok.length)return b;buyMeta(S,pickOne(ok).id,1);b++}}
+function buyRandom(S,skip){let b=0;for(;;){const ok=META.filter(m=>canBuy(S,m)&&!(skip&&skip.includes(m.id)));if(!ok.length)return b;buyMeta(S,pickOne(ok).id,1);b++}}
 /* max out the first upgrade in the order, then the next; if the next level can't be afforded, save up for it */
-function buyFocus(S,order){let b=0;for(const id of order){const m=METAI[id];if(!m||(S.meta[id]||0)>=mxOf(m))continue;b+=buyMeta(S,id,MAXL);if((S.meta[id]||0)<mxOf(m))break}return b}
-function autoSpend(S,mode,order){return mode==='cheap'?buyCheapest(S):mode==='focus'?buyFocus(S,order||META.map(m=>m.id)):mode==='random'?buyRandom(S):0}
+function buyFocus(S,order,skip){let b=0;for(const id of order){const m=METAI[id];if(!m||(skip&&skip.includes(id))||(S.meta[id]||0)>=mxOf(m))continue;b+=buyMeta(S,id,MAXL);if((S.meta[id]||0)<mxOf(m))break}return b}
+function autoSpend(S,mode,order,o){const sk=o&&o.noZap?ZAP.meta:null;return mode==='cheap'?buyCheapest(S,sk):mode==='focus'?buyFocus(S,order||META.map(m=>m.id),sk):mode==='random'?buyRandom(S,sk):0}
 
-return {ROUNDS,CX,CY,CORE,SPAWN,MAXL,CURSE_EVERY,META,METAI,UPS,UPI,RAR,CURSES,CUI,ET,SHOP,SHOPI,KEY,offers,autoShop,
- newSave,fix,stats,dps,mv,metaCost,newRun,rollChoices,pickUp,pickCurse,reroll,rerollCost,shopCost,buy,finishRound,shardsFor,endRun,buyMeta,buyCheapest,newWorld,step,zap,hpScale,cs,autoTurn,autoSpend,buyFocus,buyRandom,mxOf,speedRange,speedStops,nearest};
+return {ROUNDS,CX,CY,CORE,SPAWN,MAXL,CURSE_EVERY,META,METAI,UPS,UPI,RAR,CURSES,CUI,ET,SHOP,SHOPI,KEY,BOSS_FIRE,PD,offers,autoShop,
+ newSave,fix,stats,dps,mv,metaCost,newRun,rollChoices,pickUp,pickCurse,reroll,rerollCost,shopCost,buy,finishRound,shardsFor,endRun,buyMeta,buyCheapest,newWorld,step,zap,hpScale,cs,autoTurn,autoSpend,ZAP,buyFocus,buyRandom,mxOf,speedRange,speedStops,nearest};
 })();
 if(typeof module!=='undefined')module.exports=BL;
 </script>
@@ -583,7 +590,7 @@ const ALM={off:['Don\'t spend','Auto mode leaves your shards alone. Spend them y
  cheap:['Cheapest first','Buys the cheapest next level, again and again, until nothing is affordable. Spreads shards evenly.'],
  focus:['Max one, then the next','Puts every shard into the first upgrade in the order below until it reaches level 1,000, then moves to the next. Use ▲ ▼ on the cards to set the order.'],
  random:['Random','Buys levels of random upgrades it can afford until nothing is affordable.']};
-S.set.auto=!!S.set.auto;if(!ALM[S.set.autoLab])S.set.autoLab='off';
+S.set.auto=!!S.set.auto;if(typeof S.set.noZap!=='boolean')S.set.noZap=true;if(!ALM[S.set.autoLab])S.set.autoLab='off';
 S.set.order=[...new Set([...(Array.isArray(S.set.order)?S.set.order:[]).filter(id=>BL.METAI[id]),...BL.META.map(m=>m.id)])];
 let chain=!!S.run;// auto mode starts the next run by itself only once a run is underway
 const ALOG=[];
@@ -683,7 +690,7 @@ function waveDone(){const r=S.run,w=W;
  const p=BL.finishRound(S,r);W=null;save();if(p.end){runEnded(p.end);return}lastRep=p;if(!S.set.auto)drawRun()}
 /* auto mode: random upgrade and curse, shop, next wave */
 const SHN=id=>BL.SHOPI[id]?BL.SHOPI[id].n:id;
-function autoAct(){const r=S.run,acts=BL.autoTurn(S,r),bits=[],buys={};
+function autoAct(){const r=S.run,acts=BL.autoTurn(S,r,{noZap:S.set.noZap}),bits=[],buys={};
  for(const[k,id]of acts){if(k==='up')bits.push(`<b class="cy" data-tu="${id}">${esc(BL.UPI[id].n)}</b>`);else if(k==='curse')bits.push(`<span class="rd">curse: <span data-tc="${id}">${esc(BL.CUI[id].n)}</span></span>`);else buys[id]=(buys[id]||0)+1}
  for(const k in buys)bits.push(`<span class="gd">${SHN(k)}${buys[k]>1?' ×'+buys[k]:''}</span>`);
  alog(`Round ${r.cleared} cleared · ${bits.join(' · ')}`);lastRep=null;beginWave()}
@@ -691,7 +698,7 @@ function autoAct(){const r=S.run,acts=BL.autoTurn(S,r),bits=[],buys={};
 function runEnded(res){W=null;
  if(!S.set.auto){showEnd(res);return}
  chain=true;
- const n=BL.autoSpend(S,S.set.autoLab,S.set.order);
+ const n=BL.autoSpend(S,S.set.autoLab,S.set.order,{noZap:S.set.noZap});
  alog(`<b class="${res.win?'gr':'rd'}">${res.win?'Run won':'Breached in round '+res.round}</b> · +${fmt(res.sh.total)} shards${n?` · Lab: bought ${n} level${n>1?'s':''} (${ALM[S.set.autoLab][0].toLowerCase()})`:''}`);
  S.run=BL.newRun(S,S.set.threat||0);save();hdr();spdBtns();if(scr==='lab'&&!document.hidden)drawLab();if(scr==='title'&&!document.hidden)drawTitle();beginWave()}
 
@@ -712,6 +719,7 @@ function effTxt(m,l){if(m.id==='time'){const a=BL.speedRange({meta:{time:l}},fal
 function drawLab(){$('#l-shards').textContent=fmt(S.shards);let cheap=null,cc=Infinity;
  $('#autolab').innerHTML=Object.entries(ALM).map(([k,v])=>`<button class="btn sm ${S.set.autoLab===k?'on':''}" data-al="${k}" aria-pressed="${S.set.autoLab===k}">${v[0]}</button>`).join('');
  $('#autolab-d').textContent=ALM[S.set.autoLab][1];
+ const nz=$('#b-nozap');nz.textContent='Leave out zap upgrades, take zap curses: '+(S.set.noZap?'on':'off');nz.classList.toggle('on',S.set.noZap);nz.setAttribute('aria-pressed',S.set.noZap);
  const focus=S.set.autoLab==='focus',list=focus?S.set.order.map(id=>BL.METAI[id]):BL.META;
  for(const m of BL.META){const l=S.meta[m.id]||0;if(l<BL.mxOf(m)){const c=BL.metaCost(m,l);if(c<cc){cc=c;cheap=m.id}}}
  $('#lab').innerHTML=list.map((m,oi)=>{const ML=BL.mxOf(m),l=S.meta[m.id]||0,mx=l>=ML,c=mx?0:BL.metaCost(m,l);
@@ -721,6 +729,7 @@ function drawLab(){$('#l-shards').textContent=fmt(S.shards);let cheap=null,cc=In
   <div class="bar"><i style="width:${l/ML*100}%"></i></div>
   <div class="buy">${mx?'<span class="gr">maxed</span>':`<span class="cost">${fmt(c)} shards</span><button class="btn sm" data-mb="${m.id}" data-n="1" ${S.shards<c?'disabled':''}>+1</button><button class="btn sm" data-mb="${m.id}" data-n="10" ${S.shards<c10?'disabled':''} title="${fmt(c10)} shards">+10</button><button class="btn sm" data-mb="${m.id}" data-n="1000" ${S.shards<c?'disabled':''}>Max</button>`}${focus?`<span class="mv"><button class="btn sm" data-mv="${m.id}" data-d="-1" ${oi===0?'disabled':''} aria-label="Move ${m.n} earlier">▲</button><button class="btn sm" data-mv="${m.id}" data-d="1" ${oi===list.length-1?'disabled':''} aria-label="Move ${m.n} later">▼</button></span>`:''}</div></div>`}).join('');
  $('#b-cheap').disabled=!cheap||S.shards<cc;hdr()}
+$('#b-nozap').onclick=()=>{S.set.noZap=!S.set.noZap;save();drawLab()};
 $('#autolab').addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!b)return;S.set.autoLab=b.dataset.al;save();drawLab()});
 $('#lab').addEventListener('click',e=>{const v=e.target.closest('[data-mv]');if(v){const o=S.set.order,i=o.indexOf(v.dataset.mv),j=i+(+v.dataset.d);if(i>=0&&j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]];save();drawLab()}return}
  const b=e.target.closest('[data-mb]');if(!b)return;const n=BL.buyMeta(S,b.dataset.mb,+b.dataset.n);if(n){save();drawLab();spdBtns()}});
@@ -761,6 +770,9 @@ function draw(){size();g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,800,800);
    g.fillStyle='#ffe3e7';g.shadowColor=T.col;g.shadowBlur=10;g.beginPath();g.arc(e.x,e.y,e.r,0,6.283);g.fill();g.shadowBlur=0;continue}
   g.fillStyle=e.hitT>0?'#ffffff':T.col;g.globalAlpha=.9;shape(e,T);g.fill();g.globalAlpha=1;
   if(e.armor){g.strokeStyle='#c8d4e0';g.lineWidth=2;shape(e,T);g.stroke()}
+  if(e.ty==='boss'&&e.hold&&e.d<=e.hold+1){const c=clampF(1-e.ft/BL.BOSS_FIRE);// charging its next volley
+   g.strokeStyle=`rgba(255,154,166,${.15+c*.6})`;g.lineWidth=2+c*2;g.beginPath();g.arc(e.x,e.y,e.r+5+c*9,0,6.283);g.stroke();
+   if(e.flash>0){g.fillStyle=`rgba(255,227,231,${e.flash/.18*.8})`;g.beginPath();g.arc(e.x,e.y,e.r*.7,0,6.283);g.fill()}}
   if(e.hp<e.max&&e.r>=6){const w=Math.max(16,e.r*2.4);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(e.x-w/2,e.y-e.r-8,w,3);g.fillStyle=T.col;g.fillRect(e.x-w/2,e.y-e.r-8,w*Math.max(0,e.hp/e.max),3)}}
  const tg=BL.nearest(W);if(tg&&!paused){const R=tg.r+7,q=R*.45;g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.beginPath();
   for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){g.moveTo(tg.x+sx*R,tg.y+sy*(R-q));g.lineTo(tg.x+sx*R,tg.y+sy*R);g.lineTo(tg.x+sx*(R-q),tg.y+sy*R)}g.stroke()}
