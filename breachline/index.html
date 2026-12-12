@@ -221,7 +221,7 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
  <section id="s-settings" class="scr" hidden>
   <div class="box">
    <h2>Keybinds</h2>
-   <p class="dim" style="margin:0 0 14px;font-size:14px">Click a key slot, then press the key you want. <b>Esc</b> cancels, <b>Backspace</b> clears the slot. A key can only do one thing, so taking it here removes it from anything else. Zap has four slots so you can spread it across both hands and alternate.</p>
+   <p class="dim" style="margin:0 0 14px;font-size:14px">Click a key slot, then press the key you want. <b>Esc</b> (or Backspace) unbinds that slot, and clicking anywhere else cancels. A key can only do one thing, so taking it here removes it from anything else. Zap has four slots so you can spread it across both hands and alternate.</p>
    <div class="keys" id="keys"></div>
    <div class="row" style="margin-top:16px"><button class="btn sm" id="b-keyreset">Reset keys to defaults</button></div>
   </div>
@@ -787,9 +787,9 @@ function drawKeys(){$('#keys').innerHTML=ACTS.map(([id,n,sub,mx],i)=>{const ks=k
 $('#keys').addEventListener('click',e=>{const b=e.target.closest('[data-ka]');if(!b)return;const id=b.dataset.ka;let j=+b.dataset.ks;
  j=Math.min(j,keysOf(id).length);listen=[id,j];drawKeys();const f=$(`[data-ka="${id}"][data-ks="${j}"]`);if(f)f.focus()});
 document.addEventListener('keydown',e=>{if(!listen)return;e.preventDefault();e.stopImmediatePropagation();const[id,j]=listen,c=codeOf(e);
- if(c==='Escape'||c==='Tab'){listen=null;drawKeys();return}
+ if(c==='Tab'){listen=null;drawKeys();return}
  const ks=keysOf(id);
- if(c==='Backspace'||c==='Delete'){ks.splice(j,1);listen=null;save();drawKeys();keyHint();return}
+ if(c==='Escape'||c==='Backspace'||c==='Delete'){const had=ks[j];ks.splice(j,1);listen=null;save();drawKeys();keyHint();toast(had?`${ACTI[id][1]}: ${keyName(had)} unbound`:`${ACTI[id][1]}: slot left empty`);return}
  if(!c||/^(Meta|OS|Control|Alt|ContextMenu)/.test(c))return;
  let moved='';for(const a of ACTS){if(a[0]===id)continue;const o=keysOf(a[0]),x=o.indexOf(c);if(x>=0){o.splice(x,1);moved=a[1]}}
  const x=ks.indexOf(c);if(x>=0)ks.splice(x,1);ks.splice(Math.min(j,ks.length),0,c);ks.length=Math.min(ks.length,ACTI[id][3]);
