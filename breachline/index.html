@@ -104,7 +104,31 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
 [data-tu],[data-tc]{cursor:help}
 .chip[data-tu]:focus-visible,.chip[data-tc]:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 .alog [data-tu],.alog [data-tc]{text-decoration:underline dotted rgba(125,143,163,.6);text-underline-offset:3px}
-@media (prefers-reduced-motion:reduce){.card{transition:none}#tip{transition:none}}
+/* speed slider */
+.spd{display:flex;align-items:center;gap:8px;padding:2px 10px 2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--pane2)}
+.spd .lbl{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.spd .end{font-size:11px;color:var(--dim);min-width:30px;text-align:center}
+.sl{position:relative;width:190px;height:26px;cursor:pointer;touch-action:none;outline:none}
+.sl .trk{position:absolute;left:0;right:0;top:11px;height:4px;border-radius:2px;background:#1a2633;box-shadow:inset 0 0 0 1px #24384a}
+.sl .fl{position:absolute;left:0;top:11px;height:4px;border-radius:2px;background:linear-gradient(90deg,#2c7fa0,var(--cy));box-shadow:0 0 8px rgba(79,214,255,.45)}
+.sl .tk{position:absolute;top:8px;width:1px;height:10px;background:#3a5266}
+.sl .tk.one{background:var(--gd);height:12px;top:7px}
+.sl .th{position:absolute;top:6px;width:14px;height:14px;margin-left:-7px;transform:rotate(45deg);background:#e4f8ff;border:2px solid var(--cy);box-shadow:0 0 10px rgba(79,214,255,.7);transition:box-shadow .1s}
+.sl:hover .th,.sl.drag .th{box-shadow:0 0 16px rgba(79,214,255,1)}
+.sl:focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:4px}
+.spd .val{font-weight:800;color:var(--cy);min-width:44px;text-align:right}
+/* settings */
+.keys{display:grid;grid-template-columns:1fr auto minmax(290px,auto);gap:8px 14px;align-items:center;max-width:720px;margin:0 auto}
+.keys .an{font-weight:700}.keys .an small{display:block;font-weight:400;color:var(--dim);font-size:12.5px}
+.keys .mx{font-size:12px;color:var(--dim);white-space:nowrap}
+.keys .slots{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.kslot{min-width:62px;text-align:center;font-weight:700}
+.kslot.empty{color:var(--dim);font-weight:400;border-style:dashed}
+.kslot.listen{border-color:var(--gd);color:var(--gd);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{border-color:var(--line)}}
+.keys hr{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+@media (max-width:560px){.keys{grid-template-columns:1fr}.keys .slots{justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}#tip{transition:none}.kslot.listen{animation:none}}
 </style>
 </head>
 <body>
@@ -114,6 +138,7 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
   <button class="btn sm" data-go="title">Home</button>
   <button class="btn sm" data-go="lab">Lab</button>
   <button class="btn sm" data-go="stats">Stats</button>
+  <button class="btn sm" data-go="settings">Settings</button>
  </nav>
  <span class="sp"></span>
  <span>Shards <span class="shards" id="h-shards">0</span></span>
@@ -134,7 +159,7 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
    <p class="dim" id="t-line" style="margin-top:14px"></p>
   </div>
   <div class="how">
-   <div class="box"><h2>Defend</h2><p>Daemons orbit your <b>core</b> and fire at anything in range. <b>Click enemies</b> to zap them yourself. If your integrity hits zero, the run is over.</p></div>
+   <div class="box"><h2>Defend</h2><p>Daemons orbit your <b>core</b> and fire at anything in range. <b>Click the battlefield</b> (or press <b>F</b> or <b>J</b>, changeable in Settings) to zap the enemy closest to your core. If your integrity hits zero, the run is over.</p></div>
    <div class="box"><h2>Upgrade</h2><p>After every round, <b>pick one of three upgrades</b> and spend credits in the shop. Rarer upgrades change how your build plays.</p></div>
    <div class="box"><h2>Suffer</h2><p>Every third round you <b>must take one of two curses</b>. Each curse makes the run harder and adds <b>+12% shards</b> at the end.</p></div>
    <div class="box"><h2>Research</h2><p>Win or lose, you earn <b class="vi">shards</b>. Spend them in the <b>Lab</b> on permanent upgrades. Each one goes up to level 1,000 and prices keep climbing, so spread your shards around.</p></div>
@@ -154,20 +179,18 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
   </div>
   <div class="chips" id="r-chips"></div>
   <div class="stage" id="stage">
-   <canvas id="cv" width="800" height="800" aria-label="Battlefield: click enemies to zap them"></canvas>
+   <canvas id="cv" width="800" height="800" aria-label="Battlefield: click anywhere to zap the enemy closest to the core"></canvas>
    <div class="ov" id="ov" hidden></div>
   </div>
   <div class="ctl">
-   <button class="btn sm" data-spd="1">1×</button>
-   <button class="btn sm" data-spd="2">2×</button>
-   <button class="btn sm" data-spd="3">3×</button>
-   <button class="btn sm" data-spd="5" title="Auto mode only" hidden>5×</button>
-   <button class="btn sm" data-spd="10" title="Auto mode only" hidden>10×</button>
+   <div class="spd"><span class="lbl">Speed</span><span class="end" id="spd-lo"></span>
+    <div class="sl" id="spd" role="slider" tabindex="0" aria-label="Game speed"><div class="trk"></div><div class="fl"></div><div id="spd-tk"></div><div class="th"></div></div>
+    <span class="end" id="spd-hi"></span><b class="val" id="spd-v">1×</b></div>
    <button class="btn sm" id="b-pause">Pause</button>
    <button class="btn sm" id="b-auto" aria-pressed="false">Auto: off</button>
    <button class="btn sm bad" id="b-quit">Abandon run</button>
   </div>
-  <p class="dim" style="text-align:center;font-size:13px;margin:8px 0 0">Space: pause · 1/2/3: pick a card · F: change speed · A: auto mode</p>
+  <p class="dim" id="keyhint" style="text-align:center;font-size:13px;margin:8px 0 0"></p>
   <div class="alog" id="alog" aria-live="polite" hidden></div>
  </section>
 
@@ -185,13 +208,23 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
    <button class="btn sm" id="b-cheap">Buy cheapest</button>
    <button class="btn pri" id="b-labrun">Start run</button>
   </div>
-  <p class="dim" style="margin:0 0 14px;font-size:14px">Each upgrade goes up to level 1,000 and changes its stat by 1% per level, compounding. Every level costs a little more than the last, so it's cheaper to raise several upgrades together than to push one. The highlighted card has the cheapest next level.</p>
+  <p class="dim" style="margin:0 0 14px;font-size:14px">Each upgrade goes up to level 1,000 and changes its stat by 1% per level, compounding (Time dilation is the exception: 20 levels that widen the speed slider). Every level costs a little more than the last, so it's cheaper to raise several upgrades together than to push one. The highlighted card has the cheapest next level.</p>
   <div class="box autobox">
    <div><b>Auto mode spending</b> <span class="dim">· what auto mode does with your shards after each run</span></div>
    <div class="seg" id="autolab"></div>
    <span class="dim" id="autolab-d" style="font-size:13.5px"></span>
   </div>
   <div class="lab" id="lab"></div>
+ </section>
+
+ <!-- SETTINGS -->
+ <section id="s-settings" class="scr" hidden>
+  <div class="box">
+   <h2>Keybinds</h2>
+   <p class="dim" style="margin:0 0 14px;font-size:14px">Click a key slot, then press the key you want. <b>Esc</b> cancels, <b>Backspace</b> clears the slot. A key can only do one thing, so taking it here removes it from anything else. Zap has four slots so you can spread it across both hands and alternate.</p>
+   <div class="keys" id="keys"></div>
+   <div class="row" style="margin-top:16px"><button class="btn sm" id="b-keyreset">Reset keys to defaults</button></div>
+  </div>
  </section>
 
  <!-- STATS -->
@@ -221,13 +254,21 @@ const META=[
  {id:'bonus',n:'Round bonus',d:'Credits from every round bonus',base:8,k:1.01},
  {id:'seed',n:'Seed funds',d:'Credits you start each run with',base:6,k:1.01},
  {id:'bounty',n:'Kill bounty',d:'Credits for every enemy destroyed',base:7,k:1.01},
- {id:'zap',n:'Manual zap',d:'Damage when you click an enemy',base:5,k:1.01},
+ {id:'zap',n:'Manual zap',d:'Damage of every zap (click the battlefield or press a zap key)',base:5,k:1.01},
  {id:'slow',n:'Latency injection',d:'Enemy movement speed',base:14,k:.999},
  {id:'firm',n:'Firmware',d:'Strength of every curse you take',base:12,k:.999},
  {id:'yield',n:'Shard yield',d:'Shards earned at the end of each run',base:20,k:1.005},
+ {id:'time',n:'Time dilation',d:'Widens the game speed slider: a higher top speed and a lower bottom speed',base:300,k:1,max:20,g:1.55},
 ];
 const METAI=Object.fromEntries(META.map(m=>[m.id,m]));
-const metaCost=(m,l)=>Math.ceil(m.base*Math.pow(l+1,1.18));
+const metaCost=(m,l)=>Math.ceil(m.g?m.base*Math.pow(m.g,l):m.base*Math.pow(l+1,1.18));
+const mxOf=m=>m.max||MAXL;// most upgrades go to 1,000; Time dilation stops at 20
+/* game speed range: Time dilation widens it from 0.5x-3x (10x in auto mode) to 0.1x-20x (50x in auto mode) */
+const sig2=x=>+x.toPrecision(2);
+function speedRange(S,auto){const t=Math.min(20,S.meta.time||0)/20;
+ return {min:sig2(.5*Math.pow(.2,t)),max:sig2(auto?10*Math.pow(5,t):3*Math.pow(20/3,t))}}
+const NICE=[.1,.12,.15,.2,.25,.3,.4,.5,.6,.75,1,1.25,1.5,1.75,2,2.5,3,3.5,4,5,6,7,8,10,12,15,20,25,30,40,50];
+function speedStops(S,auto){const r=speedRange(S,auto);return [...new Set([r.min,...NICE.filter(v=>v>r.min&&v<r.max),r.max])]}
 const mv=(S,id)=>Math.pow(METAI[id].k,S.meta[id]||0);
 
 /* ---- in-run upgrades. r: 0 common, 1 rare, 2 epic ---- */
@@ -289,7 +330,7 @@ function newSave(){return {v:1,shards:0,meta:{},stats:{runs:0,wins:0,best:0,earn
 function fix(s){const d=newSave();if(!s||typeof s!=='object')return d;
  for(const k in d)if(s[k]==null||typeof s[k]!==typeof d[k])s[k]=d[k];
  for(const k in d.stats)if(typeof s.stats[k]!=='number')s.stats[k]=d.stats[k];
- for(const k in s.meta)if(!METAI[k])delete s.meta[k];return s}
+ for(const k in s.meta){if(!METAI[k])delete s.meta[k];else s.meta[k]=Math.max(0,Math.min(mxOf(METAI[k]),Math.floor(+s.meta[k]||0)))}return s}
 
 /* ---- derived numbers ---- */
 const firm=S=>mv(S,'firm');
@@ -305,7 +346,7 @@ function stats(S,run){
   range:170*(1+.15*u('range'))*Math.pow(1-CUI.blind.v,c('blind')),
   crit:Math.min(.75,.05+.1*u('crit')),critM:2+.6*u('critd'),
   chain:u('chain'),splash:u('splash')?28+12*u('splash'):0,
-  zap:dmg*2*m('zap')*(1+.6*u('zap'))*Math.pow(1-CUI.phish.v,c('phish')),
+  zap:dmg*m('zap')*(1+.6*u('zap'))*Math.pow(1-CUI.phish.v,c('phish')),
   maxHp:100*m('hp')*(1+.25*u('hp'))*run.leak,
   regen:.05+.04*u('regen'),
   bonus:(12+2*run.round+8*u('bonus'))*m('bonus')*Math.pow(1-CUI.budget.v,c('budget')),
@@ -369,8 +410,8 @@ function endRun(S,run,win){const sh=shardsFor(S,run,win);
  if(win){S.stats.wins++;if(run.threat>=S.maxThreat)S.maxThreat=run.threat+1}
  S.run=null;return {win,round:win?ROUNDS:run.round,cleared:run.cleared,kills:run.kills,curses:run.curseN,threat:run.threat,sh}}
 function buyMeta(S,id,n){const m=METAI[id];let b=0;
- while(b<n&&(S.meta[id]||0)<MAXL){const c=metaCost(m,S.meta[id]||0);if(S.shards<c)break;S.shards-=c;S.meta[id]=(S.meta[id]||0)+1;b++}return b}
-function buyCheapest(S){let b=0;for(;;){let best=null,bc=Infinity;for(const m of META){const l=S.meta[m.id]||0;if(l>=MAXL)continue;const c=metaCost(m,l);if(c<bc){bc=c;best=m}}
+ while(b<n&&(S.meta[id]||0)<mxOf(m)){const c=metaCost(m,S.meta[id]||0);if(S.shards<c)break;S.shards-=c;S.meta[id]=(S.meta[id]||0)+1;b++}return b}
+function buyCheapest(S){let b=0;for(;;){let best=null,bc=Infinity;for(const m of META){const l=S.meta[m.id]||0;if(l>=mxOf(m))continue;const c=metaCost(m,l);if(c<bc){bc=c;best=m}}
  if(!best||S.shards<bc)return b;buyMeta(S,best.id,1);b++}}
 
 /* ---- the wave simulation ---- */
@@ -429,9 +470,10 @@ function step(S,run,w,dt){
  run.dealt=(run.dealt||0);
  if(run.hp<=0){run.hp=0;w.done=true;w.lost=true;return}
  if(w.qi>=w.q.length&&!w.en.length){w.endT+=dt;if(w.endT>.7)w.done=true}}
-function zap(S,run,w,x,y){if(w.zapCd>0||w.done)return false;let best=null,bd=30*30;
- for(const e of w.en){if(e.dead)continue;const q=(e.x-x)**2+(e.y-y)**2-e.r*e.r;if(q<bd){bd=q;best=e}}
- if(!best)return false;w.zapCd=.1;w.zaps.push({x:best.x,y:best.y,l:.18});hurt(S,run,w,best,w.st.zap);return true}
+function nearest(w){let best=null,bd=Infinity;
+ for(const e of w.en){if(e.dead||e.hp<=0)continue;const q=Math.hypot(e.x-CX,e.y-CY)-e.r;if(q<bd){bd=q;best=e}}return best}
+function zap(S,run,w){if(w.zapCd>0||w.done)return false;const best=nearest(w);
+ if(!best)return false;w.zapCd=.08;w.zaps.push({x:best.x,y:best.y,l:.18});hurt(S,run,w,best,w.st.zap);return true}
 
 /* ---- auto mode: random upgrade and curse, sensible shopping ---- */
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
@@ -444,14 +486,14 @@ function autoTurn(S,run){const done=[];
   for(let g=0;g<60;g++){const co=shopCost(S,run,'oc'),cd=shopCost(S,run,'daemon'),id=co<cd*.6?'oc':'daemon';if(!buy(S,run,id))break;done.push(['buy',id])}}
  return done}
 /* ---- auto mode: how shards are spent after each run ---- */
-const canBuy=(S,m)=>(S.meta[m.id]||0)<MAXL&&S.shards>=metaCost(m,S.meta[m.id]||0);
+const canBuy=(S,m)=>(S.meta[m.id]||0)<mxOf(m)&&S.shards>=metaCost(m,S.meta[m.id]||0);
 function buyRandom(S){let b=0;for(;;){const ok=META.filter(m=>canBuy(S,m));if(!ok.length)return b;buyMeta(S,pickOne(ok).id,1);b++}}
 /* max out the first upgrade in the order, then the next; if the next level can't be afforded, save up for it */
-function buyFocus(S,order){let b=0;for(const id of order){const m=METAI[id];if(!m||(S.meta[id]||0)>=MAXL)continue;b+=buyMeta(S,id,MAXL);if((S.meta[id]||0)<MAXL)break}return b}
+function buyFocus(S,order){let b=0;for(const id of order){const m=METAI[id];if(!m||(S.meta[id]||0)>=mxOf(m))continue;b+=buyMeta(S,id,MAXL);if((S.meta[id]||0)<mxOf(m))break}return b}
 function autoSpend(S,mode,order){return mode==='cheap'?buyCheapest(S):mode==='focus'?buyFocus(S,order||META.map(m=>m.id)):mode==='random'?buyRandom(S):0}
 
 return {ROUNDS,CX,CY,CORE,SPAWN,MAXL,CURSE_EVERY,META,METAI,UPS,UPI,RAR,CURSES,CUI,ET,SHOP,KEY,
- newSave,fix,stats,dps,mv,metaCost,newRun,rollChoices,pickUp,pickCurse,reroll,rerollCost,shopCost,buy,finishRound,shardsFor,endRun,buyMeta,buyCheapest,newWorld,step,zap,hpScale,cs,autoTurn,autoSpend,buyFocus,buyRandom};
+ newSave,fix,stats,dps,mv,metaCost,newRun,rollChoices,pickUp,pickCurse,reroll,rerollCost,shopCost,buy,finishRound,shardsFor,endRun,buyMeta,buyCheapest,newWorld,step,zap,hpScale,cs,autoTurn,autoSpend,buyFocus,buyRandom,mxOf,speedRange,speedStops,nearest};
 })();
 if(typeof module!=='undefined')module.exports=BL;
 </script>
@@ -491,9 +533,9 @@ $('#b-auto').onclick=()=>setAuto(!S.set.auto);$('#b-auto-t').onclick=()=>setAuto
 
 /* ---------- screens ---------- */
 function go(id){scr=id;for(const s of $$('.scr'))s.hidden=s.id!=='s-'+id;
- if(id==='title')drawTitle();if(id==='lab')drawLab();if(id==='stats')drawStats();if(id==='run')drawRun();hdr()}
+ if(id==='title')drawTitle();if(id==='lab')drawLab();if(id==='stats')drawStats();if(id==='settings')drawKeys();if(id==='run')drawRun();hdr()}
 function hdr(){$('#h-shards').textContent=fmt(S.shards)}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(scr==='run'&&S.run&&S.run.phase==='wave'&&!paused&&!S.set.auto)setPause(true);go(g.dataset.go)}});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();if(scr==='run'&&S.run&&S.run.phase==='wave'&&!paused&&!S.set.auto)setPause(true);go(g.dataset.go)}});
 
 function drawTitle(){const r=S.run;$('#b-resume').hidden=!r;$('#b-start').textContent=r?'New run':'Start run';
  const tr=$('#threat-row');tr.hidden=S.maxThreat<1;
@@ -510,10 +552,26 @@ $('#b-resume').onclick=()=>{chain=true;go('run');if(S.run.phase==='wave'&&!W)beg
 function beginWave(){const r=S.run;r.phase='wave';W=BL.newWorld(S,r);paused=false;$('#b-pause').textContent='Pause';save();drawRun()}
 function setPause(p){paused=p;$('#b-pause').textContent=p?'Resume':'Pause'}
 $('#b-pause').onclick=()=>{if(S.run&&S.run.phase==='wave')setPause(!paused)};
-$$('[data-spd]').forEach(b=>b.onclick=()=>{S.set.speed=+b.dataset.spd;save();spdBtns()});
-const SPD=()=>S.set.auto?[1,2,3,5,10]:[1,2,3];
-function spdBtns(){if(!SPD().includes(S.set.speed))S.set.speed=Math.min(3,S.set.speed)||1;
- $$('[data-spd]').forEach(b=>{const v=+b.dataset.spd;b.hidden=!SPD().includes(v);b.classList.toggle('on',v===S.set.speed)})}
+/* ---------- speed slider: steps on a log scale, range set by Time dilation (wider in auto mode) ---------- */
+const SL=$('#spd'),spx=v=>v>=10?Math.round(v)+'×':(+v.toFixed(2))+'×';
+let stops=[1];
+function spdBtns(){stops=BL.speedStops(S,S.set.auto);const v=+S.set.speed||1;
+ let i=0;for(let j=1;j<stops.length;j++)if(Math.abs(Math.log(stops[j]/v))<Math.abs(Math.log(stops[i]/v)))i=j;
+ S.set.speed=stops[i];const n=stops.length-1,f=n?i/n:0;
+ SL.querySelector('.th').style.left=f*100+'%';SL.querySelector('.fl').style.width=f*100+'%';
+ const one=stops.indexOf(1);$('#spd-tk').innerHTML=stops.map((s,j)=>`<i class="tk ${s===1?'one':''}" style="left:${n?j/n*100:0}%"></i>`).join('');
+ $('#spd-lo').textContent=spx(stops[0]);$('#spd-hi').textContent=spx(stops[n]);$('#spd-v').textContent=spx(stops[i]);
+ SL.setAttribute('aria-valuemin',0);SL.setAttribute('aria-valuemax',n);SL.setAttribute('aria-valuenow',i);SL.setAttribute('aria-valuetext',spx(stops[i])+' speed');
+ SL.title=`Game speed ${spx(stops[0])} to ${spx(stops[n])}${S.set.auto?' (auto mode)':''}. Time dilation in the Lab widens this range.`}
+function setSpeedIdx(i){i=Math.max(0,Math.min(stops.length-1,i));if(stops[i]===S.set.speed)return;S.set.speed=stops[i];save();spdBtns()}
+const spdIdx=()=>Math.max(0,stops.indexOf(S.set.speed));
+function slFrom(e){const b=SL.getBoundingClientRect();setSpeedIdx(Math.round(clampF((e.clientX-b.left)/b.width)*(stops.length-1)))}
+SL.addEventListener('pointerdown',e=>{SL.setPointerCapture(e.pointerId);SL.classList.add('drag');SL.focus();slFrom(e);e.preventDefault()});
+SL.addEventListener('pointermove',e=>{if(SL.hasPointerCapture(e.pointerId))slFrom(e)});
+const slEnd=e=>{SL.classList.remove('drag')};SL.addEventListener('pointerup',slEnd);SL.addEventListener('pointercancel',slEnd);
+SL.addEventListener('keydown',e=>{const k=e.key,i=spdIdx();let j=null;
+ if(k==='ArrowRight'||k==='ArrowUp')j=i+1;else if(k==='ArrowLeft'||k==='ArrowDown')j=i-1;else if(k==='PageUp')j=i+3;else if(k==='PageDown')j=i-3;else if(k==='Home')j=0;else if(k==='End')j=stops.length-1;
+ if(j!==null){e.preventDefault();e.stopPropagation();setSpeedIdx(j)}});
 $('#b-quit').onclick=()=>{if(S.run&&confirm('Abandon this run? You will get shards for the rounds you cleared.'+(S.set.auto?' Auto mode will be switched off.':''))){if(S.set.auto)setAuto(false);chain=false;quitRun()}};
 function quitRun(silent){const r=S.run;r.cleared=Math.max(r.cleared,r.round-1);const res=BL.endRun(S,r,false);W=null;save();if(!silent)showEnd(res)}
 
@@ -526,12 +584,12 @@ function hud(){const r=S.run;if(!r)return;const st=BL.stats(S,r);
 function chips(){const r=S.run;const c=Object.entries(r.curses).map(([k,n])=>`<span class="chip" tabindex="0" data-tc="${k}">${esc(BL.CUI[k].n)}${n>1?' ×'+n:''}</span>`);
  const u=Object.entries(r.ups).map(([k,n])=>`<span class="chip u" tabindex="0" data-tu="${k}">${esc(BL.UPI[k].n)}${n>1?' ×'+n:''}</span>`);
  $('#r-chips').innerHTML=c.join('')+u.join('')}
-function drawRun(){if(!S.run){go('title');return}spdBtns();autoBtns();drawAlog();hud();chips();overlay()}
+function drawRun(){if(!S.run){go('title');return}spdBtns();keyHint();autoBtns();drawAlog();hud();chips();overlay()}
 
 function card(id,i,curse){const U=curse?BL.CUI[id]:BL.UPI[id],have=curse?(S.run.curses[id]||0):(S.run.ups[id]||0);
  return `<button class="card ${curse?'curse':'r'+U.r}" data-pick="${id}"><span class="r">${curse?'curse':BL.RAR[U.r]}</span><span class="t">${esc(U.n)}</span><span class="d">${esc(U.d)}</span><span class="key">${have?(curse?'taken ':'owned ')+have+'× · ':''}press ${i+1}</span></button>`}
 function buildHtml(st){const r=S.run;
- return `<div class="build"><span>Damage per second <b>${fmt(BL.dps(st))}</b></span><span>Daemons <b>${st.dn}</b></span><span>Shot damage <b>${fmt(st.dmg)}</b></span><span>Fire rate <b>${st.rate.toFixed(2)}/s</b></span><span>Range <b>${Math.round(st.range)}</b></span><span>Crit <b>${Math.round(st.crit*100)}% ×${st.critM.toFixed(1)}</b></span><span>Click damage <b>${fmt(st.zap)}</b></span><span>Round bonus <b>${fmt(st.bonus)}</b></span><span>Next enemy health <b>×${fmt(BL.hpScale({round:r.round,threat:r.threat})/8)}</b></span></div>`}
+ return `<div class="build"><span>Damage per second <b>${fmt(BL.dps(st))}</b></span><span>Daemons <b>${st.dn}</b></span><span>Shot damage <b>${fmt(st.dmg)}</b></span><span>Fire rate <b>${st.rate.toFixed(2)}/s</b></span><span>Range <b>${Math.round(st.range)}</b></span><span>Crit <b>${Math.round(st.crit*100)}% ×${st.critM.toFixed(1)}</b></span><span>Zap damage <b>${fmt(st.zap)}</b></span><span>Round bonus <b>${fmt(st.bonus)}</b></span><span>Next enemy health <b>×${fmt(BL.hpScale({round:r.round,threat:r.threat})/8)}</b></span></div>`}
 function overlay(){const r=S.run,ov=$('#ov');if(!r||r.phase==='wave'||S.set.auto){ov.hidden=true;return}ov.hidden=false;const st=BL.stats(S,r);
  if(r.phase==='pick'){const rc=BL.rerollCost(S,r);
   ov.innerHTML=`<h3 class="cy">Round ${r.cleared} cleared</h3>${rep()}<p class="sub">Pick one upgrade.</p><div class="cards">${r.choices.map((id,i)=>card(id,i,false)).join('')}</div>
@@ -568,7 +626,7 @@ function runEnded(res){W=null;
  chain=true;
  const n=BL.autoSpend(S,S.set.autoLab,S.set.order);
  alog(`<b class="${res.win?'gr':'rd'}">${res.win?'Run won':'Breached in round '+res.round}</b> · +${fmt(res.sh.total)} shards${n?` · Lab: bought ${n} level${n>1?'s':''} (${ALM[S.set.autoLab][0].toLowerCase()})`:''}`);
- S.run=BL.newRun(S,S.set.threat||0);save();hdr();if(scr==='lab'&&!document.hidden)drawLab();if(scr==='title'&&!document.hidden)drawTitle();beginWave()}
+ S.run=BL.newRun(S,S.set.threat||0);save();hdr();spdBtns();if(scr==='lab'&&!document.hidden)drawLab();if(scr==='title'&&!document.hidden)drawTitle();beginWave()}
 
 function showEnd(res){const s=res.sh;go('end');
  $('#end-box').innerHTML=`<p class="dim" style="margin:0">${res.win?'All 30 rounds held':'Core breached in round '+res.round}</p>
@@ -582,23 +640,24 @@ function showEnd(res){const s=res.sh;go('end');
  $('#b-again').onclick=startRun;hdr()}
 
 /* ---------- lab ---------- */
-function effTxt(m,l){const v=Math.pow(m.k,l);return m.k>1?'×'+(v<100?v.toFixed(2):fmt(v)):pct(v)}
+function effTxt(m,l){if(m.id==='time'){const a=BL.speedRange({meta:{time:l}},false),b=BL.speedRange({meta:{time:l}},true);return `${spx(a.min)}–${spx(a.max)} <span class="dim">(auto ${spx(b.max)})</span>`}
+ const v=Math.pow(m.k,l);return m.k>1?'×'+(v<100?v.toFixed(2):fmt(v)):pct(v)}
 function drawLab(){$('#l-shards').textContent=fmt(S.shards);let cheap=null,cc=Infinity;
  $('#autolab').innerHTML=Object.entries(ALM).map(([k,v])=>`<button class="btn sm ${S.set.autoLab===k?'on':''}" data-al="${k}" aria-pressed="${S.set.autoLab===k}">${v[0]}</button>`).join('');
  $('#autolab-d').textContent=ALM[S.set.autoLab][1];
  const focus=S.set.autoLab==='focus',list=focus?S.set.order.map(id=>BL.METAI[id]):BL.META;
- for(const m of BL.META){const l=S.meta[m.id]||0;if(l<BL.MAXL){const c=BL.metaCost(m,l);if(c<cc){cc=c;cheap=m.id}}}
- $('#lab').innerHTML=list.map((m,oi)=>{const l=S.meta[m.id]||0,mx=l>=BL.MAXL,c=mx?0:BL.metaCost(m,l);
-  let c10=0;for(let i=0;i<10&&l+i<BL.MAXL;i++)c10+=BL.metaCost(m,l+i);
-  return `<div class="u ${m.id===cheap?'cheap':''}"><div class="top"><span class="n">${focus?`<span class="ord">${oi+1}.</span>`:''}${m.n}</span><span class="lv">level ${l} / ${BL.MAXL}</span></div>
+ for(const m of BL.META){const l=S.meta[m.id]||0;if(l<BL.mxOf(m)){const c=BL.metaCost(m,l);if(c<cc){cc=c;cheap=m.id}}}
+ $('#lab').innerHTML=list.map((m,oi)=>{const ML=BL.mxOf(m),l=S.meta[m.id]||0,mx=l>=ML,c=mx?0:BL.metaCost(m,l);
+  let c10=0;for(let i=0;i<10&&l+i<ML;i++)c10+=BL.metaCost(m,l+i);
+  return `<div class="u ${m.id===cheap?'cheap':''}"><div class="top"><span class="n">${focus?`<span class="ord">${oi+1}.</span>`:''}${m.n}</span><span class="lv">level ${l} / ${ML.toLocaleString('en')}</span></div>
   <span class="d">${m.d}</span><span class="eff">${effTxt(m,l)}${mx?'':` <span class="dim">→</span> <b class="cy">${effTxt(m,l+1)}</b>`}</span>
-  <div class="bar"><i style="width:${l/BL.MAXL*100}%"></i></div>
+  <div class="bar"><i style="width:${l/ML*100}%"></i></div>
   <div class="buy">${mx?'<span class="gr">maxed</span>':`<span class="cost">${fmt(c)} shards</span><button class="btn sm" data-mb="${m.id}" data-n="1" ${S.shards<c?'disabled':''}>+1</button><button class="btn sm" data-mb="${m.id}" data-n="10" ${S.shards<c10?'disabled':''} title="${fmt(c10)} shards">+10</button><button class="btn sm" data-mb="${m.id}" data-n="1000" ${S.shards<c?'disabled':''}>Max</button>`}${focus?`<span class="mv"><button class="btn sm" data-mv="${m.id}" data-d="-1" ${oi===0?'disabled':''} aria-label="Move ${m.n} earlier">▲</button><button class="btn sm" data-mv="${m.id}" data-d="1" ${oi===list.length-1?'disabled':''} aria-label="Move ${m.n} later">▼</button></span>`:''}</div></div>`}).join('');
  $('#b-cheap').disabled=!cheap||S.shards<cc;hdr()}
 $('#autolab').addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!b)return;S.set.autoLab=b.dataset.al;save();drawLab()});
 $('#lab').addEventListener('click',e=>{const v=e.target.closest('[data-mv]');if(v){const o=S.set.order,i=o.indexOf(v.dataset.mv),j=i+(+v.dataset.d);if(i>=0&&j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]];save();drawLab()}return}
- const b=e.target.closest('[data-mb]');if(!b)return;const n=BL.buyMeta(S,b.dataset.mb,+b.dataset.n);if(n){save();drawLab()}});
-$('#b-cheap').onclick=()=>{const n=BL.buyCheapest(S);if(n){save();drawLab();toast(`Bought ${n} level${n>1?'s':''}, cheapest first`)}};
+ const b=e.target.closest('[data-mb]');if(!b)return;const n=BL.buyMeta(S,b.dataset.mb,+b.dataset.n);if(n){save();drawLab();spdBtns()}});
+$('#b-cheap').onclick=()=>{const n=BL.buyCheapest(S);if(n){save();drawLab();spdBtns();toast(`Bought ${n} level${n>1?'s':''}, cheapest first`)}};
 
 function drawStats(){const t=S.stats,lv=BL.META.reduce((a,m)=>a+(S.meta[m.id]||0),0);
  $('#st-kv').innerHTML=`<dt>Runs</dt><dd>${t.runs}</dd><dt>Wins</dt><dd>${t.wins}</dd><dt>Most rounds cleared</dt><dd>${t.best}</dd><dt>Highest threat unlocked</dt><dd>${S.maxThreat}</dd><dt>Enemies destroyed</dt><dd>${fmt(t.kills)}</dd><dt>Curses taken</dt><dd>${t.curses}</dd><dt>Shards earned</dt><dd>${fmt(t.earned)}</dd><dt>Lab levels bought</dt><dd>${lv} / ${BL.META.length*BL.MAXL}</dd>`}
@@ -633,6 +692,8 @@ function draw(){size();g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,800,800);
  for(const e of W.en){const T=BL.ET[e.ty];g.fillStyle=e.hitT>0?'#ffffff':T.col;g.globalAlpha=.9;shape(e,T);g.fill();g.globalAlpha=1;
   if(e.armor){g.strokeStyle='#c8d4e0';g.lineWidth=2;shape(e,T);g.stroke()}
   if(e.hp<e.max&&e.r>=6){const w=Math.max(16,e.r*2.4);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(e.x-w/2,e.y-e.r-8,w,3);g.fillStyle=T.col;g.fillRect(e.x-w/2,e.y-e.r-8,w*Math.max(0,e.hp/e.max),3)}}
+ const tg=BL.nearest(W);if(tg&&!paused){const R=tg.r+7,q=R*.45;g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.beginPath();
+  for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){g.moveTo(tg.x+sx*R,tg.y+sy*(R-q));g.lineTo(tg.x+sx*R,tg.y+sy*R);g.lineTo(tg.x+sx*(R-q),tg.y+sy*R)}g.stroke()}
  for(const b of W.beams){const a=Math.min(1,b.l/.12);
   if(b.c===3){g.strokeStyle=`rgba(255,160,90,${a*.5})`;g.lineWidth=2;g.beginPath();g.arc(b.x1,b.y1,b.r*(1.2-a*.2),0,6.283);g.stroke();continue}
   if(b.c===4){g.strokeStyle=`rgba(79,214,255,${a})`;g.lineWidth=3;g.beginPath();g.arc(cx,cy,b.r,0,6.283);g.stroke();continue}
@@ -644,8 +705,8 @@ function draw(){size();g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,800,800);
  if(paused){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,800,800);g.fillStyle='#d6e2ee';g.font='bold 34px ui-monospace,monospace';g.textAlign='center';g.fillText('PAUSED',400,410)}
  const boss=W.en.find(e=>e.ty==='boss');if(boss){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(200,20,400,10);g.fillStyle='#ff5d6c';g.fillRect(200,20,400*Math.max(0,boss.hp/boss.max),10);g.fillStyle='#ffc9ce';g.font='13px ui-monospace,monospace';g.textAlign='center';g.fillText('RANSOMWARE CORE',400,46)}}
 
-cv.addEventListener('pointerdown',e=>{if(!W||!S.run||S.run.phase!=='wave'||paused)return;const r=cv.getBoundingClientRect();
- BL.zap(S,S.run,W,(e.clientX-r.left)/r.width*800,(e.clientY-r.top)/r.height*800)});
+function doZap(){if(W&&S.run&&S.run.phase==='wave'&&!paused)BL.zap(S,S.run,W)}
+cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();doZap()});
 
 /* run the game for the time in acc, within a time budget. Auto mode also makes the between-round choices */
 function advance(budget){const t0=performance.now();let n=0,acts=0;
@@ -689,11 +750,69 @@ const bg=()=>document.hidden||performance.now()-lastFrame>400;
 setInterval(()=>{if(S.set.auto&&bg())tick(performance.now())},250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){drawAlog();hdr();if(scr==='lab')drawLab();if(scr==='title')drawTitle()}});
 
-document.addEventListener('keydown',e=>{if(scr!=='run'||!S.run||e.ctrlKey||e.metaKey||e.altKey)return;const r=S.run;
- if(e.key===' '&&r.phase==='wave'){e.preventDefault();setPause(!paused)}
- else if((e.key==='f'||e.key==='F')){const L=SPD();S.set.speed=L[(L.indexOf(S.set.speed)+1)%L.length];save();spdBtns()}
- else if(e.key==='a'||e.key==='A')setAuto(!S.set.auto)
- else if(/^[1-3]$/.test(e.key)&&(r.phase==='pick'||r.phase==='curse')&&r.choices[+e.key-1])choose(r.choices[+e.key-1])});
+/* ---------- keybinds ---------- */
+const ACTS=[
+ ['zap','Zap','the enemy closest to the core',4,['KeyF','KeyJ']],
+ ['pause','Pause / resume','during a round',2,['Space']],
+ ['pick1','Upgrade 1 / curse 1','',2,['Digit1','Numpad1']],
+ ['pick2','Upgrade 2 / curse 2','',2,['Digit2','Numpad2']],
+ ['pick3','Upgrade 3','curses only ever offer two',2,['Digit3','Numpad3']],
+ ['reroll','Reroll upgrades','costs credits',2,['KeyR']],
+ ['rep','Buy Repair','in the shop',2,['KeyQ']],
+ ['oc','Buy Overclock','in the shop',2,['KeyW']],
+ ['daemon','Buy Extra daemon','in the shop',2,['KeyE']],
+ ['next','Start next round','from the shop',2,['Enter','NumpadEnter']],
+ ['faster','Speed up','one step on the slider',2,['BracketRight','Equal']],
+ ['slower','Slow down','one step on the slider',2,['BracketLeft','Minus']],
+ ['auto','Auto mode on / off','',2,['KeyA']]];
+const ACTI=Object.fromEntries(ACTS.map(a=>[a[0],a]));
+function defKeys(){return Object.fromEntries(ACTS.map(a=>[a[0],[...a[4]]]))}
+{const k=S.set.keys&&typeof S.set.keys==='object'?S.set.keys:{},d=defKeys(),used=new Set();S.set.keys={};
+ for(const a of ACTS){const v=Array.isArray(k[a[0]])?k[a[0]]:d[a[0]];S.set.keys[a[0]]=v.filter(c=>typeof c==='string'&&c&&!used.has(c)&&used.add(c)).slice(0,a[3])}}
+function keyName(c){if(!c)return '';if(/^Key[A-Z]$/.test(c))return c.slice(3);if(/^Digit\d$/.test(c))return c.slice(5);
+ if(/^Numpad\d$/.test(c))return 'Num '+c.slice(6);if(/^F\d+$/.test(c))return c;
+ return {Space:'Space',Enter:'Enter',NumpadEnter:'Num Enter',BracketLeft:'[',BracketRight:']',Minus:'-',Equal:'=',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Backquote:'`',
+  ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'L Shift',ShiftRight:'R Shift',NumpadAdd:'Num +',NumpadSubtract:'Num -',NumpadMultiply:'Num *',NumpadDivide:'Num /',NumpadDecimal:'Num .',CapsLock:'Caps Lock'}[c]||c.replace(/^Numpad/,'Num ')}
+const keysOf=id=>S.set.keys[id]||[];
+const keyList=id=>keysOf(id).map(keyName).join('/')||'unbound';
+function keyHint(){$('#keyhint').innerHTML=[['zap','zap'],['pause','pause'],['pick1','pick'],['faster','speed'],['auto','auto']].map(([id,w])=>{
+  if(id==='pick1'){const p=['pick1','pick2','pick3'].map(x=>keysOf(x)[0]).filter(Boolean).map(keyName);return `${p.length?esc(p.join('/')):'unbound'}: pick a card`}
+  if(id==='faster')return `${esc(keyName(keysOf('slower')[0])||'?')} ${esc(keyName(keysOf('faster')[0])||'?')}: speed`;
+  return `${esc(keyList(id))}: ${w}`}).join(' · ')+' · <a href="#" data-go="settings" class="cy">change keys</a>'}
+let listen=null;// [action, slot] waiting for a key
+function drawKeys(){$('#keys').innerHTML=ACTS.map(([id,n,sub,mx],i)=>{const ks=keysOf(id);
+  return `${i===1||i===5||i===9?'<hr>':''}<div class="an">${n}${sub?`<small>${sub}</small>`:''}</div><div class="mx">up to ${mx} key${mx>1?'s':''}</div><div class="slots">${Array.from({length:mx},(_,j)=>{
+   const L=listen&&listen[0]===id&&listen[1]===j,k=ks[j];
+   return `<button class="btn sm kslot ${L?'listen':k?'':'empty'}" data-ka="${id}" data-ks="${j}" aria-label="${esc(n)}, key ${j+1} of ${mx}: ${k?esc(keyName(k)):'empty'}">${L?'press a key':k?esc(keyName(k)):'+ add'}</button>`}).join('')}</div>`}).join('')}
+$('#keys').addEventListener('click',e=>{const b=e.target.closest('[data-ka]');if(!b)return;const id=b.dataset.ka;let j=+b.dataset.ks;
+ j=Math.min(j,keysOf(id).length);listen=[id,j];drawKeys();const f=$(`[data-ka="${id}"][data-ks="${j}"]`);if(f)f.focus()});
+document.addEventListener('keydown',e=>{if(!listen)return;e.preventDefault();e.stopImmediatePropagation();const[id,j]=listen,c=codeOf(e);
+ if(c==='Escape'||c==='Tab'){listen=null;drawKeys();return}
+ const ks=keysOf(id);
+ if(c==='Backspace'||c==='Delete'){ks.splice(j,1);listen=null;save();drawKeys();keyHint();return}
+ if(!c||/^(Meta|OS|Control|Alt|ContextMenu)/.test(c))return;
+ let moved='';for(const a of ACTS){if(a[0]===id)continue;const o=keysOf(a[0]),x=o.indexOf(c);if(x>=0){o.splice(x,1);moved=a[1]}}
+ const x=ks.indexOf(c);if(x>=0)ks.splice(x,1);ks.splice(Math.min(j,ks.length),0,c);ks.length=Math.min(ks.length,ACTI[id][3]);
+ listen=null;save();drawKeys();keyHint();toast(`${keyName(c)} now does: ${ACTI[id][1]}${moved?` (taken from ${moved})`:''}`)},true);
+$('#b-keyreset').onclick=()=>{S.set.keys=defKeys();listen=null;save();drawKeys();keyHint();toast('Keys reset to defaults')};
+document.addEventListener('click',e=>{if(listen&&!e.target.closest('[data-ka]')){listen=null;if(scr==='settings')drawKeys()}},true);
+/* some virtual and remote keyboards send no physical key code: work it out from the character */
+const K2C={' ':'Space','[':'BracketLeft',']':'BracketRight','-':'Minus','=':'Equal',';':'Semicolon',"'":'Quote',',':'Comma','.':'Period','/':'Slash','\\':'Backslash','`':'Backquote'};
+function codeOf(e){if(e.code)return e.code;const k=e.key||'';if(/^[a-z]$/i.test(k))return 'Key'+k.toUpperCase();if(/^\d$/.test(k))return 'Digit'+k;return K2C[k]||k}
+function actFor(c){for(const a of ACTS)if(keysOf(a[0]).includes(c))return a[0];return null}
+document.addEventListener('keydown',e=>{if(scr!=='run'||!S.run||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.target===SL&&/^(Arrow|Page|Home|End)/.test(e.key))return;
+ const id=actFor(codeOf(e));if(!id)return;const r=S.run;e.preventDefault();
+ if(e.repeat&&id!=='faster'&&id!=='slower')return;// holding a key does not auto-repeat: zap is for alternating keys
+ if(id==='zap')doZap();
+ else if(id==='pause'){if(r.phase==='wave')setPause(!paused)}
+ else if(id==='faster')setSpeedIdx(spdIdx()+1);else if(id==='slower')setSpeedIdx(spdIdx()-1);
+ else if(id==='auto')setAuto(!S.set.auto);
+ else if(S.set.auto)return;
+ else if(/^pick\d$/.test(id)){const i=+id[4]-1;if((r.phase==='pick'||r.phase==='curse')&&r.choices[i])choose(r.choices[i])}
+ else if(id==='reroll'){if(r.phase==='pick'&&BL.reroll(S,r)){save();overlay()}}
+ else if(id==='rep'||id==='oc'||id==='daemon'){if(r.phase==='shop'&&BL.buy(S,r,id)){save();overlay()}}
+ else if(id==='next'){if(r.phase==='shop'){lastRep=null;beginWave()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.set.auto&&W&&S.run&&S.run.phase==='wave')setPause(true)});
 addEventListener('beforeunload',save);
 
