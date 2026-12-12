@@ -77,6 +77,13 @@ canvas{display:block;width:100%;height:100%;border:1px solid var(--line);border-
 .lab .bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden}.lab .bar i{display:block;height:100%;background:var(--vi)}
 .lab .buy{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .lab .cost{color:var(--vi);font-weight:700;margin-right:auto}
+/* auto mode */
+.alog{max-width:680px;margin:10px auto 0;font-size:13px;background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-height:170px;overflow:auto}
+.alog div{padding:2px 0;border-bottom:1px solid rgba(31,45,58,.6);color:var(--dim)}.alog div:last-child{border-bottom:0}.alog b{font-weight:600}
+.autobox{margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.lab .ord{color:var(--gd);font-weight:800;margin-right:6px}
+.lab .mv{display:flex;gap:4px}
 /* end + stats */
 .end{max-width:620px;margin:20px auto;text-align:center}
 .end .big{font-size:34px;font-weight:800;letter-spacing:.15em;margin:6px 0}
@@ -108,6 +115,7 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
     <button class="btn pri" id="b-start">Start run</button>
     <button class="btn" id="b-resume" hidden>Resume run</button>
     <button class="btn" data-go="lab">Lab</button>
+    <button class="btn" id="b-auto-t" aria-pressed="false">Auto mode: off</button>
    </div>
    <div class="row" id="threat-row" style="margin-top:14px" hidden></div>
    <p class="dim" id="t-line" style="margin-top:14px"></p>
@@ -141,9 +149,11 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
    <button class="btn sm" data-spd="2">2×</button>
    <button class="btn sm" data-spd="3">3×</button>
    <button class="btn sm" id="b-pause">Pause</button>
+   <button class="btn sm" id="b-auto" aria-pressed="false">Auto: off</button>
    <button class="btn sm bad" id="b-quit">Abandon run</button>
   </div>
-  <p class="dim" style="text-align:center;font-size:13px;margin:8px 0 0">Space: pause · 1/2/3: pick a card · F: change speed</p>
+  <p class="dim" style="text-align:center;font-size:13px;margin:8px 0 0">Space: pause · 1/2/3: pick a card · F: change speed · A: auto mode</p>
+  <div class="alog" id="alog" aria-live="polite" hidden></div>
  </section>
 
  <!-- END -->
@@ -161,6 +171,11 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
    <button class="btn pri" id="b-labrun">Start run</button>
   </div>
   <p class="dim" style="margin:0 0 14px;font-size:14px">Each upgrade goes up to level 1,000 and changes its stat by 1% per level, compounding. Every level costs a little more than the last, so it's cheaper to raise several upgrades together than to push one. The highlighted card has the cheapest next level.</p>
+  <div class="box autobox">
+   <div><b>Auto mode spending</b> <span class="dim">· what auto mode does with your shards after each run</span></div>
+   <div class="seg" id="autolab"></div>
+   <span class="dim" id="autolab-d" style="font-size:13.5px"></span>
+  </div>
   <div class="lab" id="lab"></div>
  </section>
 
@@ -401,8 +416,25 @@ function zap(S,run,w,x,y){if(w.zapCd>0||w.done)return false;let best=null,bd=30*
  for(const e of w.en){if(e.dead)continue;const q=(e.x-x)**2+(e.y-y)**2-e.r*e.r;if(q<bd){bd=q;best=e}}
  if(!best)return false;w.zapCd=.1;w.zaps.push({x:best.x,y:best.y,l:.18});hurt(S,run,w,best,w.st.zap);return true}
 
+/* ---- auto mode: random upgrade and curse, sensible shopping ---- */
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+function autoTurn(S,run){const done=[];
+ if(run.phase==='pick'&&run.choices&&run.choices.length){const id=pickOne(run.choices);pickUp(S,run,id);done.push(['up',id])}
+ if(run.phase==='curse'&&run.choices&&run.choices.length){const id=pickOne(run.choices);pickCurse(S,run,id);done.push(['curse',id])}
+ if(run.phase==='shop'){const mx=stats(S,run).maxHp;
+  if(run.hp<mx*.5)while(run.hp<mx*.9&&buy(S,run,'rep'))done.push(['buy','rep']);
+  // Overclock while it is much cheaper than a daemon, otherwise save up for the daemon
+  for(let g=0;g<60;g++){const co=shopCost(S,run,'oc'),cd=shopCost(S,run,'daemon'),id=co<cd*.6?'oc':'daemon';if(!buy(S,run,id))break;done.push(['buy',id])}}
+ return done}
+/* ---- auto mode: how shards are spent after each run ---- */
+const canBuy=(S,m)=>(S.meta[m.id]||0)<MAXL&&S.shards>=metaCost(m,S.meta[m.id]||0);
+function buyRandom(S){let b=0;for(;;){const ok=META.filter(m=>canBuy(S,m));if(!ok.length)return b;buyMeta(S,pickOne(ok).id,1);b++}}
+/* max out the first upgrade in the order, then the next; if the next level can't be afforded, save up for it */
+function buyFocus(S,order){let b=0;for(const id of order){const m=METAI[id];if(!m||(S.meta[id]||0)>=MAXL)continue;b+=buyMeta(S,id,MAXL);if((S.meta[id]||0)<MAXL)break}return b}
+function autoSpend(S,mode,order){return mode==='cheap'?buyCheapest(S):mode==='focus'?buyFocus(S,order||META.map(m=>m.id)):mode==='random'?buyRandom(S):0}
+
 return {ROUNDS,CX,CY,CORE,SPAWN,MAXL,CURSE_EVERY,META,METAI,UPS,UPI,RAR,CURSES,CUI,ET,SHOP,KEY,
- newSave,fix,stats,dps,mv,metaCost,newRun,rollChoices,pickUp,pickCurse,reroll,rerollCost,shopCost,buy,finishRound,shardsFor,endRun,buyMeta,buyCheapest,newWorld,step,zap,hpScale,cs};
+ newSave,fix,stats,dps,mv,metaCost,newRun,rollChoices,pickUp,pickCurse,reroll,rerollCost,shopCost,buy,finishRound,shardsFor,endRun,buyMeta,buyCheapest,newWorld,step,zap,hpScale,cs,autoTurn,autoSpend,buyFocus,buyRandom};
 })();
 if(typeof module!=='undefined')module.exports=BL;
 </script>
@@ -421,23 +453,41 @@ const pct=x=>x===1?'0%':(x>1?'+':'−')+fmt(Math.abs(x-1)*100)+'%';
 let S;try{S=BL.fix(JSON.parse(localStorage.getItem(BL.KEY)))}catch(e){S=BL.newSave()}
 const save=()=>{try{localStorage.setItem(BL.KEY,JSON.stringify(S))}catch(e){}};
 let W=null,paused=false,scr='title',acc=0,last=performance.now();
+/* auto mode settings */
+const ALM={off:['Don\'t spend','Auto mode leaves your shards alone. Spend them yourself in the Lab.'],
+ cheap:['Cheapest first','Buys the cheapest next level, again and again, until nothing is affordable. Spreads shards evenly.'],
+ focus:['Max one, then the next','Puts every shard into the first upgrade in the order below until it reaches level 1,000, then moves to the next. Use ▲ ▼ on the cards to set the order.'],
+ random:['Random','Buys levels of random upgrades it can afford until nothing is affordable.']};
+S.set.auto=!!S.set.auto;if(!ALM[S.set.autoLab])S.set.autoLab='off';
+S.set.order=[...new Set([...(Array.isArray(S.set.order)?S.set.order:[]).filter(id=>BL.METAI[id]),...BL.META.map(m=>m.id)])];
+let chain=!!S.run;// auto mode starts the next run by itself only once a run is underway
+const ALOG=[];
+function alog(h){ALOG.unshift(h);if(ALOG.length>50)ALOG.length=50;if(!document.hidden)drawAlog()}
+function drawAlog(){const d=$('#alog');d.hidden=!S.set.auto&&!ALOG.length;
+ d.innerHTML=ALOG.length?ALOG.slice(0,12).map(h=>`<div>${h}</div>`).join(''):'<div>Auto mode is on. It picks random upgrades and curses, shops for you, and starts a new run when one ends, even with this tab in the background.</div>'}
+function autoBtns(){const on=S.set.auto;for(const b of [$('#b-auto'),$('#b-auto-t')]){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+ $('#b-auto').textContent='Auto: '+(on?'on':'off');$('#b-auto-t').textContent='Auto mode: '+(on?'on':'off')}
+function setAuto(on){S.set.auto=on;save();autoBtns();drawAlog();
+ if(on){if(scr==='run'&&S.run){chain=true;if(paused)setPause(false)}toast(S.run?'Auto mode on':'Auto mode on: start a run and it will keep playing')}
+ else{toast('Auto mode off');if(scr==='run')drawRun()}}
+$('#b-auto').onclick=()=>setAuto(!S.set.auto);$('#b-auto-t').onclick=()=>setAuto(!S.set.auto);
 
 /* ---------- screens ---------- */
 function go(id){scr=id;for(const s of $$('.scr'))s.hidden=s.id!=='s-'+id;
  if(id==='title')drawTitle();if(id==='lab')drawLab();if(id==='stats')drawStats();if(id==='run')drawRun();hdr()}
 function hdr(){$('#h-shards').textContent=fmt(S.shards)}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(scr==='run'&&S.run&&S.run.phase==='wave'&&!paused)setPause(true);go(g.dataset.go)}});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(scr==='run'&&S.run&&S.run.phase==='wave'&&!paused&&!S.set.auto)setPause(true);go(g.dataset.go)}});
 
 function drawTitle(){const r=S.run;$('#b-resume').hidden=!r;$('#b-start').textContent=r?'New run':'Start run';
  const tr=$('#threat-row');tr.hidden=S.maxThreat<1;
  if(S.maxThreat>=1){S.set.threat=Math.min(S.set.threat||0,S.maxThreat);
   tr.innerHTML='<span class="dim">Threat level:</span>'+Array.from({length:S.maxThreat+1},(_,i)=>`<button class="btn sm ${i===(S.set.threat||0)?'on':''}" data-th="${i}">${i}</button>`).join('')+`<span class="dim" style="font-size:13px">tougher enemies, +30% shards per level</span>`}
- $('#t-line').textContent=S.stats.runs?`${S.stats.runs} run${S.stats.runs===1?'':'s'} · ${S.stats.wins} win${S.stats.wins===1?'':'s'} · best ${S.stats.best} rounds cleared`:'Your first run will be short. That is fine: shards from every run make the next one easier.'}
+ autoBtns();$('#t-line').textContent=S.set.auto&&S.run?`Auto mode is playing round ${S.run.round} of run ${S.stats.runs+1}.`:S.stats.runs?`${S.stats.runs} run${S.stats.runs===1?'':'s'} · ${S.stats.wins} win${S.stats.wins===1?'':'s'} · best ${S.stats.best} rounds cleared`:'Your first run will be short. That is fine: shards from every run make the next one easier.'}
 $('#threat-row').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.set.threat=+b.dataset.th;save();drawTitle()});
 function startRun(){if(S.run&&!confirm('Abandon the current run? You will get shards for the rounds you cleared.'))return;
- if(S.run)quitRun(true);S.run=BL.newRun(S,S.set.threat||0);W=null;save();go('run');beginWave()}
+ if(S.run)quitRun(true);S.run=BL.newRun(S,S.set.threat||0);W=null;chain=true;save();go('run');beginWave()}
 $('#b-start').onclick=startRun;$('#b-labrun').onclick=startRun;
-$('#b-resume').onclick=()=>{go('run');if(S.run.phase==='wave')beginWave()};
+$('#b-resume').onclick=()=>{chain=true;go('run');if(S.run.phase==='wave'&&!W)beginWave()};
 
 /* ---------- run ---------- */
 function beginWave(){const r=S.run;r.phase='wave';W=BL.newWorld(S,r);paused=false;$('#b-pause').textContent='Pause';save();drawRun()}
@@ -445,7 +495,7 @@ function setPause(p){paused=p;$('#b-pause').textContent=p?'Resume':'Pause'}
 $('#b-pause').onclick=()=>{if(S.run&&S.run.phase==='wave')setPause(!paused)};
 $$('[data-spd]').forEach(b=>b.onclick=()=>{S.set.speed=+b.dataset.spd;save();spdBtns()});
 const spdBtns=()=>$$('[data-spd]').forEach(b=>b.classList.toggle('on',+b.dataset.spd===S.set.speed));
-$('#b-quit').onclick=()=>{if(S.run&&confirm('Abandon this run? You will get shards for the rounds you cleared.'))quitRun()};
+$('#b-quit').onclick=()=>{if(S.run&&confirm('Abandon this run? You will get shards for the rounds you cleared.'+(S.set.auto?' Auto mode will be switched off.':''))){if(S.set.auto)setAuto(false);chain=false;quitRun()}};
 function quitRun(silent){const r=S.run;r.cleared=Math.max(r.cleared,r.round-1);const res=BL.endRun(S,r,false);W=null;save();if(!silent)showEnd(res)}
 
 function hud(){const r=S.run;if(!r)return;const st=BL.stats(S,r);
@@ -457,13 +507,13 @@ function hud(){const r=S.run;if(!r)return;const st=BL.stats(S,r);
 function chips(){const r=S.run;const c=Object.entries(r.curses).map(([k,n])=>`<span class="chip" title="${esc(BL.CUI[k].d)}">${esc(BL.CUI[k].n)}${n>1?' ×'+n:''}</span>`);
  const u=Object.entries(r.ups).map(([k,n])=>`<span class="chip u" title="${esc(BL.UPI[k].d)}">${esc(BL.UPI[k].n)}${n>1?' ×'+n:''}</span>`);
  $('#r-chips').innerHTML=c.join('')+u.join('')}
-function drawRun(){if(!S.run){go('title');return}spdBtns();hud();chips();overlay()}
+function drawRun(){if(!S.run){go('title');return}spdBtns();autoBtns();drawAlog();hud();chips();overlay()}
 
 function card(id,i,curse){const U=curse?BL.CUI[id]:BL.UPI[id],have=curse?(S.run.curses[id]||0):(S.run.ups[id]||0);
  return `<button class="card ${curse?'curse':'r'+U.r}" data-pick="${id}"><span class="r">${curse?'curse':BL.RAR[U.r]}</span><span class="t">${esc(U.n)}</span><span class="d">${esc(U.d)}</span><span class="key">${have?(curse?'taken ':'owned ')+have+'× · ':''}press ${i+1}</span></button>`}
 function buildHtml(st){const r=S.run;
  return `<div class="build"><span>Damage per second <b>${fmt(BL.dps(st))}</b></span><span>Daemons <b>${st.dn}</b></span><span>Shot damage <b>${fmt(st.dmg)}</b></span><span>Fire rate <b>${st.rate.toFixed(2)}/s</b></span><span>Range <b>${Math.round(st.range)}</b></span><span>Crit <b>${Math.round(st.crit*100)}% ×${st.critM.toFixed(1)}</b></span><span>Click damage <b>${fmt(st.zap)}</b></span><span>Round bonus <b>${fmt(st.bonus)}</b></span><span>Next enemy health <b>×${fmt(BL.hpScale({round:r.round,threat:r.threat})/8)}</b></span></div>`}
-function overlay(){const r=S.run,ov=$('#ov');if(!r||r.phase==='wave'){ov.hidden=true;return}ov.hidden=false;const st=BL.stats(S,r);
+function overlay(){const r=S.run,ov=$('#ov');if(!r||r.phase==='wave'||S.set.auto){ov.hidden=true;return}ov.hidden=false;const st=BL.stats(S,r);
  if(r.phase==='pick'){const rc=BL.rerollCost(S,r);
   ov.innerHTML=`<h3 class="cy">Round ${r.cleared} cleared</h3>${rep()}<p class="sub">Pick one upgrade.</p><div class="cards">${r.choices.map((id,i)=>card(id,i,false)).join('')}</div>
   <button class="btn sm" data-act="reroll" ${r.credits<rc?'disabled':''}>Reroll · ${fmt(rc)} credits</button>`}
@@ -485,8 +535,21 @@ $('#ov').addEventListener('click',e=>{const r=S.run;if(!r)return;const p=e.targe
 function choose(id){const r=S.run;if(r.phase==='pick')BL.pickUp(S,r,id);else if(r.phase==='curse')BL.pickCurse(S,r,id);else return;save();chips();overlay()}
 
 function waveDone(){const r=S.run,w=W;
- if(w.lost){r.cleared=r.round-1;const res=BL.endRun(S,r,false);W=null;save();showEnd(res);return}
- const p=BL.finishRound(S,r);W=null;save();if(p.end){showEnd(p.end);return}lastRep=p;drawRun()}
+ if(w.lost){r.cleared=r.round-1;const res=BL.endRun(S,r,false);W=null;save();runEnded(res);return}
+ const p=BL.finishRound(S,r);W=null;save();if(p.end){runEnded(p.end);return}lastRep=p;if(!S.set.auto)drawRun()}
+/* auto mode: random upgrade and curse, shop, next wave */
+const SHN={rep:'Repair',oc:'Overclock',daemon:'Extra daemon'};
+function autoAct(){const r=S.run,acts=BL.autoTurn(S,r),bits=[],buys={};
+ for(const[k,id]of acts){if(k==='up')bits.push(`<b class="cy">${esc(BL.UPI[id].n)}</b>`);else if(k==='curse')bits.push(`<span class="rd">curse: ${esc(BL.CUI[id].n)}</span>`);else buys[id]=(buys[id]||0)+1}
+ for(const k in buys)bits.push(`<span class="gd">${SHN[k]}${buys[k]>1?' ×'+buys[k]:''}</span>`);
+ alog(`Round ${r.cleared} cleared · ${bits.join(' · ')}`);lastRep=null;beginWave()}
+/* a run is over: in auto mode spend shards and go again, otherwise show the results */
+function runEnded(res){W=null;
+ if(!S.set.auto){showEnd(res);return}
+ chain=true;
+ const n=BL.autoSpend(S,S.set.autoLab,S.set.order);
+ alog(`<b class="${res.win?'gr':'rd'}">${res.win?'Run won':'Breached in round '+res.round}</b> · +${fmt(res.sh.total)} shards${n?` · Lab: bought ${n} level${n>1?'s':''} (${ALM[S.set.autoLab][0].toLowerCase()})`:''}`);
+ S.run=BL.newRun(S,S.set.threat||0);save();hdr();if(scr==='lab'&&!document.hidden)drawLab();if(scr==='title'&&!document.hidden)drawTitle();beginWave()}
 
 function showEnd(res){const s=res.sh;go('end');
  $('#end-box').innerHTML=`<p class="dim" style="margin:0">${res.win?'All 30 rounds held':'Core breached in round '+res.round}</p>
@@ -502,15 +565,20 @@ function showEnd(res){const s=res.sh;go('end');
 /* ---------- lab ---------- */
 function effTxt(m,l){const v=Math.pow(m.k,l);return m.k>1?'×'+(v<100?v.toFixed(2):fmt(v)):pct(v)}
 function drawLab(){$('#l-shards').textContent=fmt(S.shards);let cheap=null,cc=Infinity;
+ $('#autolab').innerHTML=Object.entries(ALM).map(([k,v])=>`<button class="btn sm ${S.set.autoLab===k?'on':''}" data-al="${k}" aria-pressed="${S.set.autoLab===k}">${v[0]}</button>`).join('');
+ $('#autolab-d').textContent=ALM[S.set.autoLab][1];
+ const focus=S.set.autoLab==='focus',list=focus?S.set.order.map(id=>BL.METAI[id]):BL.META;
  for(const m of BL.META){const l=S.meta[m.id]||0;if(l<BL.MAXL){const c=BL.metaCost(m,l);if(c<cc){cc=c;cheap=m.id}}}
- $('#lab').innerHTML=BL.META.map(m=>{const l=S.meta[m.id]||0,mx=l>=BL.MAXL,c=mx?0:BL.metaCost(m,l);
+ $('#lab').innerHTML=list.map((m,oi)=>{const l=S.meta[m.id]||0,mx=l>=BL.MAXL,c=mx?0:BL.metaCost(m,l);
   let c10=0;for(let i=0;i<10&&l+i<BL.MAXL;i++)c10+=BL.metaCost(m,l+i);
-  return `<div class="u ${m.id===cheap?'cheap':''}"><div class="top"><span class="n">${m.n}</span><span class="lv">level ${l} / ${BL.MAXL}</span></div>
+  return `<div class="u ${m.id===cheap?'cheap':''}"><div class="top"><span class="n">${focus?`<span class="ord">${oi+1}.</span>`:''}${m.n}</span><span class="lv">level ${l} / ${BL.MAXL}</span></div>
   <span class="d">${m.d}</span><span class="eff">${effTxt(m,l)}${mx?'':` <span class="dim">→</span> <b class="cy">${effTxt(m,l+1)}</b>`}</span>
   <div class="bar"><i style="width:${l/BL.MAXL*100}%"></i></div>
-  <div class="buy">${mx?'<span class="gr">maxed</span>':`<span class="cost">${fmt(c)} shards</span><button class="btn sm" data-mb="${m.id}" data-n="1" ${S.shards<c?'disabled':''}>+1</button><button class="btn sm" data-mb="${m.id}" data-n="10" ${S.shards<c10?'disabled':''} title="${fmt(c10)} shards">+10</button><button class="btn sm" data-mb="${m.id}" data-n="1000" ${S.shards<c?'disabled':''}>Max</button>`}</div></div>`}).join('');
+  <div class="buy">${mx?'<span class="gr">maxed</span>':`<span class="cost">${fmt(c)} shards</span><button class="btn sm" data-mb="${m.id}" data-n="1" ${S.shards<c?'disabled':''}>+1</button><button class="btn sm" data-mb="${m.id}" data-n="10" ${S.shards<c10?'disabled':''} title="${fmt(c10)} shards">+10</button><button class="btn sm" data-mb="${m.id}" data-n="1000" ${S.shards<c?'disabled':''}>Max</button>`}${focus?`<span class="mv"><button class="btn sm" data-mv="${m.id}" data-d="-1" ${oi===0?'disabled':''} aria-label="Move ${m.n} earlier">▲</button><button class="btn sm" data-mv="${m.id}" data-d="1" ${oi===list.length-1?'disabled':''} aria-label="Move ${m.n} later">▼</button></span>`:''}</div></div>`}).join('');
  $('#b-cheap').disabled=!cheap||S.shards<cc;hdr()}
-$('#lab').addEventListener('click',e=>{const b=e.target.closest('[data-mb]');if(!b)return;const n=BL.buyMeta(S,b.dataset.mb,+b.dataset.n);if(n){save();drawLab()}});
+$('#autolab').addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!b)return;S.set.autoLab=b.dataset.al;save();drawLab()});
+$('#lab').addEventListener('click',e=>{const v=e.target.closest('[data-mv]');if(v){const o=S.set.order,i=o.indexOf(v.dataset.mv),j=i+(+v.dataset.d);if(i>=0&&j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]];save();drawLab()}return}
+ const b=e.target.closest('[data-mb]');if(!b)return;const n=BL.buyMeta(S,b.dataset.mb,+b.dataset.n);if(n){save();drawLab()}});
 $('#b-cheap').onclick=()=>{const n=BL.buyCheapest(S);if(n){save();drawLab();toast(`Bought ${n} level${n>1?'s':''}, cheapest first`)}};
 
 function drawStats(){const t=S.stats,lv=BL.META.reduce((a,m)=>a+(S.meta[m.id]||0),0);
@@ -560,21 +628,38 @@ function draw(){size();g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,800,800);
 cv.addEventListener('pointerdown',e=>{if(!W||!S.run||S.run.phase!=='wave'||paused)return;const r=cv.getBoundingClientRect();
  BL.zap(S,S.run,W,(e.clientX-r.left)/r.width*800,(e.clientY-r.top)/r.height*800)});
 
-function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
- if(scr==='run'&&W&&S.run&&S.run.phase==='wave'){
-  if(!paused&&!document.hidden){acc+=dt*S.set.speed;let n=0;while(acc>=1/60&&n<12){BL.step(S,S.run,W,1/60);acc-=1/60;n++;if(W.done)break}if(n>=12)acc=0;
-   if(W.done){acc=0;waveDone()}}
-  hud()}
- if(scr==='run')draw();requestAnimationFrame(loop)}
+/* run the game for the time in acc, within a time budget. Auto mode also makes the between-round choices */
+function advance(budget){const t0=performance.now();let n=0,acts=0;
+ while(acc>=1/60){
+  if(paused){acc=0;break}
+  const r=S.run;
+  if(!r){if(S.set.auto&&chain&&acts++<5){S.run=BL.newRun(S,S.set.threat||0);beginWave();continue}acc=0;break}
+  if(r.phase!=='wave'){if(S.set.auto&&acts++<50){autoAct();continue}acc=0;break}
+  if(!W){if(S.set.auto){beginWave();continue}acc=0;break}
+  BL.step(S,r,W,1/60);acc-=1/60;
+  if(W.done)waveDone();
+  if((++n&15)===0&&performance.now()-t0>budget)break}
+ acc=Math.min(acc,900*S.set.speed)}// a backlog of up to 15 minutes is caught up; beyond that it is dropped
+function tick(now){const dt=(now-last)/1000;if(!(dt>0))return;last=now;
+ const run=S.set.auto?(!!S.run||chain):(scr==='run'&&!document.hidden&&W&&S.run&&S.run.phase==='wave');
+ if(run&&!paused){acc+=(S.set.auto?Math.min(dt,900):Math.min(dt,.1))*S.set.speed;advance(bg()?1500:S.set.auto?14:8)}else acc=0}
+let lastFrame=0;
+function frame(now){lastFrame=performance.now();tick(now);if(scr==='run'&&S.run){hud();draw()}requestAnimationFrame(frame)}
+// browsers stop animation frames in background, minimised or covered windows but still run timers (slowly),
+// so when frames stop arriving this timer keeps auto mode going
+const bg=()=>document.hidden||performance.now()-lastFrame>400;
+setInterval(()=>{if(S.set.auto&&bg())tick(performance.now())},250);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){drawAlog();hdr();if(scr==='lab')drawLab();if(scr==='title')drawTitle()}});
 
 document.addEventListener('keydown',e=>{if(scr!=='run'||!S.run||e.ctrlKey||e.metaKey||e.altKey)return;const r=S.run;
  if(e.key===' '&&r.phase==='wave'){e.preventDefault();setPause(!paused)}
  else if((e.key==='f'||e.key==='F')){S.set.speed=S.set.speed%3+1;save();spdBtns()}
+ else if(e.key==='a'||e.key==='A')setAuto(!S.set.auto)
  else if(/^[1-3]$/.test(e.key)&&(r.phase==='pick'||r.phase==='curse')&&r.choices[+e.key-1])choose(r.choices[+e.key-1])});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&W&&S.run&&S.run.phase==='wave')setPause(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.set.auto&&W&&S.run&&S.run.phase==='wave')setPause(true)});
 addEventListener('beforeunload',save);
 
-go('title');requestAnimationFrame(t=>{last=t;loop(t)});
+go('title');requestAnimationFrame(t=>{last=t;frame(t)});
 })();
 </script>
 </body>
