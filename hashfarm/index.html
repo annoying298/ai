@@ -607,12 +607,13 @@ function minersOf(dev){
  if(dev.type==='pc'){const c=CPU[R.pc.cpu],g=GPU[R.pc.gpu];
   return [{part:'cpu',name:'PC · CPU',h:{randomx:c.h},w:c.w,tol:95,tgt:'VEIL:randomx',on:R.pc.cpuOn,cg:1},
           {part:'gpu',name:'PC · GPU',h:gpuH(g.h),w:g.w,tol:83,vram:g.vram,tgt:dev.tgt,on:1,cg:1}]}
- const ms=dev.mods,c=MINC.get(dev);if(c&&c.ty===dev.type&&c.tg===dev.tgt&&c.m===ms&&c.n===(ms?ms.length:0))return c.r;
+ const ms=dev.mods,c=dev._mc;if(c&&c.ty===dev.type&&c.tg===dev.tgt&&c.m===ms&&c.n===(ms?ms.length:0))return c.r;
  const d=DEV[dev.type],s=modStats(dev),[tc,ta]=String(dev.tgt).split(':');
  const r=[{part:'main',name:d.n,h:d.k==='gpu'?gpuH(d.h*s.h):{[d.k]:d.h*s.h},w:d.w*s.w,tol:d.tol+s.t,q:s.q,vram:d.vram,tgt:dev.tgt,on:1,liq:d.liq,cg:d.k==='gpu',tc,ta,mk:ms&&ms.length?null:dev.type}];
- MINC.set(dev,{ty:dev.type,tg:dev.tgt,m:ms,n:ms?ms.length:0,r});return r;
+ const e={ty:dev.type,tg:dev.tgt,m:ms,n:ms?ms.length:0,r};
+ // kept on the machine itself (a property lookup is much faster than a WeakMap), hidden so saves never include it
+ if('_mc' in dev)dev._mc=e;else Object.defineProperty(dev,'_mc',{value:e,writable:true});return r;
 }
-const MINC=new WeakMap();
 /* one AI pass values hundreds of identical machines: inside estPass, est and targetsFor answers for unmodified machines
    (same type, same coin) are worked out once. nothing they read changes during a pass, so the decisions are the same */
 let ESTM=null;
@@ -621,7 +622,14 @@ function targetsFor(m){if(ESTM&&m.mk){const kk='t|'+m.mk;let v=ESTM.get(kk);if(!
 function targetsFor0(m){const out=[];for(const c in COINS)for(const a in COINS[c].algos)if(m.h[a])out.push(c+':'+a);return out}
 function blockedWhy(m,k){const[c,a]=k.split(':');if(a==='memhash'&&COINS[c].algos.memhash.dag&&(m.vram||0)<dagSize())return 'DAG > VRAM';return ''}
 function est(m,k){if(ESTM&&m.mk){const kk=m.mk+'|'+m.tgt+'|'+k;let v=ESTM.get(kk);if(v===undefined){v=est0(m,k);ESTM.set(kk,v)}return v}return est0(m,k)}
-function est0(m,k){const[c,a]=k.split(':');const hb=(m.h[a]||0)*PROF[R.profile].h*SW[R.sw].m*(1+.05*up('sil'))*M.hash;if(!hb||blockedWhy(m,k))return 0;
+// inside a pass, the coin side of est (price, network, block rate, payout) is read once per coin.
+// same values multiplied in the same order as below, so the answer is the same to the last digit
+function estK(k){const kk='k|'+k;let K=ESTM.get(kk);if(K)return K;const[c,a]=k.split(':');
+ K={a,P:PROF[R.profile].h,S:SW[R.sw].m,U:1+.05*up('sil'),M:M.hash,dag:a==='memhash'&&COINS[c].algos.memhash.dag?dagSize():null,
+  net:D.nets[k]||0,N:netN(k),BR:blockRate(c),CR:COINS[c].R,PM:payMult(c),PR:price(c)};ESTM.set(kk,K);return K}
+function est0(m,k){if(ESTM){const K=estK(k);const hb=(m.h[K.a]||0)*K.P*K.S*K.U*K.M;if(!hb||(K.dag!==null&&(m.vram||0)<K.dag))return 0;
+  const others=K.net-(m.tgt===k?hb:0);const sh=hb/(K.N+Math.max(0,others)+hb);return sh*K.BR*K.CR*K.PM*K.PR}
+ const[c,a]=k.split(':');const hb=(m.h[a]||0)*PROF[R.profile].h*SW[R.sw].m*(1+.05*up('sil'))*M.hash;if(!hb||blockedWhy(m,k))return 0;
  const others=(D.nets[k]||0)-(m.tgt===k?hb:0);const sh=hb/(netN(k)+Math.max(0,others)+hb);return sh*blockRate(c)*COINS[c].R*payMult(c)*price(c)}
 function holdUSD(){let v=0;for(const c in COINS)v+=R.coins[c]*price(c);return v}
 function runValue(){return R.earned+holdUSD()+R.spent*.1}
@@ -826,13 +834,17 @@ function aiStep(dt,off){if(!S.meta.ai)return;R.aiE=R.aiE||{};R.aiC=R.aiC||{};con
 function aiOperate(q){return estPass(()=>aiOperate0(q))}
 function aiOperate0(q){let n=0;
  const pick=new Map();// identical machines on the same coin get the same answer
- for(const dev of R.devs){const m=minersOf(dev).find(x=>x.part!=='cpu');if(!m)continue;const bk=m.mk?m.mk+'|'+dev.tgt:null;let best=bk?pick.get(bk):undefined;
-  if(best===undefined){best=dev.tgt;let bv=est(m,dev.tgt);for(const k of targetsFor(m)){const v=est(m,k);if(v>bv*1.05){bv=v;best=k}}if(bk)pick.set(bk,best)}
+ for(const dev of R.devs){const ms=minersOf(dev),m=ms[0]&&ms[0].part!=='cpu'?ms[0]:ms.find(x=>x.part!=='cpu');if(!m)continue;
+  let pt=m.mk?pick.get(m.mk):null;if(m.mk&&!pt){pt=new Map();pick.set(m.mk,pt)}let best=pt?pt.get(dev.tgt):undefined;
+  if(best===undefined){best=dev.tgt;let bv=est(m,dev.tgt);for(const k of targetsFor(m)){const v=est(m,k);if(v>bv*1.05){bv=v;best=k}}if(pt)pt.set(dev.tgt,best)}
   if(best!==dev.tgt){dev.tgt=best;n++}}
  if(n&&!q)log(`AI: moved ${n} machine${n>1?'s':''} to better paying coins`,'i');
  let off=0,on=0;const fee=D.tar*(R.cash<0?1.1:1);
  for(const p of devPL())if(p.lose&&!p.re&&p.dev.type!=='pc'){p.dev.on=0;p.dev.aiOff=1;off++}
- for(const dev of R.devs)if(!dev.on&&dev.aiOff){const e=minersOf(dev).reduce((a,m)=>a+est(m,m.tgt),0),w=minerW(dev.type)*modStats(dev).w*fee;if(e>w*1.15){dev.on=1;dev.aiOff=0;on++}}
+ const pays=new Map();// unmodified machines of one type on one coin: same answer
+ for(const dev of R.devs)if(!dev.on&&dev.aiOff){const ms=minersOf(dev),key=ms.length===1&&ms[0].mk?ms[0].mk+'|'+dev.tgt:null;let ok=key?pays.get(key):undefined;
+  if(ok===undefined){const e=ms.reduce((a,m)=>a+est(m,m.tgt),0),w=minerW(dev.type)*modStats(dev).w*fee;ok=e>w*1.15;if(key)pays.set(key,ok)}
+  if(ok){dev.on=1;dev.aiOff=0;on++}}
  if(off&&!q)log(`AI: switched off ${off} machine${off>1?'s':''} that cost more in power than ${off>1?'they':'it'} mined`,'i');if(on&&!q)log(`AI: ${on} machine${on>1?'s pay':' pays'} again, switched back on`,'i');
  // rack stored machines that will earn more than they cost
  let dep=0;while(nF()<slots()&&nF()<DATA[R.data].ports){let bi=-1,bs=0;R.store.forEach((d,i)=>{if(d.type==='pc'||(DEV[d.type].liq&&!liq()))return;const m=minersOf(d).find(x=>x.part!=='cpu');if(!m)return;let e=0;for(const k of targetsFor(m))e=Math.max(e,est(m,k));const s=e-minerW(d.type)*modStats(d).w*fee;if(s>bs){bs=s;bi=i}});
