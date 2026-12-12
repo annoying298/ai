@@ -148,6 +148,8 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
    <button class="btn sm" data-spd="1">1×</button>
    <button class="btn sm" data-spd="2">2×</button>
    <button class="btn sm" data-spd="3">3×</button>
+   <button class="btn sm" data-spd="5" title="Auto mode only" hidden>5×</button>
+   <button class="btn sm" data-spd="10" title="Auto mode only" hidden>10×</button>
    <button class="btn sm" id="b-pause">Pause</button>
    <button class="btn sm" id="b-auto" aria-pressed="false">Auto: off</button>
    <button class="btn sm bad" id="b-quit">Abandon run</button>
@@ -467,7 +469,7 @@ function drawAlog(){const d=$('#alog');d.hidden=!S.set.auto&&!ALOG.length;
  d.innerHTML=ALOG.length?ALOG.slice(0,12).map(h=>`<div>${h}</div>`).join(''):'<div>Auto mode is on. It picks random upgrades and curses, shops for you, and starts a new run when one ends, even with this tab in the background.</div>'}
 function autoBtns(){const on=S.set.auto;for(const b of [$('#b-auto'),$('#b-auto-t')]){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
  $('#b-auto').textContent='Auto: '+(on?'on':'off');$('#b-auto-t').textContent='Auto mode: '+(on?'on':'off')}
-function setAuto(on){S.set.auto=on;save();autoBtns();drawAlog();
+function setAuto(on){S.set.auto=on;spdBtns();save();autoBtns();drawAlog();
  if(on){if(scr==='run'&&S.run){chain=true;if(paused)setPause(false)}toast(S.run?'Auto mode on':'Auto mode on: start a run and it will keep playing')}
  else{toast('Auto mode off');if(scr==='run')drawRun()}}
 $('#b-auto').onclick=()=>setAuto(!S.set.auto);$('#b-auto-t').onclick=()=>setAuto(!S.set.auto);
@@ -494,7 +496,9 @@ function beginWave(){const r=S.run;r.phase='wave';W=BL.newWorld(S,r);paused=fals
 function setPause(p){paused=p;$('#b-pause').textContent=p?'Resume':'Pause'}
 $('#b-pause').onclick=()=>{if(S.run&&S.run.phase==='wave')setPause(!paused)};
 $$('[data-spd]').forEach(b=>b.onclick=()=>{S.set.speed=+b.dataset.spd;save();spdBtns()});
-const spdBtns=()=>$$('[data-spd]').forEach(b=>b.classList.toggle('on',+b.dataset.spd===S.set.speed));
+const SPD=()=>S.set.auto?[1,2,3,5,10]:[1,2,3];
+function spdBtns(){if(!SPD().includes(S.set.speed))S.set.speed=Math.min(3,S.set.speed)||1;
+ $$('[data-spd]').forEach(b=>{const v=+b.dataset.spd;b.hidden=!SPD().includes(v);b.classList.toggle('on',v===S.set.speed)})}
 $('#b-quit').onclick=()=>{if(S.run&&confirm('Abandon this run? You will get shards for the rounds you cleared.'+(S.set.auto?' Auto mode will be switched off.':''))){if(S.set.auto)setAuto(false);chain=false;quitRun()}};
 function quitRun(silent){const r=S.run;r.cleared=Math.max(r.cleared,r.round-1);const res=BL.endRun(S,r,false);W=null;save();if(!silent)showEnd(res)}
 
@@ -653,7 +657,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){drawAlog(
 
 document.addEventListener('keydown',e=>{if(scr!=='run'||!S.run||e.ctrlKey||e.metaKey||e.altKey)return;const r=S.run;
  if(e.key===' '&&r.phase==='wave'){e.preventDefault();setPause(!paused)}
- else if((e.key==='f'||e.key==='F')){S.set.speed=S.set.speed%3+1;save();spdBtns()}
+ else if((e.key==='f'||e.key==='F')){const L=SPD();S.set.speed=L[(L.indexOf(S.set.speed)+1)%L.length];save();spdBtns()}
  else if(e.key==='a'||e.key==='A')setAuto(!S.set.auto)
  else if(/^[1-3]$/.test(e.key)&&(r.phase==='pick'||r.phase==='curse')&&r.choices[+e.key-1])choose(r.choices[+e.key-1])});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.set.auto&&W&&S.run&&S.run.phase==='wave')setPause(true)});
