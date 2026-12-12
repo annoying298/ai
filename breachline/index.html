@@ -91,7 +91,20 @@ dl.kv{display:grid;grid-template-columns:1fr auto;gap:4px 18px;text-align:left;m
 dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--pane2);border:1px solid var(--cy);border-radius:8px;padding:8px 14px;z-index:20;font-size:14px}
 @media (max-width:640px){.card{width:100%;min-height:0}.hpbar{width:120px}main{padding:10px}}
-@media (prefers-reduced-motion:reduce){.card{transition:none}}
+/* tooltip for upgrade and curse names */
+#tip{position:fixed;z-index:50;max-width:280px;background:var(--pane2);border:1px solid #3a4b5c;border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.4;box-shadow:0 10px 28px rgba(0,0,0,.55);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+#tip.show{opacity:1;transform:none}
+#tip .tr{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+#tip .tt{display:block;font-weight:800;color:var(--ink);font-size:14px}
+#tip .td{display:block;color:var(--dim);margin-top:3px}
+#tip .tn{display:block;margin-top:6px;font-size:12px}
+#tip.r1{border-color:#2c5468}#tip.r1 .tr{color:var(--cy)}
+#tip.r2{border-color:#4f3e79}#tip.r2 .tr{color:var(--vi)}
+#tip.cu{border-color:#5a2630;background:#150b0e}#tip.cu .tr{color:var(--rd)}
+[data-tu],[data-tc]{cursor:help}
+.chip[data-tu]:focus-visible,.chip[data-tc]:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.alog [data-tu],.alog [data-tc]{text-decoration:underline dotted rgba(125,143,163,.6);text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){.card{transition:none}#tip{transition:none}}
 </style>
 </head>
 <body>
@@ -190,6 +203,8 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
   </div>
  </section>
 </main>
+
+<div id="tip" role="tooltip" hidden></div>
 
 <!-- ===== game core: rules and simulation, no page access (also runs headless for balance tests) ===== -->
 <script id="core">
@@ -508,8 +523,8 @@ function hud(){const r=S.run;if(!r)return;const st=BL.stats(S,r);
  const f=clampF(r.hp/st.maxHp);const b=$('#r-hpb');b.style.width=(f*100).toFixed(1)+'%';b.style.background=f>.5?'var(--gr)':f>.25?'var(--gd)':'var(--rd)';
  $('#r-cr').textContent=fmt(r.credits);$('#r-k').textContent=fmt(r.kills);$('#r-th').textContent=r.threat;
  $('#r-sh').textContent=W&&r.phase==='wave'?W.shieldLeft:st.shield}
-function chips(){const r=S.run;const c=Object.entries(r.curses).map(([k,n])=>`<span class="chip" title="${esc(BL.CUI[k].d)}">${esc(BL.CUI[k].n)}${n>1?' ×'+n:''}</span>`);
- const u=Object.entries(r.ups).map(([k,n])=>`<span class="chip u" title="${esc(BL.UPI[k].d)}">${esc(BL.UPI[k].n)}${n>1?' ×'+n:''}</span>`);
+function chips(){const r=S.run;const c=Object.entries(r.curses).map(([k,n])=>`<span class="chip" tabindex="0" data-tc="${k}">${esc(BL.CUI[k].n)}${n>1?' ×'+n:''}</span>`);
+ const u=Object.entries(r.ups).map(([k,n])=>`<span class="chip u" tabindex="0" data-tu="${k}">${esc(BL.UPI[k].n)}${n>1?' ×'+n:''}</span>`);
  $('#r-chips').innerHTML=c.join('')+u.join('')}
 function drawRun(){if(!S.run){go('title');return}spdBtns();autoBtns();drawAlog();hud();chips();overlay()}
 
@@ -544,7 +559,7 @@ function waveDone(){const r=S.run,w=W;
 /* auto mode: random upgrade and curse, shop, next wave */
 const SHN={rep:'Repair',oc:'Overclock',daemon:'Extra daemon'};
 function autoAct(){const r=S.run,acts=BL.autoTurn(S,r),bits=[],buys={};
- for(const[k,id]of acts){if(k==='up')bits.push(`<b class="cy">${esc(BL.UPI[id].n)}</b>`);else if(k==='curse')bits.push(`<span class="rd">curse: ${esc(BL.CUI[id].n)}</span>`);else buys[id]=(buys[id]||0)+1}
+ for(const[k,id]of acts){if(k==='up')bits.push(`<b class="cy" data-tu="${id}">${esc(BL.UPI[id].n)}</b>`);else if(k==='curse')bits.push(`<span class="rd">curse: <span data-tc="${id}">${esc(BL.CUI[id].n)}</span></span>`);else buys[id]=(buys[id]||0)+1}
  for(const k in buys)bits.push(`<span class="gd">${SHN[k]}${buys[k]>1?' ×'+buys[k]:''}</span>`);
  alog(`Round ${r.cleared} cleared · ${bits.join(' · ')}`);lastRep=null;beginWave()}
 /* a run is over: in auto mode spend shards and go again, otherwise show the results */
@@ -648,7 +663,26 @@ function tick(now){const dt=(now-last)/1000;if(!(dt>0))return;last=now;
  const run=S.set.auto?(!!S.run||chain):(scr==='run'&&!document.hidden&&W&&S.run&&S.run.phase==='wave');
  if(run&&!paused){acc+=(S.set.auto?Math.min(dt,900):Math.min(dt,.1))*S.set.speed;advance(bg()?1500:S.set.auto?14:8)}else acc=0}
 let lastFrame=0;
-function frame(now){lastFrame=performance.now();tick(now);if(scr==='run'&&S.run){hud();draw()}requestAnimationFrame(frame)}
+function frame(now){lastFrame=performance.now();tick(now);if(scr==='run'&&S.run){hud();draw()}if(tipEl&&!tipEl.isConnected)hideTip();requestAnimationFrame(frame)}
+
+/* ---------- tooltips: hover, keyboard focus or tap an upgrade or curse name ---------- */
+const tip=$('#tip'),TIPS='[data-tu],[data-tc]';let tipEl=null;
+function tipHtml(el){const r=S.run;
+ if(el.dataset.tu){const U=BL.UPI[el.dataset.tu];if(!U)return null;const n=r?(r.ups[U.id]||0):0;
+  return ['r'+U.r,`<span class="tr">${BL.RAR[U.r]} upgrade</span><span class="tt">${esc(U.n)}</span><span class="td">${esc(U.d)}</span>${n?`<span class="tn cy">Owned ${n}×${U.max?` of ${U.max}`:''}</span>`:''}`]}
+ const C=BL.CUI[el.dataset.tc];if(!C)return null;const n=r?(r.curses[C.id]||0):0,f=BL.mv(S,'firm');
+ return ['cu',`<span class="tr">curse</span><span class="tt">${esc(C.n)}</span><span class="td">${esc(C.d)}</span>${n?`<span class="tn rd">Taken ${n}×${n>1?', the effects stack':''}</span>`:''}${f<.9995?`<span class="tn gr">Firmware weakens it to ${(f*100).toFixed(f>.99?1:0)}% strength</span>`:''}`]}
+function showTip(el){const h=tipHtml(el);if(!h)return;tipEl=el;tip.className=h[0];tip.innerHTML=h[1];tip.hidden=false;
+ const b=el.getBoundingClientRect(),w=tip.offsetWidth,th=tip.offsetHeight;let y=b.top-th-8;if(y<6)y=b.bottom+8;
+ tip.style.left=Math.max(6,Math.min(innerWidth-w-6,b.left+b.width/2-w/2))+'px';tip.style.top=y+'px';
+ requestAnimationFrame(()=>{if(tipEl===el)tip.classList.add('show')})}
+function hideTip(){tipEl=null;tip.classList.remove('show');tip.hidden=true}
+document.addEventListener('mouseover',e=>{const el=e.target.closest(TIPS);if(el){if(el!==tipEl)showTip(el)}else if(tipEl)hideTip()});
+document.addEventListener('focusin',e=>{const el=e.target.closest(TIPS);if(el)showTip(el)});
+document.addEventListener('focusout',e=>{if(tipEl&&e.target===tipEl)hideTip()});
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const el=e.target.closest(TIPS);if(el&&el!==tipEl)showTip(el);else hideTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tipEl)hideTip()});
+addEventListener('scroll',()=>{if(tipEl)hideTip()},true);
 // browsers stop animation frames in background, minimised or covered windows but still run timers (slowly),
 // so when frames stop arriving this timer keeps auto mode going
 const bg=()=>document.hidden||performance.now()-lastFrame>400;
