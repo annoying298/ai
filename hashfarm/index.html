@@ -609,13 +609,19 @@ function minersOf(dev){
           {part:'gpu',name:'PC · GPU',h:gpuH(g.h),w:g.w,tol:83,vram:g.vram,tgt:dev.tgt,on:1,cg:1}]}
  const ms=dev.mods,c=MINC.get(dev);if(c&&c.ty===dev.type&&c.tg===dev.tgt&&c.m===ms&&c.n===(ms?ms.length:0))return c.r;
  const d=DEV[dev.type],s=modStats(dev),[tc,ta]=String(dev.tgt).split(':');
- const r=[{part:'main',name:d.n,h:d.k==='gpu'?gpuH(d.h*s.h):{[d.k]:d.h*s.h},w:d.w*s.w,tol:d.tol+s.t,q:s.q,vram:d.vram,tgt:dev.tgt,on:1,liq:d.liq,cg:d.k==='gpu',tc,ta}];
+ const r=[{part:'main',name:d.n,h:d.k==='gpu'?gpuH(d.h*s.h):{[d.k]:d.h*s.h},w:d.w*s.w,tol:d.tol+s.t,q:s.q,vram:d.vram,tgt:dev.tgt,on:1,liq:d.liq,cg:d.k==='gpu',tc,ta,mk:ms&&ms.length?null:dev.type}];
  MINC.set(dev,{ty:dev.type,tg:dev.tgt,m:ms,n:ms?ms.length:0,r});return r;
 }
 const MINC=new WeakMap();
-function targetsFor(m){const out=[];for(const c in COINS)for(const a in COINS[c].algos)if(m.h[a])out.push(c+':'+a);return out}
+/* one AI pass values hundreds of identical machines: inside estPass, est and targetsFor answers for unmodified machines
+   (same type, same coin) are worked out once. nothing they read changes during a pass, so the decisions are the same */
+let ESTM=null;
+function estPass(f){if(ESTM)return f();ESTM=new Map();try{return f()}finally{ESTM=null}}
+function targetsFor(m){if(ESTM&&m.mk){const kk='t|'+m.mk;let v=ESTM.get(kk);if(!v){v=targetsFor0(m);ESTM.set(kk,v)}return v}return targetsFor0(m)}
+function targetsFor0(m){const out=[];for(const c in COINS)for(const a in COINS[c].algos)if(m.h[a])out.push(c+':'+a);return out}
 function blockedWhy(m,k){const[c,a]=k.split(':');if(a==='memhash'&&COINS[c].algos.memhash.dag&&(m.vram||0)<dagSize())return 'DAG > VRAM';return ''}
-function est(m,k){const[c,a]=k.split(':');const hb=(m.h[a]||0)*PROF[R.profile].h*SW[R.sw].m*(1+.05*up('sil'))*M.hash;if(!hb||blockedWhy(m,k))return 0;
+function est(m,k){if(ESTM&&m.mk){const kk=m.mk+'|'+m.tgt+'|'+k;let v=ESTM.get(kk);if(v===undefined){v=est0(m,k);ESTM.set(kk,v)}return v}return est0(m,k)}
+function est0(m,k){const[c,a]=k.split(':');const hb=(m.h[a]||0)*PROF[R.profile].h*SW[R.sw].m*(1+.05*up('sil'))*M.hash;if(!hb||blockedWhy(m,k))return 0;
  const others=(D.nets[k]||0)-(m.tgt===k?hb:0);const sh=hb/(netN(k)+Math.max(0,others)+hb);return sh*blockRate(c)*COINS[c].R*payMult(c)*price(c)}
 function holdUSD(){let v=0;for(const c in COINS)v+=R.coins[c]*price(c);return v}
 function runValue(){return R.earned+holdUSD()+R.spent*.1}
@@ -813,11 +819,16 @@ function aiStep(dt,off){if(!S.meta.ai)return;R.aiE=R.aiE||{};R.aiC=R.aiC||{};con
   // when Autopilot buys hardware it needs cash: with no spike to wait for, sell slowly at fair prices
   if(aiSk('inv')){for(const c in COINS){const r=aiR(c);if(R.coins[c]>0&&r>=.99&&r<1.06&&(R.aiC['s'+c]||0)<=R.t){R.aiC['s'+c]=R.t+60;sell(c,R.coins[c]*.2,1)}}}
   for(const[k2,t]of aiAdvice()){const key='a'+k2;if((R.aiC[key]||0)>R.t)continue;R.aiC[key]=R.t+300;if(!q)log('AI advice: '+t,'i')}}
- if(aiSk('op')&&(R.aiC.op||0)<=R.t){R.aiC.op=R.t+30/sp;aiOperate(q)}
+ // while replaying time away, sorting machines runs at most every 30 s (what a basic AI PC does live): it is the slow part of a replay step
+ if(aiSk('op')&&(R.aiC.op||0)<=R.t){R.aiC.op=R.t+(q?Math.max(30,30/sp):30/sp);aiOperate(q)}
  if(aiSk('eng')&&(R.aiC.eng||0)<=R.t){R.aiC.eng=R.t+15/sp;aiEngineer(q)}
  if(aiSk('inv')&&(R.aiC.inv||0)<=R.t){R.aiC.inv=R.t+20/sp;aiInvest(q)}}
-function aiOperate(q){let n=0;
- for(const dev of R.devs){const m=minersOf(dev).find(x=>x.part!=='cpu');if(!m)continue;let best=dev.tgt,bv=est(m,dev.tgt);for(const k of targetsFor(m)){const v=est(m,k);if(v>bv*1.05){bv=v;best=k}}if(best!==dev.tgt){dev.tgt=best;n++}}
+function aiOperate(q){return estPass(()=>aiOperate0(q))}
+function aiOperate0(q){let n=0;
+ const pick=new Map();// identical machines on the same coin get the same answer
+ for(const dev of R.devs){const m=minersOf(dev).find(x=>x.part!=='cpu');if(!m)continue;const bk=m.mk?m.mk+'|'+dev.tgt:null;let best=bk?pick.get(bk):undefined;
+  if(best===undefined){best=dev.tgt;let bv=est(m,dev.tgt);for(const k of targetsFor(m)){const v=est(m,k);if(v>bv*1.05){bv=v;best=k}}if(bk)pick.set(bk,best)}
+  if(best!==dev.tgt){dev.tgt=best;n++}}
  if(n&&!q)log(`AI: moved ${n} machine${n>1?'s':''} to better paying coins`,'i');
  let off=0,on=0;const fee=D.tar*(R.cash<0?1.1:1);
  for(const p of devPL())if(p.lose&&!p.re&&p.dev.type!=='pc'){p.dev.on=0;p.dev.aiOff=1;off++}
@@ -1767,8 +1778,10 @@ function fxHtml(){
  ${!S.eff.length&&!R.evs.length?'<p class="dim">Nothing is active right now.</p>':''}${chalOn()?chalHtml():''}
  <div class="flex pad"><button class="btn" data-m="close">close</button></div></div>`}
 /* ---- losing money: slow time down and explain what to fix ---- */
-function netUsd(k){const[c]=k.split(':'),h=D.nets[k]||0;if(!h)return 0;return h/(netN(k)+h)*blockRate(c)*COINS[c].R*payMult(c)*price(c)}
-function devPL(){const fee=D.tar*(R.cash<0?1.1:1),pi=pcIn(),out=[];
+function netUsd(k){if(ESTM){const kk='n|'+k;let v=ESTM.get(kk);if(v===undefined){v=netUsd0(k);ESTM.set(kk,v)}return v}return netUsd0(k)}
+function netUsd0(k){const[c]=k.split(':'),h=D.nets[k]||0;if(!h)return 0;return h/(netN(k)+h)*blockRate(c)*COINS[c].R*payMult(c)*price(c)}
+function devPL(){return estPass(devPL0)}
+function devPL0(){const fee=D.tar*(R.cash<0?1.1:1),pi=pcIn(),out=[];
  R.devs.forEach((dev,i)=>{if(!dev.on)return;const os=D.dv[i]||[],ms_=minersOf(dev);let usd=0,w=0,why='',mu=0,mo=null,mm=null;
   ms_.forEach((m,j)=>{const o=os[j];if(!o)return;w+=o.w;const u=o.h>0&&D.nets[o.tgt]?o.h/D.nets[o.tgt]*netUsd(o.tgt):0;usd+=u;if(o.why&&o.why!=='off')why=o.why;if(m.part!=='cpu'){mu=u;mo=o;mm=m}});
   if(i===pi&&w>0)w+=40;const cost=w*fee;let best='',re=false;
@@ -2165,12 +2178,12 @@ function bootLog(){
  if(RAM[R.pc.ram].g<ramNeed())log(`VEIL dataset needs ${ramNeed().toFixed(1)} GB, only ${RAM[R.pc.ram].g} GB free → light mode with periodic flushes`,'y');
  log(`EMBR DAG is ${dagSize().toFixed(1)} GB; the ${GPU[R.pc.gpu].vram} GB GPU can't hold it → mining ZAPP on MemHash-lite`,'y');
 }
-function catchUp(gap){if(!(gap>=1))return;const st=clamp(gap/6000,1,10);UI.away=1;let t=0;while(t<gap){const s=Math.min(st,gap-t);stepAll(s,true);t+=s}UI.away=0}
+function catchUp(gap){if(!(gap>=1))return;const st=clamp(gap/3000,1,10);UI.away=1;let t=0;while(t<gap){const s=Math.min(st,gap-t);stepAll(s,true);t+=s}UI.away=0}
 /* long absences replay in slices: the page is up at once and a progress bar shows how far the replay has got.
    time that passes during the replay is added on, and a save mid-replay keeps the unreplayed part for next time */
 const CUQ=new MessageChannel();CUQ.port1.onmessage=()=>cuSlice();
 function catchUpAsync(gap,done){if(!(gap>=1)){done&&done(gap||0);return}if(UI.catching){UI.catching.gap+=gap;return}
- UI.catching={gap,t:0,w0:Date.now(),base:Date.now()-gap*1000,done,st:clamp(gap/6000,1,10),shown:0};UI.away=1;cuSlice()}
+ UI.catching={gap,t:0,w0:Date.now(),base:Date.now()-gap*1000,done,st:clamp(gap/3000,1,10),shown:0};UI.away=1;cuSlice()}
 function cuSlice(){const C=UI.catching;if(!C)return;const t0=performance.now(),goal=()=>C.gap+(Date.now()-C.w0)/1000;
  let g=goal();while(C.t<g-.05&&performance.now()-t0<40){const s=Math.min(C.st,g-C.t);stepAll(s,true);C.t+=s}
  g=goal();
