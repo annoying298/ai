@@ -1,0 +1,29 @@
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <linearGradient id="hf-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1a10"/><stop offset="1" stop-color="#050a07"/></linearGradient>
+  <linearGradient id="hf-r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#18301f"/><stop offset="1" stop-color="#0e1d13"/></linearGradient>
+  <radialGradient id="hf-l" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="#7ee081" stop-opacity=".18"/><stop offset="1" stop-color="#7ee081" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="400" height="200" fill="url(#hf-w)"/>
+ <rect width="400" height="200" fill="url(#hf-l)"/>
+ <rect y="168" width="400" height="32" fill="#08120b"/>
+ <g stroke="#7ee081" stroke-opacity=".08"><line x1="0" y1="180" x2="400" y2="180"/><line x1="0" y1="192" x2="400" y2="192"/></g>
+ <!-- racks -->
+ <g id="hf-rack">
+  <polygon points="62,168 78,160 78,40 62,48" fill="#0a150d"/>
+  <rect x="78" y="40" width="70" height="128" fill="url(#hf-r)" stroke="#2e5a3a"/>
+  <g fill="#0a150d" stroke="#2a4a33"><rect x="84" y="48" width="58" height="12"/><rect x="84" y="64" width="58" height="12"/><rect x="84" y="80" width="58" height="12"/><rect x="84" y="96" width="58" height="12"/><rect x="84" y="112" width="58" height="12"/><rect x="84" y="128" width="58" height="12"/><rect x="84" y="144" width="58" height="12"/></g>
+ </g>
+ <use href="#hf-rack" x="90"/><use href="#hf-rack" x="180"/>
+ <g fill="#7ee081"><circle class="blink" cx="90" cy="54" r="2"/><circle cx="96" cy="70" r="2"/><circle class="blink" cx="90" cy="102" r="2" style="animation-delay:.4s"/><circle cx="96" cy="134" r="2"/>
+  <circle cx="180" cy="54" r="2"/><circle class="blink" cx="186" cy="86" r="2" style="animation-delay:.8s"/><circle cx="180" cy="118" r="2"/><circle class="blink" cx="186" cy="150" r="2" style="animation-delay:.2s"/>
+  <circle class="blink" cx="270" cy="70" r="2" style="animation-delay:1s"/><circle cx="276" cy="102" r="2"/><circle cx="270" cy="134" r="2"/><circle class="blink" cx="276" cy="150" r="2" style="animation-delay:.6s"/></g>
+ <g fill="#e8d36a"><circle cx="102" cy="86" r="2"/><circle cx="192" cy="134" r="2"/><circle cx="282" cy="54" r="2"/></g>
+ <g fill="#7ee081" fill-opacity=".5"><rect x="110" y="52" width="26" height="2"/><rect x="200" y="84" width="20" height="2"/><rect x="290" y="116" width="24" height="2"/><rect x="110" y="116" width="18" height="2"/></g>
+ <!-- cables -->
+ <g fill="none" stroke-width="3"><path d="M148 150 C 160 176, 176 176, 168 150" stroke="#1f3d28"/><path d="M238 120 C 252 178, 262 178, 258 128" stroke="#3a2f16"/><path d="M328 100 C 350 170, 370 172, 400 168" stroke="#1f3d28"/></g>
+ <!-- mined coins drifting up -->
+ <g class="rise"><polygon points="350,92 358,87 366,92 366,102 358,107 350,102" fill="#f3c64b"/><polygon points="355,94 358,92 361,94 361,100 358,102 355,100" fill="#a8822a"/></g>
+ <g class="rise" style="animation-delay:1.6s"><polygon points="34,112 41,108 48,112 48,121 41,125 34,121" fill="#f3c64b"/></g>
+ <g class="rise" style="animation-delay:2.8s"><polygon points="372,130 378,126 384,130 384,138 378,142 372,138" fill="#7ee081"/></g>
+</svg>

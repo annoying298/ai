@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['breachline']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Breachline</title>
@@ -36,7 +39,7 @@ h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--cy);
 .how .box p{margin:0;color:var(--dim);font-size:14px}
 .how b{color:var(--ink)}
 /* run */
-.hud{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.hud{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:12px 0 8px}
 .hud .k{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.08em;display:block}
 .hud .v{font-weight:700;font-size:16px}
 .hpbar{width:180px;height:10px;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:4px}
@@ -58,7 +61,7 @@ canvas{display:block;width:100%;height:100%;border:1px solid var(--line);border-
 .card.r0 .r{color:var(--dim)}.card.r1{border-color:#2c5468}.card.r1 .r{color:var(--cy)}.card.r2{border-color:#4f3e79}.card.r2 .r{color:var(--vi)}
 .card.curse{border-color:#5a2630;background:#150b0e}.card.curse .r{color:var(--rd)}.card.curse:hover,.card.curse:focus-visible{border-color:var(--rd)}
 .card .key{font-size:11px;color:var(--dim)}
-.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;width:100%;max-width:640px}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;width:100%;max-width:780px}
 .shop .it{background:var(--pane2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:6px}
 .shop .it .d{color:var(--dim);font-size:13px;flex:1}
 .build{font-size:13px;color:var(--dim);max-width:640px;width:100%;text-align:left;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 14px}
@@ -128,6 +131,22 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
 @keyframes blink{50%{border-color:var(--line)}}
 .keys hr{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
 @media (max-width:560px){.keys{grid-template-columns:1fr}.keys .slots{justify-content:flex-start}}
+/* light mode (dark is the default); the battlefield stays a dark screen */
+:root[data-mode=light]{color-scheme:light;--bg:#eef3f7;--pane:#ffffff;--pane2:#e7eef4;--line:#c6d3de;--ink:#0f1a24;--dim:#52667a;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--vi:#6a46c4}
+:root[data-mode=light] .btn.pri{background:#dff3fb;color:#06465f}
+:root[data-mode=light] .btn.bad{border-color:#e3a2ab;color:#a3192b}
+:root[data-mode=light] .hero .logo{text-shadow:none}
+:root[data-mode=light] .chip{background:#fdecef;border-color:#efb7bf;color:#a3192b}
+:root[data-mode=light] .chip.u{background:#e4f4fb;border-color:#a9d4e6;color:#06536f}
+:root[data-mode=light] .ov{background:rgba(238,243,247,.94)}
+:root[data-mode=light] .card.r1,:root[data-mode=light] #tip.r1,:root[data-mode=light] .lab .u.cheap{border-color:#8cc6dc}
+:root[data-mode=light] .card.r2,:root[data-mode=light] #tip.r2{border-color:#b9a6e6}
+:root[data-mode=light] .card.curse,:root[data-mode=light] #tip.cu{background:#fdf0f2;border-color:#efb7bf}
+:root[data-mode=light] #tip{border-color:#b5c4d1;box-shadow:0 10px 28px rgba(20,40,60,.18)}
+:root[data-mode=light] .alog div{border-bottom-color:#dbe4ec}
+:root[data-mode=light] .sl .trk{background:#d7e2ea;box-shadow:inset 0 0 0 1px #c0cfdb}
+:root[data-mode=light] .sl .tk{background:#a9bccb}
+:root[data-mode=light] .sl .th{background:#fff}
 @media (prefers-reduced-motion:reduce){.card{transition:none}#tip{transition:none}.kslot.listen{animation:none}}
 </style>
 </head>
@@ -141,6 +160,7 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
   <button class="btn sm" data-go="settings">Settings</button>
  </nav>
  <span class="sp"></span>
+ <span id="games-bar-slot"></span>
  <span>Shards <span class="shards" id="h-shards">0</span></span>
 </header>
 <main>
@@ -168,6 +188,10 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
 
  <!-- RUN -->
  <section id="s-run" class="scr" hidden>
+  <div class="stage" id="stage">
+   <canvas id="cv" width="800" height="800" aria-label="Battlefield: click anywhere to zap the enemy closest to the core"></canvas>
+   <div class="ov" id="ov" hidden></div>
+  </div>
   <div class="hud">
    <div><span class="k">Round</span><span class="v" id="r-round">1 / 30</span></div>
    <div><span class="k">Integrity</span><span class="v" id="r-hp">100 / 100</span><div class="hpbar"><i id="r-hpb"></i></div></div>
@@ -178,10 +202,6 @@ dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
    <div><span class="k">Shields</span><span class="v cy" id="r-sh">0</span></div>
   </div>
   <div class="chips" id="r-chips"></div>
-  <div class="stage" id="stage">
-   <canvas id="cv" width="800" height="800" aria-label="Battlefield: click anywhere to zap the enemy closest to the core"></canvas>
-   <div class="ov" id="ov" hidden></div>
-  </div>
   <div class="ctl">
    <div class="spd"><span class="lbl">Speed</span><span class="end" id="spd-lo"></span>
     <div class="sl" id="spd" role="slider" tabindex="0" aria-label="Game speed"><div class="trk"></div><div class="fl"></div><div id="spd-tk"></div><div class="th"></div></div>
@@ -321,13 +341,15 @@ const ET={
  worm:{n:'Worm',hp:.55,spd:70,dmg:4,r:6,col:'#ffcc4d'},
  troj:{n:'Trojan',hp:3.4,spd:22,dmg:14,r:12,col:'#ff8a5c'},
  swarm:{n:'Bot',hp:.3,spd:58,dmg:2,r:4,col:'#b99bff'},
- boss:{n:'Ransomware core',hp:45,spd:13,dmg:40,r:26,col:'#ff5d6c'},
+ boss:{n:'Ransomware core',hp:70,spd:13,dmg:40,r:26,col:'#ff5d6c'},
+ shot:{n:'Payload',hp:0,spd:95,dmg:0,r:5,col:'#ff9aa6'},// boss bullets: no health, any hit destroys them
 };
 
 /* ---- save ---- */
 const KEY='breachline.save.v1';
 function newSave(){return {v:1,shards:0,meta:{},stats:{runs:0,wins:0,best:0,earned:0,kills:0,curses:0},maxThreat:0,run:null,set:{speed:1}}}
 function fix(s){const d=newSave();if(!s||typeof s!=='object')return d;
+ if(s.run&&s.run.shop&&typeof s.run.shop==='object'){for(const k in s.run.shop)if(!(+s.run.shop[k]>0))delete s.run.shop[k]}else if(s.run)s.run.shop={};
  for(const k in d)if(s[k]==null||typeof s[k]!==typeof d[k])s[k]=d[k];
  for(const k in d.stats)if(typeof s.stats[k]!=='number')s.stats[k]=d.stats[k];
  for(const k in s.meta){if(!METAI[k])delete s.meta[k];else s.meta[k]=Math.max(0,Math.min(mxOf(METAI[k]),Math.floor(+s.meta[k]||0)))}return s}
@@ -336,23 +358,23 @@ function fix(s){const d=newSave();if(!s||typeof s!=='object')return d;
 const firm=S=>mv(S,'firm');
 const cs=(S,run,id)=>(run.curses[id]||0)*firm(S);
 function stats(S,run){
- const u=k=>run.ups[k]||0,c=k=>cs(S,run,k),m=k=>mv(S,k);
- let rate=1.2*m('rate')*(1+.2*u('rate'))*Math.pow(1-CUI.lag.v,c('lag'));
- let dmg=5*m('dmg')*(1+.25*u('dmg'))*(1+.15*run.shop.oc);
- let dn=1+u('daemon')+run.shop.daemon;
+ const u=k=>run.ups[k]||0,c=k=>cs(S,run,k),m=k=>mv(S,k),b=k=>run.shop[k]||0;
+ let rate=1.2*m('rate')*(1+.2*u('rate'))*(1+.1*b('cool'))*Math.pow(1-CUI.lag.v,c('lag'));
+ let dmg=5*m('dmg')*(1+.25*u('dmg'))*(1+.12*b('oc'));
+ let dn=1+u('daemon')+b('daemon');
  if(rate>20){dmg*=rate/20;rate=20}
  if(dn>12){dmg*=dn/12;dn=12}
  return {rate,dmg,dn,
-  range:170*(1+.15*u('range'))*Math.pow(1-CUI.blind.v,c('blind')),
-  crit:Math.min(.75,.05+.1*u('crit')),critM:2+.6*u('critd'),
+  range:170*(1+.15*u('range'))*(1+.1*b('lens'))*Math.pow(1-CUI.blind.v,c('blind')),
+  crit:Math.min(.75,.05+.1*u('crit')+.05*b('crit')),critM:2+.6*u('critd'),
   chain:u('chain'),splash:u('splash')?28+12*u('splash'):0,
-  zap:dmg*m('zap')*(1+.6*u('zap'))*Math.pow(1-CUI.phish.v,c('phish')),
-  maxHp:100*m('hp')*(1+.25*u('hp'))*run.leak,
+  zap:dmg*m('zap')*(1+.6*u('zap'))*(1+.4*b('cap'))*Math.pow(1-CUI.phish.v,c('phish')),
+  maxHp:100*m('hp')*(1+.25*u('hp'))*(1+.2*b('plate'))*run.leak,
   regen:.05+.04*u('regen'),
-  bonus:(12+2*run.round+8*u('bonus'))*m('bonus')*Math.pow(1-CUI.budget.v,c('budget')),
-  bounty:(.5+u('bounty'))*m('bounty'),
+  bonus:(12+2*run.round+8*u('bonus'))*m('bonus')*(1+.15*b('miner'))*Math.pow(1-CUI.budget.v,c('budget')),
+  bounty:(.5+u('bounty')+.5*b('scan'))*m('bounty'),
   intr:.04*u('int'),
-  shield:u('shield'),
+  shield:u('shield')+b('shield'),
   slowR:u('slowf')?150:0,slowF:Math.max(.4,1-.15*u('slowf')),
   ring:u('ring')?{r:55+12*u('ring'),dps:dmg*rate*.5*u('ring')}:null,
   exec:u('exec')?.05+.05*u('exec'):0,
@@ -363,7 +385,7 @@ const dps=st=>st.dmg*st.rate*st.dn*(1+st.crit*(st.critM-1))*(st.twin?2:1);
 
 /* ---- run lifecycle ---- */
 function newRun(S,threat){
- const run={round:1,threat:threat||0,credits:25*mv(S,'seed'),kills:0,ups:{},curses:{},curseN:0,shop:{daemon:0,oc:0},leak:1,hp:0,phase:'wave',choices:null,rerolls:0,cleared:0,dealt:0};
+ const run={round:1,threat:threat||0,credits:25*mv(S,'seed'),kills:0,ups:{},curses:{},curseN:0,shop:{},offers:null,leak:1,hp:0,phase:'wave',choices:null,rerolls:0,cleared:0,dealt:0};
  run.hp=stats(S,run).maxHp;return run}
 function rollChoices(S,run){
  const pool=UPS.filter(u=>!(u.max&&(run.ups[u.id]||0)>=u.max)),out=[];
@@ -380,15 +402,50 @@ function pickCurse(S,run,id){run.curses[id]=(run.curses[id]||0)+1;run.curseN++;r
  const mx=stats(S,run).maxHp;if(run.hp>mx)run.hp=mx}
 const rerollCost=(S,run)=>Math.ceil((4+run.round)*Math.pow(1.5,run.rerolls)*stats(S,run).price);
 function reroll(S,run){const c=rerollCost(S,run);if(run.credits<c||run.phase!=='pick')return false;run.credits-=c;run.rerolls++;run.choices=rollChoices(S,run);return true}
+/* the shop: Repair and Extra daemon are always there; three of the other upgrades are offered each round,
+   rolled when the round ends. An offered upgrade can be bought again while it is on offer, and every purchase raises its price.
+   w is how often it is offered (core damage upgrades a little more often) */
+const n0=(run,id)=>run.shop[id]||0;
+const HEAT=1.13;// every rotating upgrade bought makes all of them this much dearer
+const heat=run=>{let n=0;for(const k in run.shop)if(k!=='daemon')n+=+run.shop[k]||0;return Math.pow(HEAT,n)};
 const SHOP=[
  {id:'rep',n:'Repair',d:'Repair 30% of max integrity',cost:run=>8+3*run.round},
- {id:'oc',n:'Overclock',d:'+15% daemon damage for the rest of the run',cost:run=>20*Math.pow(1.4,run.shop.oc)},
- {id:'daemon',n:'Extra daemon',d:'+1 daemon for the rest of the run',cost:run=>45*Math.pow(1.7,run.shop.daemon)},
+ {id:'oc',n:'Overclock',d:'+12% daemon damage',w:1.6,cost:run=>18*Math.pow(1.5,n0(run,'oc'))*heat(run)},
+ {id:'daemon',n:'Extra daemon',d:'+1 daemon',cost:run=>45*Math.pow(1.7,n0(run,'daemon'))},
+ {id:'cool',n:'Liquid cooling',d:'+10% fire rate',w:1.4,cost:run=>22*Math.pow(1.6,n0(run,'cool'))*heat(run)},
+ {id:'lens',n:'Signal booster',d:'+10% daemon range',w:1,cost:run=>22*Math.pow(1.55,n0(run,'lens'))*heat(run)},
+ {id:'plate',n:'Hardened casing',d:'+20% max integrity, repaired as it is fitted',w:1,cost:run=>22*Math.pow(1.5,n0(run,'plate'))*heat(run)},
+ {id:'shield',n:'Shield cell',d:'Block 1 more hit on the core every round',w:.8,cost:run=>55*Math.pow(2.3,n0(run,'shield'))*heat(run)},
+ {id:'crit',n:'Targeting chip',d:'+5% critical hit chance',w:1,cost:run=>30*Math.pow(1.6,n0(run,'crit'))*heat(run)},
+ {id:'cap',n:'Zap capacitor',d:'+40% zap damage',w:.8,cost:run=>15*Math.pow(1.4,n0(run,'cap'))*heat(run)},
+ {id:'miner',n:'Credit miner',d:'+15% round bonus',w:1,cost:run=>30*Math.pow(1.6,n0(run,'miner'))*heat(run)},
+ {id:'scan',n:'Bounty scanner',d:'+0.5 credits for every kill',w:.8,cost:run=>24*Math.pow(1.6,n0(run,'scan'))*heat(run)},
 ];
-const shopCost=(S,run,id)=>Math.ceil(SHOP.find(x=>x.id===id).cost(run)*stats(S,run).price);
-function buy(S,run,id){const c=shopCost(S,run,id),st=stats(S,run);if(run.credits<c)return false;
- if(id==='rep'){if(run.hp>=st.maxHp-.5)return false;run.hp=Math.min(st.maxHp,run.hp+st.maxHp*.3)}else run.shop[id]++;
+const SHOPI=Object.fromEntries(SHOP.map(x=>[x.id,x]));
+function rollOffers(){const pool=SHOP.filter(x=>x.w),out=[];
+ // one damage upgrade is always on offer
+ const core=['oc','cool'];let t0=0;for(const id of core)t0+=SHOPI[id].w;let r0=Math.random()*t0;for(const id of core){r0-=SHOPI[id].w;if(r0<=0){out.push(id);break}}
+ while(out.length<3){let t=0;for(const x of pool)if(!out.includes(x.id))t+=x.w;let r=Math.random()*t;
+  for(const x of pool){if(out.includes(x.id))continue;r-=x.w;if(r<=0){out.push(x.id);break}}}
+ return out}
+const offers=run=>run.offers&&run.offers.length?run.offers:(run.offers=rollOffers());
+const shopCost=(S,run,id)=>Math.ceil(SHOPI[id].cost(run)*stats(S,run).price);
+const ALWAYS=['rep','daemon'];
+function buy(S,run,id){if(!SHOPI[id]||(!ALWAYS.includes(id)&&!offers(run).includes(id)))return false;const c=shopCost(S,run,id),st=stats(S,run);if(run.credits<c)return false;
+ if(id==='rep'){if(run.hp>=st.maxHp-.5)return false;run.hp=Math.min(st.maxHp,run.hp+st.maxHp*.3)}
+ else{run.shop[id]=n0(run,id)+1;if(id==='plate')run.hp+=stats(S,run).maxHp-st.maxHp}
  run.credits-=c;return true}
+/* sensible shopping, used by auto mode and the balance tests: repair when low, then buy what gives the most
+   value per credit. Extra daemon is always for sale, so it is worth saving up for; offers change every round */
+const VAL={daemon:2.4,oc:1.2,cool:1.1,crit:.8,lens:.6,plate:.5,shield:.6,miner:.8,scan:.4,cap:.05};
+function autoShop(S,run,done){const mx=stats(S,run).maxHp;
+ if(run.hp<mx*.5)while(run.hp<stats(S,run).maxHp*.9&&buy(S,run,'rep'))done.push(['buy','rep']);
+ for(let g=0;g<60;g++){let best=null,bv=0;
+  const vd=VAL.daemon/shopCost(S,run,'daemon');
+  for(const id of offers(run)){let v=VAL[id]||.3;if((id==='miner'||id==='scan')&&run.round>18)v*=.3;if(v<.2)continue;const c=shopCost(S,run,id);if(c>run.credits)continue;v/=c;if(v>bv){bv=v;best=id}}
+  if(!best||vd*1.6>bv)best='daemon';// like before: the daemon unless something is much better value
+  if(!buy(S,run,best))break;done.push(['buy',best])}
+ return done}
 
 /* after a wave is survived: pay out, repair, and move to the upgrade pick (or win) */
 function finishRound(S,run){
@@ -400,7 +457,7 @@ function finishRound(S,run){
  const mx=stats(S,run).maxHp,h0=run.hp;run.hp=Math.min(mx,run.hp+mx*st.regen);rep.heal=run.hp-h0;
  run.cleared=run.round;
  if(run.round>=ROUNDS){rep.end=endRun(S,run,true);return rep}
- run.round++;run.phase='pick';run.rerolls=0;run.choices=rollChoices(S,run);return rep}
+ run.round++;run.phase='pick';run.rerolls=0;run.choices=rollChoices(S,run);run.offers=rollOffers();return rep}
 function shardsFor(S,run,win){const cl=win?ROUNDS:run.cleared;
  const base=8*Math.pow(cl,1.4),kill=run.kills*.12,wb=win?150:0,cm=1+.12*run.curseN,tm=1+.3*run.threat,ym=mv(S,'yield');
  return {base,kill,wb,cm,tm,ym,total:Math.floor((base+kill+wb)*cm*tm*ym)}}
@@ -426,16 +483,19 @@ function buildWave(S,run){
  for(let k=0;k<g;k++){const at=Math.random()*dur,a=Math.random()*Math.PI*2;for(let j=0;j<6;j++)q.push({t:at+j*.12,ty:'swarm',a:a+(Math.random()-.5)*.25})}
  if(r%10===0)q.push({t:dur*.45,ty:'boss'});
  q.sort((a,b)=>a.t-b.t);return q}
-const hpScale=run=>8*Math.pow(1.17,run.round-1)*(1+.4*run.threat);
+const hpScale=run=>8*Math.pow(1.175,run.round-1)*(1+.4*run.threat);
 function newWorld(S,run){const st=stats(S,run);
  return {t:0,st,q:buildWave(S,run),qi:0,en:[],beams:[],parts:[],zaps:[],shieldLeft:st.shield,ft:0,nx:0,fl:new Array(12).fill(0),rot:0,endT:0,done:false,lost:false,zapCd:0,hits:0,dealt:0}}
 function spawn(S,run,w,s){const T=ET[s.ty],c=k=>cs(S,run,k),a=s.a??Math.random()*Math.PI*2;
  let hp=T.hp*hpScale(run)*(1+CUI.enc.v*c('enc'));const armor=s.ty!=='boss'&&Math.random()<Math.min(.8,CUI.armor.v*c('armor'));if(armor)hp*=2;
  w.en.push({ty:s.ty,x:CX+Math.cos(a)*SPAWN,y:CY+Math.sin(a)*SPAWN,hp,max:hp,armor,r:T.r,
   spd:T.spd*(1+CUI.zd.v*c('zd'))*mv(S,'slow')*(1+.008*run.round),
-  dmg:T.dmg*(1+.06*(run.round-1))*(1+CUI.spike.v*c('spike'))*(1+.3*run.threat),d:SPAWN,dead:false,hitT:0})}
-function kill(S,run,w,e){if(e.dead)return;e.dead=true;run.kills++;run.credits+=w.st.bounty;
- const T=ET[e.ty],n=e.ty==='boss'?40:6;for(let i=0;i<n&&w.parts.length<400;i++){const a=Math.random()*6.283,v=40+Math.random()*120;w.parts.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.4,c:T.col})}}
+  dmg:T.dmg*(1+.06*(run.round-1))*(1+CUI.spike.v*c('spike'))*(1+.3*run.threat),d:SPAWN,dead:false,hitT:0,
+  // a boss stops at a medium distance, inside the daemons' range, circles the core and fires curving payloads
+  hold:s.ty==='boss'?Math.max(CORE+60,w.st.range*.68):0,ft:1})}
+const BOSS_FIRE=1.3,SHOT_DMG=.35,SHOT_TURN=2.4;// a volley of two payloads, one curving in from each side
+function kill(S,run,w,e){if(e.dead)return;e.dead=true;const T=ET[e.ty],n=e.ty==='boss'?40:e.ty==='shot'?3:6;
+ if(e.ty!=='shot'){run.kills++;run.credits+=w.st.bounty}for(let i=0;i<n&&w.parts.length<400;i++){const a=Math.random()*6.283,v=40+Math.random()*120;w.parts.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.4,c:T.col})}}
 function hurt(S,run,w,e,d){if(e.dead)return;e.hp-=d;w.dealt+=d;e.hitT=.08;if(e.hp<=0||(w.st.exec&&e.hp<e.max*w.st.exec&&e.ty!=='boss'))kill(S,run,w,e)}
 function shoot(S,run,w,sx,sy,tg){const st=w.st,crit=Math.random()<st.crit,d=st.dmg*(crit?st.critM:1);
  w.beams.push({x1:sx,y1:sy,x2:tg.x,y2:tg.y,l:.12,c:crit?2:0});hurt(S,run,w,tg,d);
@@ -446,13 +506,22 @@ function shoot(S,run,w,sx,sy,tg){const st=w.st,crit=Math.random()<st.crit,d=st.d
 function step(S,run,w,dt){
  if(w.done)return;const st=w.st;w.t+=dt;w.zapCd=Math.max(0,w.zapCd-dt);
  while(w.qi<w.q.length&&w.q[w.qi].t<=w.t)spawn(S,run,w,w.q[w.qi++]);
- const rk=cs(S,run,'rootkit')*CUI.rootkit.v;
+ const rk=cs(S,run,'rootkit')*CUI.rootkit.v,fired=[];
  for(const e of w.en){if(e.dead)continue;
   if(rk&&e.hp<e.max)e.hp=Math.min(e.max,e.hp+e.max*rk*dt);
   if(st.ring&&e.d<st.ring.r+e.r)hurt(S,run,w,e,st.ring.dps*dt);if(e.dead)continue;
   const f=st.slowR&&e.d<st.slowR?st.slowF:1,dx=CX-e.x,dy=CY-e.y,dd=Math.hypot(dx,dy)||1,mvd=e.spd*f*dt;
-  e.x+=dx/dd*mvd;e.y+=dy/dd*mvd;e.d=dd-mvd;e.hitT=Math.max(0,e.hitT-dt);
+  if(e.ty==='shot'){// curving payload: turns toward the core at a limited rate, so it arcs in
+   let da=Math.atan2(dy,dx)-e.h;da=Math.atan2(Math.sin(da),Math.cos(da));const tr=SHOT_TURN*dt;e.h+=Math.max(-tr,Math.min(tr,da));
+   e.x+=Math.cos(e.h)*mvd;e.y+=Math.sin(e.h)*mvd;e.d=Math.hypot(CX-e.x,CY-e.y)}
+  else if(e.hold&&dd<=e.hold){// boss in position: circle slowly and fire
+   const a=Math.atan2(-dy,-dx)+mvd*.5/dd;e.x=CX+Math.cos(a)*dd;e.y=CY+Math.sin(a)*dd;e.d=dd;
+   e.ft-=dt;if(e.ft<=0){e.ft+=BOSS_FIRE;
+    for(const sd of [-1,1])fired.push({ty:'shot',x:e.x,y:e.y,hp:0,max:0,armor:false,r:ET.shot.r,spd:ET.shot.spd*(1+.008*run.round),dmg:e.dmg*SHOT_DMG,d:dd,dead:false,hitT:0,h:Math.atan2(dy,dx)+sd*1.25})}}
+  else{e.x+=dx/dd*mvd;e.y+=dy/dd*mvd;e.d=dd-mvd}
+  e.hitT=Math.max(0,e.hitT-dt);
   if(e.d<=CORE+e.r){e.dead=true;w.hits++;if(w.shieldLeft>0){w.shieldLeft--;w.beams.push({x1:e.x,y1:e.y,x2:e.x,y2:e.y,l:.3,c:4,r:CORE+10})}else run.hp-=e.dmg}}
+ for(const b of fired)w.en.push(b);
  w.rot+=dt*.7;
  // daemons take turns: one shared clock hands each shot to the next daemon round the circle
  for(let i=0;i<w.fl.length;i++)w.fl[i]=Math.max(0,w.fl[i]-dt);
@@ -471,19 +540,16 @@ function step(S,run,w,dt){
  if(run.hp<=0){run.hp=0;w.done=true;w.lost=true;return}
  if(w.qi>=w.q.length&&!w.en.length){w.endT+=dt;if(w.endT>.7)w.done=true}}
 function nearest(w){let best=null,bd=Infinity;
- for(const e of w.en){if(e.dead||e.hp<=0)continue;const q=Math.hypot(e.x-CX,e.y-CY)-e.r;if(q<bd){bd=q;best=e}}return best}
-function zap(S,run,w){if(w.zapCd>0||w.done)return false;const best=nearest(w);
- if(!best)return false;w.zapCd=.08;w.zaps.push({x:best.x,y:best.y,l:.18});hurt(S,run,w,best,w.st.zap);return true}
+ for(const e of w.en){if(e.dead)continue;const q=Math.hypot(e.x-CX,e.y-CY)-e.r;if(q<bd){bd=q;best=e}}return best}
+function zap(S,run,w){if(w.done)return false;const best=nearest(w);
+ if(!best)return false;w.zaps.push({x:best.x,y:best.y,l:.18});hurt(S,run,w,best,w.st.zap);return true}
 
 /* ---- auto mode: random upgrade and curse, sensible shopping ---- */
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 function autoTurn(S,run){const done=[];
  if(run.phase==='pick'&&run.choices&&run.choices.length){const id=pickOne(run.choices);pickUp(S,run,id);done.push(['up',id])}
  if(run.phase==='curse'&&run.choices&&run.choices.length){const id=pickOne(run.choices);pickCurse(S,run,id);done.push(['curse',id])}
- if(run.phase==='shop'){const mx=stats(S,run).maxHp;
-  if(run.hp<mx*.5)while(run.hp<mx*.9&&buy(S,run,'rep'))done.push(['buy','rep']);
-  // Overclock while it is much cheaper than a daemon, otherwise save up for the daemon
-  for(let g=0;g<60;g++){const co=shopCost(S,run,'oc'),cd=shopCost(S,run,'daemon'),id=co<cd*.6?'oc':'daemon';if(!buy(S,run,id))break;done.push(['buy',id])}}
+ if(run.phase==='shop')autoShop(S,run,done);
  return done}
 /* ---- auto mode: how shards are spent after each run ---- */
 const canBuy=(S,m)=>(S.meta[m.id]||0)<mxOf(m)&&S.shards>=metaCost(m,S.meta[m.id]||0);
@@ -492,7 +558,7 @@ function buyRandom(S){let b=0;for(;;){const ok=META.filter(m=>canBuy(S,m));if(!o
 function buyFocus(S,order){let b=0;for(const id of order){const m=METAI[id];if(!m||(S.meta[id]||0)>=mxOf(m))continue;b+=buyMeta(S,id,MAXL);if((S.meta[id]||0)<mxOf(m))break}return b}
 function autoSpend(S,mode,order){return mode==='cheap'?buyCheapest(S):mode==='focus'?buyFocus(S,order||META.map(m=>m.id)):mode==='random'?buyRandom(S):0}
 
-return {ROUNDS,CX,CY,CORE,SPAWN,MAXL,CURSE_EVERY,META,METAI,UPS,UPI,RAR,CURSES,CUI,ET,SHOP,KEY,
+return {ROUNDS,CX,CY,CORE,SPAWN,MAXL,CURSE_EVERY,META,METAI,UPS,UPI,RAR,CURSES,CUI,ET,SHOP,SHOPI,KEY,offers,autoShop,
  newSave,fix,stats,dps,mv,metaCost,newRun,rollChoices,pickUp,pickCurse,reroll,rerollCost,shopCost,buy,finishRound,shardsFor,endRun,buyMeta,buyCheapest,newWorld,step,zap,hpScale,cs,autoTurn,autoSpend,buyFocus,buyRandom,mxOf,speedRange,speedStops,nearest};
 })();
 if(typeof module!=='undefined')module.exports=BL;
@@ -589,7 +655,7 @@ function drawRun(){if(!S.run){go('title');return}spdBtns();keyHint();autoBtns();
 function card(id,i,curse){const U=curse?BL.CUI[id]:BL.UPI[id],have=curse?(S.run.curses[id]||0):(S.run.ups[id]||0);
  return `<button class="card ${curse?'curse':'r'+U.r}" data-pick="${id}"><span class="r">${curse?'curse':BL.RAR[U.r]}</span><span class="t">${esc(U.n)}</span><span class="d">${esc(U.d)}</span><span class="key">${have?(curse?'taken ':'owned ')+have+'× · ':''}press ${i+1}</span></button>`}
 function buildHtml(st){const r=S.run;
- return `<div class="build"><span>Damage per second <b>${fmt(BL.dps(st))}</b></span><span>Daemons <b>${st.dn}</b></span><span>Shot damage <b>${fmt(st.dmg)}</b></span><span>Fire rate <b>${st.rate.toFixed(2)}/s</b></span><span>Range <b>${Math.round(st.range)}</b></span><span>Crit <b>${Math.round(st.crit*100)}% ×${st.critM.toFixed(1)}</b></span><span>Zap damage <b>${fmt(st.zap)}</b></span><span>Round bonus <b>${fmt(st.bonus)}</b></span><span>Next enemy health <b>×${fmt(BL.hpScale({round:r.round,threat:r.threat})/8)}</b></span></div>`}
+ return `<div class="build"><span>Damage per second <b>${fmt(BL.dps(st))}</b></span><span>Daemons <b>${st.dn}</b></span><span>Shot damage <b>${fmt(st.dmg)}</b></span><span>Fire rate <b>${st.rate.toFixed(2)}/s</b></span><span>Crit <b>${Math.round(st.crit*100)}% ×${st.critM.toFixed(1)}</b></span><span>Range <b>${Math.round(st.range)}</b></span><span>Shields <b>${st.shield}</b></span><span>Zap damage <b>${fmt(st.zap)}</b></span><span>Round bonus <b>${fmt(st.bonus)}</b></span><span>Next enemy health <b>×${fmt(BL.hpScale({round:r.round,threat:r.threat})/8)}</b></span></div>`}
 function overlay(){const r=S.run,ov=$('#ov');if(!r||r.phase==='wave'||S.set.auto){ov.hidden=true;return}ov.hidden=false;const st=BL.stats(S,r);
  if(r.phase==='pick'){const rc=BL.rerollCost(S,r);
   ov.innerHTML=`<h3 class="cy">Round ${r.cleared} cleared</h3>${rep()}<p class="sub">Pick one upgrade.</p><div class="cards">${r.choices.map((id,i)=>card(id,i,false)).join('')}</div>
@@ -597,8 +663,9 @@ function overlay(){const r=S.run,ov=$('#ov');if(!r||r.phase==='wave'||S.set.auto
  else if(r.phase==='curse'){ov.innerHTML=`<h3 class="rd">A problem appears</h3><p class="sub">You must take one of these curses. It lasts for the rest of the run. Each curse taken adds <b class="vi">+12% shards</b> at the end.</p><div class="cards">${r.choices.map((id,i)=>card(id,i,true)).join('')}</div>`}
  else if(r.phase==='shop'){
   ov.innerHTML=`<h3 class="gd">Shop</h3><p class="sub">You have <b class="gd">${fmt(r.credits)}</b> credits. Next up: round ${r.round}${r.round%10===0?' <b class="rd">(boss)</b>':''}.</p>
-  <div class="shop">${BL.SHOP.map(it=>{const c=BL.shopCost(S,r,it.id),dis=r.credits<c||(it.id==='rep'&&r.hp>=st.maxHp-.5);
-   return `<div class="it"><b>${it.n}${it.id!=='rep'&&r.shop[it.id]?` <span class="dim">(${r.shop[it.id]})</span>`:''}</b><span class="d">${it.d}</span><button class="btn sm" data-buy="${it.id}" ${dis?'disabled':''}>Buy · ${fmt(c)}</button></div>`}).join('')}</div>
+  <div class="shop">${['rep','daemon',...BL.offers(r)].map((id,j)=>{const i=j-2;const it=BL.SHOPI[id],c=BL.shopCost(S,r,id),dis=r.credits<c||(id==='rep'&&r.hp>=st.maxHp-.5),n=r.shop[id]||0;
+   return `<div class="it ${id==='rep'?'rep':''}"><b>${it.n}${n?` <span class="dim">(${n})</span>`:''}</b><span class="d">${it.d}</span><button class="btn sm" data-buy="${id}" ${dis?'disabled':''}>Buy · ${fmt(c)} <span class="dim">${(k=>k?`[${esc(keyName(k))}]`:'')(keysOf(i<0?id:'pick'+(i+1))[0])}</span></button></div>`}).join('')}</div>
+  <p class="dim" style="margin:0;font-size:13px">The bottom three change every round. Each one you buy makes the next rotating upgrade 13% dearer.</p>
   ${buildHtml(st)}<button class="btn pri" data-act="next">Start round ${r.round} ▶</button>`}
  hud()}
 let lastRep=null;
@@ -615,10 +682,10 @@ function waveDone(){const r=S.run,w=W;
  if(w.lost){r.cleared=r.round-1;const res=BL.endRun(S,r,false);W=null;save();runEnded(res);return}
  const p=BL.finishRound(S,r);W=null;save();if(p.end){runEnded(p.end);return}lastRep=p;if(!S.set.auto)drawRun()}
 /* auto mode: random upgrade and curse, shop, next wave */
-const SHN={rep:'Repair',oc:'Overclock',daemon:'Extra daemon'};
+const SHN=id=>BL.SHOPI[id]?BL.SHOPI[id].n:id;
 function autoAct(){const r=S.run,acts=BL.autoTurn(S,r),bits=[],buys={};
  for(const[k,id]of acts){if(k==='up')bits.push(`<b class="cy" data-tu="${id}">${esc(BL.UPI[id].n)}</b>`);else if(k==='curse')bits.push(`<span class="rd">curse: <span data-tc="${id}">${esc(BL.CUI[id].n)}</span></span>`);else buys[id]=(buys[id]||0)+1}
- for(const k in buys)bits.push(`<span class="gd">${SHN[k]}${buys[k]>1?' ×'+buys[k]:''}</span>`);
+ for(const k in buys)bits.push(`<span class="gd">${SHN(k)}${buys[k]>1?' ×'+buys[k]:''}</span>`);
  alog(`Round ${r.cleared} cleared · ${bits.join(' · ')}`);lastRep=null;beginWave()}
 /* a run is over: in auto mode spend shards and go again, otherwise show the results */
 function runEnded(res){W=null;
@@ -689,7 +756,10 @@ function draw(){size();g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,800,800);
  for(let i=0;i<st.dn;i++){const a=rot+i*6.283/st.dn,x=cx+Math.cos(a)*42,y=cy+Math.sin(a)*42,fl=W?W.fl[i]/.15:0,k=1+fl*.6;
   g.fillStyle=fl>0?'#fff4c2':'#e4f8ff';g.shadowColor=fl>0?'#ffcc4d':'#4fd6ff';g.shadowBlur=10+fl*14;g.beginPath();g.moveTo(x,y-6*k);g.lineTo(x+5*k,y);g.lineTo(x,y+6*k);g.lineTo(x-5*k,y);g.closePath();g.fill()}
  g.shadowBlur=0;if(!W)return;
- for(const e of W.en){const T=BL.ET[e.ty];g.fillStyle=e.hitT>0?'#ffffff':T.col;g.globalAlpha=.9;shape(e,T);g.fill();g.globalAlpha=1;
+ for(const e of W.en){const T=BL.ET[e.ty];
+  if(e.ty==='shot'){g.strokeStyle='rgba(255,154,166,.45)';g.lineWidth=3;g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x-Math.cos(e.h)*14,e.y-Math.sin(e.h)*14);g.stroke();
+   g.fillStyle='#ffe3e7';g.shadowColor=T.col;g.shadowBlur=10;g.beginPath();g.arc(e.x,e.y,e.r,0,6.283);g.fill();g.shadowBlur=0;continue}
+  g.fillStyle=e.hitT>0?'#ffffff':T.col;g.globalAlpha=.9;shape(e,T);g.fill();g.globalAlpha=1;
   if(e.armor){g.strokeStyle='#c8d4e0';g.lineWidth=2;shape(e,T);g.stroke()}
   if(e.hp<e.max&&e.r>=6){const w=Math.max(16,e.r*2.4);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(e.x-w/2,e.y-e.r-8,w,3);g.fillStyle=T.col;g.fillRect(e.x-w/2,e.y-e.r-8,w*Math.max(0,e.hp/e.max),3)}}
  const tg=BL.nearest(W);if(tg&&!paused){const R=tg.r+7,q=R*.45;g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.beginPath();
@@ -754,12 +824,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){drawAlog(
 const ACTS=[
  ['zap','Zap','the enemy closest to the core',4,['KeyF','KeyJ']],
  ['pause','Pause / resume','during a round',2,['Space']],
- ['pick1','Upgrade 1 / curse 1','',2,['Digit1','Numpad1']],
- ['pick2','Upgrade 2 / curse 2','',2,['Digit2','Numpad2']],
- ['pick3','Upgrade 3','curses only ever offer two',2,['Digit3','Numpad3']],
+ ['pick1','Card 1','upgrade 1, curse 1 or shop item 1',2,['Digit1','Numpad1']],
+ ['pick2','Card 2','upgrade 2, curse 2 or shop item 2',2,['Digit2','Numpad2']],
+ ['pick3','Card 3','upgrade 3 or shop item 3 (curses only offer two)',2,['Digit3','Numpad3']],
  ['reroll','Reroll upgrades','costs credits',2,['KeyR']],
  ['rep','Buy Repair','in the shop',2,['KeyQ']],
- ['oc','Buy Overclock','in the shop',2,['KeyW']],
  ['daemon','Buy Extra daemon','in the shop',2,['KeyE']],
  ['next','Start next round','from the shop',2,['Enter','NumpadEnter']],
  ['faster','Speed up','one step on the slider',2,['BracketRight','Equal']],
@@ -781,7 +850,7 @@ function keyHint(){$('#keyhint').innerHTML=[['zap','zap'],['pause','pause'],['pi
   return `${esc(keyList(id))}: ${w}`}).join(' · ')+' · <a href="#" data-go="settings" class="cy">change keys</a>'}
 let listen=null;// [action, slot] waiting for a key
 function drawKeys(){$('#keys').innerHTML=ACTS.map(([id,n,sub,mx],i)=>{const ks=keysOf(id);
-  return `${i===1||i===5||i===9?'<hr>':''}<div class="an">${n}${sub?`<small>${sub}</small>`:''}</div><div class="mx">up to ${mx} key${mx>1?'s':''}</div><div class="slots">${Array.from({length:mx},(_,j)=>{
+  return `${i===1||i===5||i===8?'<hr>':''}<div class="an">${n}${sub?`<small>${sub}</small>`:''}</div><div class="mx">up to ${mx} key${mx>1?'s':''}</div><div class="slots">${Array.from({length:mx},(_,j)=>{
    const L=listen&&listen[0]===id&&listen[1]===j,k=ks[j];
    return `<button class="btn sm kslot ${L?'listen':k?'':'empty'}" data-ka="${id}" data-ks="${j}" aria-label="${esc(n)}, key ${j+1} of ${mx}: ${k?esc(keyName(k)):'empty'}">${L?'press a key':k?esc(keyName(k)):'+ add'}</button>`}).join('')}</div>`}).join('')}
 $('#keys').addEventListener('click',e=>{const b=e.target.closest('[data-ka]');if(!b)return;const id=b.dataset.ka;let j=+b.dataset.ks;
@@ -809,9 +878,9 @@ document.addEventListener('keydown',e=>{if(scr!=='run'||!S.run||e.ctrlKey||e.met
  else if(id==='faster')setSpeedIdx(spdIdx()+1);else if(id==='slower')setSpeedIdx(spdIdx()-1);
  else if(id==='auto')setAuto(!S.set.auto);
  else if(S.set.auto)return;
- else if(/^pick\d$/.test(id)){const i=+id[4]-1;if((r.phase==='pick'||r.phase==='curse')&&r.choices[i])choose(r.choices[i])}
+ else if(/^pick\d$/.test(id)){const i=+id[4]-1;if((r.phase==='pick'||r.phase==='curse')&&r.choices[i])choose(r.choices[i]);else if(r.phase==='shop'){const o=BL.offers(r)[i];if(o&&BL.buy(S,r,o)){save();overlay()}}}
  else if(id==='reroll'){if(r.phase==='pick'&&BL.reroll(S,r)){save();overlay()}}
- else if(id==='rep'||id==='oc'||id==='daemon'){if(r.phase==='shop'&&BL.buy(S,r,id)){save();overlay()}}
+ else if(id==='rep'||id==='daemon'){if(r.phase==='shop'&&BL.buy(S,r,id)){save();overlay()}}
  else if(id==='next'){if(r.phase==='shop'){lastRep=null;beginWave()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.set.auto&&W&&S.run&&S.run.phase==='wave')setPause(true)});
 addEventListener('beforeunload',save);
@@ -819,5 +888,62 @@ addEventListener('beforeunload',save);
 go('title');requestAnimationFrame(t=>{last=t;frame(t)});
 })();
 </script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='breachline',NAME='Breachline',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub)back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
 </body>
 </html>

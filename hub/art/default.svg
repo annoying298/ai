@@ -1,0 +1,8 @@
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <rect width="400" height="200" fill="#081316"/>
+ <g fill="none" stroke="#5fd3c6" stroke-opacity=".12">
+  <polygon points="200,40 252,70 252,130 200,160 148,130 148,70"/><polygon points="200,10 278,55 278,145 200,190 122,145 122,55"/>
+  <polygon points="96,70 122,85 122,115 96,130 70,115 70,85"/><polygon points="304,70 330,85 330,115 304,130 278,115 278,85"/>
+ </g>
+ <polygon points="190,80 220,100 190,120" fill="#ff6b4a"/>
+</svg>

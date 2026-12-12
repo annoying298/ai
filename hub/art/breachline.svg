@@ -1,0 +1,24 @@
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <radialGradient id="bl-g" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#0f2533"/><stop offset="1" stop-color="#05080c"/></radialGradient>
+  <radialGradient id="bl-c" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#4fd6ff" stop-opacity=".45"/><stop offset="1" stop-color="#4fd6ff" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="400" height="200" fill="url(#bl-g)"/>
+ <g fill="none" stroke="#4fd6ff" stroke-opacity=".09"><circle cx="200" cy="100" r="40"/><circle cx="200" cy="100" r="80"/><circle cx="200" cy="100" r="120"/><circle cx="200" cy="100" r="160"/></g>
+ <circle cx="200" cy="100" r="70" fill="none" stroke="#4fd6ff" stroke-opacity=".3" stroke-dasharray="4 7"/>
+ <circle cx="200" cy="100" r="46" fill="url(#bl-c)"/>
+ <!-- incoming malware -->
+ <rect x="58" y="36" width="14" height="14" fill="#6ef2a0"/><rect x="92" y="150" width="12" height="12" fill="#6ef2a0"/><rect x="300" y="52" width="13" height="13" fill="#6ef2a0"/>
+ <path d="M330 140 l16 -6 -6 16z" fill="#ffcc4d"/><path d="M120 70 l14 4 -10 10z" fill="#ffcc4d"/>
+ <polygon points="268,140 280,133 292,140 292,154 280,161 268,154" fill="#ff8a5c"/>
+ <g fill="#b99bff"><circle cx="250" cy="34" r="3"/><circle cx="262" cy="28" r="3"/><circle cx="258" cy="42" r="3"/><circle cx="272" cy="38" r="3"/></g>
+ <polygon points="356,82 368,70 384,70 396,82 396,98 384,110 368,110 356,98" fill="#ff5d6c" fill-opacity=".9"/>
+ <!-- shots -->
+ <g stroke-width="1.6"><line x1="186" y1="76" x2="104" y2="156" stroke="#a0ebff" stroke-opacity=".8"/><line x1="226" y1="88" x2="306" y2="58" stroke="#a0ebff" stroke-opacity=".7"/><line x1="214" y1="124" x2="280" y2="147" stroke="#ffcc4d" stroke-width="3"/></g>
+ <polyline points="200,100 185,92 172,96 160,84 144,86 130,76" fill="none" stroke="#fff" stroke-width="2"/>
+ <circle cx="128" cy="76" r="10" fill="none" stroke="#fff" stroke-opacity=".7"/>
+ <!-- core and daemons -->
+ <polygon points="200,82 215.6,91 215.6,109 200,118 184.4,109 184.4,91" fill="#0b1c26" stroke="#4fd6ff" stroke-width="3"/>
+ <circle cx="200" cy="100" r="6" fill="#4fd6ff"/>
+ <g class="spin" fill="#e4f8ff"><path d="M200 62 l5 6 -5 6 -5 -6z"/><path d="M238 100 l-6 5 -6 -5 6 -5z"/><path d="M200 138 l5 -6 -5 -6 -5 6z"/><path d="M162 100 l6 5 6 -5 -6 -5z"/></g>
+</svg>
