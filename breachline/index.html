@@ -601,8 +601,13 @@ S.set.order=[...new Set([...(Array.isArray(S.set.order)?S.set.order:[]).filter(i
 let chain=!!S.run;// auto mode starts the next run by itself only once a run is underway
 const ALOG=[];
 function alog(h){ALOG.unshift(h);if(ALOG.length>50)ALOG.length=50;if(!document.hidden)drawAlog()}
+/* the chips and the auto log change every round in auto mode: while the mouse (or keyboard focus) is inside one,
+   its update waits until you leave, so the tooltip you are reading stays put */
+function fill(box,html){if(box.matches(':hover')||box.contains(document.activeElement)){box._p=html===box._h?null:html;return}
+ box._p=null;if(box._h!==html){box._h=html;box.innerHTML=html}}
+function unpause(box){const go_=()=>{if(box._p!=null)fill(box,box._p)};box.addEventListener('mouseleave',go_);box.addEventListener('focusout',()=>setTimeout(go_))}
 function drawAlog(){const d=$('#alog');d.hidden=!S.set.auto&&!ALOG.length;
- d.innerHTML=ALOG.length?ALOG.slice(0,12).map(h=>`<div>${h}</div>`).join(''):'<div>Auto mode is on. It picks random upgrades and curses, shops for you, and starts a new run when one ends, even with this tab in the background.</div>'}
+ fill(d,ALOG.length?ALOG.slice(0,12).map(h=>`<div>${h}</div>`).join(''):'<div>Auto mode is on. It picks random upgrades and curses, shops for you, and starts a new run when one ends, even with this tab in the background.</div>')}
 function autoBtns(){const on=S.set.auto;for(const b of [$('#b-auto'),$('#b-auto-t')]){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
  $('#b-auto').textContent='Auto: '+(on?'on':'off');$('#b-auto-t').textContent='Auto mode: '+(on?'on':'off')}
 function setAuto(on){S.set.auto=on;spdBtns();save();autoBtns();drawAlog();
@@ -662,7 +667,7 @@ function hud(){const r=S.run;if(!r)return;const st=BL.stats(S,r);
  $('#r-sh').textContent=W&&r.phase==='wave'?W.shieldLeft:st.shield}
 function chips(){const r=S.run;const c=Object.entries(r.curses).map(([k,n])=>`<span class="chip" tabindex="0" data-tc="${k}">${esc(BL.CUI[k].n)}${n>1?' ×'+n:''}</span>`);
  const u=Object.entries(r.ups).map(([k,n])=>`<span class="chip u" tabindex="0" data-tu="${k}">${esc(BL.UPI[k].n)}${n>1?' ×'+n:''}</span>`);
- $('#r-chips').innerHTML=c.join('')+u.join('')}
+ fill($('#r-chips'),c.join('')+u.join(''))}
 function drawRun(){if(!S.run){go('title');return}spdBtns();keyHint();autoBtns();drawAlog();hud();chips();overlay()}
 
 function card(id,i,curse){const U=curse?BL.CUI[id]:BL.UPI[id],have=curse?(S.run.curses[id]||0):(S.run.ups[id]||0);
@@ -834,7 +839,7 @@ let lastFrame=0;
 function frame(now){lastFrame=performance.now();tick(now);if(scr==='run'&&S.run){hud();draw()}if(tipEl&&!tipEl.isConnected)hideTip();requestAnimationFrame(frame)}
 
 /* ---------- tooltips: hover, keyboard focus or tap an upgrade or curse name ---------- */
-const tip=$('#tip'),TIPS='[data-tu],[data-tc]';let tipEl=null;
+const tip=$('#tip'),TIPS='[data-tu],[data-tc]';let tipEl=null;unpause($('#r-chips'));unpause($('#alog'));
 function tipHtml(el){const r=S.run;
  if(el.dataset.tu){const U=BL.UPI[el.dataset.tu];if(!U)return null;const n=r?(r.ups[U.id]||0):0;
   return ['r'+U.r,`<span class="tr">${BL.RAR[U.r]} upgrade</span><span class="tt">${esc(U.n)}</span><span class="td">${esc(U.d)}</span>${n?`<span class="tn cy">Owned ${n}×${U.max?` of ${U.max}`:''}</span>`:''}`]}
