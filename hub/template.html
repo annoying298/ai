@@ -40,7 +40,6 @@ main{flex:1;padding-top:0}
 .body{padding:18px 22px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
 .nm{display:flex;align-items:center;gap:12px}
 h2{margin:0;font-size:clamp(26px,3vw,32px);line-height:1.05;color:var(--c);font-weight:700}
-.kb{margin-left:auto;font-size:13px;color:var(--dim);border:1px solid var(--line);padding:1px 9px}
 .body>p{margin:0;color:var(--dim);max-width:62ch}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:10px 14px;margin:0}
 dl div{border-left:2px solid var(--line);padding-left:10px}
@@ -84,7 +83,7 @@ body.playing #gbar{display:none!important}
 <!--CARDS-->
   </div>
  </main>
- <footer class="band"><div class="wrap">Every game has a <b>◂ Games</b> button in its bottom-left corner that brings you back here, next to a dark and light mode switch. Press <b>1</b> to <b><!--LASTKEY--></b> to launch a game from this screen.</div></footer>
+ <footer class="band"><div class="wrap">Every game has a <b>◂ Games</b> button in its bottom-left corner that brings you back here, next to a dark and light mode switch.</div></footer>
 </div>
 <div id="game" hidden><iframe id="frame" title="Game"></iframe></div>
 <script>
@@ -141,11 +140,6 @@ function home(){const f=$('#frame');unshare();
 const bar=on=>document.body.classList.toggle('playing',!on);// the hub's own theme switch hides while a game (with its own) is open
 window.__gamesHub={home,share};// the ◂ Games button inside each game calls this
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)open(b.dataset.g)});
-// number keys launch a game; with ten or more games a second digit can follow within 0.7 s (1 then 2 opens game 12)
-let numBuf='',numT=0;
-document.addEventListener('keydown',e=>{if(hub.hidden||e.ctrlKey||e.metaKey||e.altKey||!/^[0-9]$/.test(e.key))return;if(e.target.closest&&e.target.closest('input,textarea'))return;
- clearTimeout(numT);numBuf+=e.key;const n=+numBuf,go=()=>{const k=+numBuf;numBuf='';if(k>=1&&k<=GAMES.length)open(GAMES[k-1].id)};
- if(n*10>GAMES.length||numBuf.length>=2)go();else numT=setTimeout(go,700)});
 addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id&&GAMES.some(g=>g.id===id))open(id);else if(!id&&!game.hidden)home()});
 addEventListener('focus',()=>{if(!hub.hidden)stats()});
 stats();

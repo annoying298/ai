@@ -96,19 +96,18 @@ def art(gid):
 cards = '\n'.join(f'''   <article class="bay" style="--cd:{cd};--cl:{cl}"><div class="in">
     <div class="art" data-g="{gid}" title="Play {esc(name)}">{art(gid)}</div>
     <div class="body">
-     <div class="nm"><h2>{esc(name)}</h2><span class="kb" title="Press {i+1} to play">{i+1}</span></div>
+     <div class="nm"><h2>{esc(name)}</h2></div>
      <p>{esc(desc)}</p>
      <dl id="st-{gid}"></dl>
      <p class="note" id="nt-{gid}"></p>
      <div class="act"><button class="play" type="button" data-g="{gid}">Play {esc(name)}</button><span class="seen" id="sn-{gid}"></span></div>
     </div>
-   </div></article>''' for i, (gid, name, _, desc, cd, cl, _k) in enumerate(GAMES))
+   </div></article>''' for (gid, name, _, desc, cd, cl, _k) in GAMES)
 
 n = len(GAMES)
 tpl = shared(rd('hub/template.html'), 'hub', 'The hub')
 tpl = (tpl.replace('<!--CARDS-->', cards)
-          .replace('<!--COUNT-->', f'{n} game{"s" if n != 1 else ""}')
-          .replace('<!--LASTKEY-->', str(n)))
+          .replace('<!--COUNT-->', f'{n} game{"s" if n != 1 else ""}'))
 
 def games_js(embed):
     rows = []
