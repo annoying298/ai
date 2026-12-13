@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['thermal']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thermal Throttle</title>
+<meta name="claude:search" content="A real-time juggling game where you are a chip's scheduler. Drag tasks like render frames, video calls and backups onto the cores of a phone, laptop, gaming PC or server, switch cores between boost and efficiency, and set the fan curve so nothing overheats while heat waves, dusty fans and benchmark bursts hit. The die is a glowing heat map where heat visibly spreads between neighbouring cores, in a dark terminal look with orange highlights.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#ff7a45;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--acbg:#2a140b;--acink:#ffe8dc}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#b8400f;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--acbg:#ffe6da;--acink:#6e2406}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.stars{color:var(--gd);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acbg);border-color:var(--ac);color:var(--acink)}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.btn kbd{margin-right:6px}
+main{max-width:1060px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+/* menu */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(26px,6vw,52px);letter-spacing:.2em;font-weight:800;color:var(--ac);text-shadow:0 0 26px rgba(255,122,69,.45);margin:0 0 6px;padding-left:.2em}
+:root[data-mode=light] .hero .logo{text-shadow:none}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.devs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:18px 0}
+.dev{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px}
+.dev h3{margin:0 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between}
+.dev .lv+.lv{margin-top:8px}
+.lv{width:100%;text-align:left;background:var(--pane2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.lv:hover:not(:disabled){border-color:var(--ac)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .no{font-size:11px;color:var(--dim);letter-spacing:.1em}
+.lv .nm{font-weight:700;grid-column:1}
+.lv .st{color:var(--gd);letter-spacing:.12em;grid-row:1/3;grid-column:2;align-self:center}
+.lv .st i,.big i{font-style:normal;color:var(--line)}
+.lv .bs{font-size:12px;color:var(--dim);grid-column:1}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.facts{margin-top:12px;font-size:13.5px;color:var(--dim)}.facts b{color:var(--ink)}
+.srow{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;color:var(--dim);font-size:13px;margin:14px 0 0}.srow b{color:var(--ink)}
+/* play */
+.hud{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px}
+.hud>div{display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:16px;white-space:nowrap}
+.bar{position:relative;width:130px;height:6px;background:var(--pane2);border-radius:3px;margin-top:5px}
+.bar>i{position:absolute;left:0;top:0;bottom:0;background:var(--ac);border-radius:3px;width:0}
+.bar>em{position:absolute;top:-5px;font-style:normal;font-size:10px;line-height:1;color:var(--line);transform:translateX(-50%)}
+.bar>em.got{color:var(--gd)}
+.bar.lim>i{background:var(--rd)}
+.evs{display:flex;gap:8px;flex-wrap:wrap;min-height:30px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:var(--pane);position:relative;overflow:hidden}
+.chip.soon{border-color:var(--gd);color:var(--gd)}
+.chip.act{border-color:var(--rd);color:var(--rd)}
+.chip.calm{color:var(--dim)}
+.chip i{position:absolute;left:0;bottom:0;height:2px;background:currentColor}
+.arena{position:relative;display:grid;grid-template-columns:minmax(220px,270px) 1fr;grid-template-areas:'q d' 'q f';gap:4px 14px;align-items:start}
+.qcol{grid-area:q}.diecol{grid-area:d;min-width:0}.feed{grid-area:f}
+.hint{font-size:13px;color:var(--dim);min-height:20px;margin-top:6px}.hint.on{color:var(--ink)}
+.qcol h2{display:flex;justify-content:space-between;align-items:baseline}
+.queue{display:flex;flex-direction:column;gap:8px;min-height:120px}
+.qempty{color:var(--dim);font-size:13px;border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center}
+.card{position:relative;text-align:left;background:var(--pane);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px;padding:7px 10px 9px;cursor:grab;touch-action:none;display:grid;grid-template-columns:1fr auto;gap:1px 8px;user-select:none;-webkit-user-select:none}
+.card.p1{--pc:#7d8fa3}.card.p2{--pc:var(--cy)}.card.p3{--pc:var(--ac)}
+.card:hover{border-color:var(--ac);border-left-color:var(--pc)}
+.card.sel{box-shadow:0 0 0 2px var(--ac);border-color:var(--ac)}
+.card .nm{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .pr{color:var(--pc);letter-spacing:1px;font-size:12px}
+.card .wk{font-size:12px;color:var(--dim)}
+.card .dl{font-size:12px;text-align:right;color:var(--dim)}
+.card.late .dl{color:var(--rd);font-weight:700}
+.card .db{grid-column:1/-1;height:3px;background:var(--pane2);border-radius:2px;margin-top:4px;overflow:hidden}
+.card .db i{display:block;height:100%;background:var(--gr)}
+.card.late .db i{background:var(--rd)}
+.card kbd{position:absolute;right:6px;bottom:-8px;background:var(--pane)}
+.card.in{animation:cin .4s ease-out}
+@keyframes cin{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
+.card.late{animation:lp .8s ease-in-out infinite alternate}
+@keyframes lp{to{border-color:var(--rd)}}
+.die{position:relative;border:1px solid var(--line);border-radius:12px;background:#06080c;overflow:hidden}
+.die canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.die.shake{animation:sh .4s}
+@keyframes sh{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.cores{position:relative;display:grid;gap:10px;padding:14px}
+.tile{position:relative;min-height:112px}
+.core{position:absolute;inset:0;width:100%;background:transparent;border:1px solid rgba(255,255,255,.12);border-radius:9px;color:#f2f6fa;text-align:left;padding:8px 9px;cursor:pointer;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 2px #000,0 0 4px #000}
+.core:hover{border-color:rgba(255,255,255,.45)}
+.core.tgt{border:1px dashed rgba(255,255,255,.7)}
+.core.over{border:2px solid #fff;background:rgba(255,255,255,.08)}
+.core.sel{border:2px solid #fff}
+.core .top{display:flex;justify-content:space-between;align-items:baseline;gap:4px;padding-right:2px}
+.core .cn{font-size:11px;letter-spacing:.1em;opacity:.85}
+.core .ct{font-size:19px;font-weight:800}
+.core .tk{font-size:12.5px;font-weight:700;line-height:1.2;margin-top:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.core .tk.idle{font-weight:400;opacity:.65}
+.core .pb{height:5px;background:rgba(0,0,0,.55);border-radius:3px;overflow:hidden;margin-bottom:22px}
+.core .pb i{display:block;height:100%;background:#fff;width:0}
+.core .fl{font-size:10.5px;letter-spacing:.08em;min-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mode{position:absolute;left:8px;bottom:7px;font-size:10.5px;letter-spacing:.08em;padding:2px 7px;border-radius:5px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;cursor:pointer;z-index:2}
+.mode.boost{border-color:#ffb38f;color:#ffd2bd}
+.mode.eff{border-color:#7fe0b0;color:#b8f5d4}
+.mode:hover{background:rgba(0,0,0,.8)}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(6,8,12,.92);border:1px solid var(--ac);color:#ffe8dc;padding:6px 14px;border-radius:8px;font-size:13.5px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:92%;text-align:center;z-index:3}
+.toast.on{opacity:1}
+.toast.bad{border-color:#ff5d6c;color:#ffd5d9}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.fanbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#fcv{width:150px;height:48px;border:1px solid var(--line);border-radius:8px;background:#06080c}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{background:var(--pane2);border:0;border-right:1px solid var(--line);padding:6px 10px;cursor:pointer;font-size:13px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--acbg);color:var(--ac);font-weight:700}
+.nofan{font-size:13px;color:var(--dim);max-width:340px}
+#b-clean.need{border-color:var(--gd);color:var(--gd);animation:lp2 .9s ease-in-out infinite alternate}
+@keyframes lp2{to{box-shadow:0 0 0 3px rgba(255,204,77,.25)}}
+.feed{margin-top:6px;font-size:13px;min-height:96px;display:flex;flex-direction:column;gap:2px}
+.feed div{display:flex;gap:8px;opacity:.55}
+.feed div:first-child{opacity:1}.feed div:nth-child(2){opacity:.8}
+.feed span.k{min-width:58px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding-top:1px}
+.k-arrive{color:var(--cy)}.k-done,.k-star,.k-clean,.k-clear,.k-back,.k-cool{color:var(--gr)}.k-miss,.k-trip,.k-drop{color:var(--rd)}.k-warn,.k-hot,.k-power,.k-alert{color:var(--gd)}.k-event,.k-start,.k-end{color:var(--ac)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;background:var(--pane);border:1px solid var(--ac);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.ov{position:absolute;inset:-6px;display:grid;place-items:start center;padding-top:28px!important;background:rgba(3,5,9,.74);border-radius:12px;padding:14px;z-index:20}
+:root[data-mode=light] .ov{background:rgba(230,234,242,.8)}
+.ov .card2{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:18px 22px;max-width:460px;width:100%;text-align:center}
+.ov h3{margin:0 0 4px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov .sub{color:var(--dim);font-size:13px;margin:0 0 10px}
+.ov p{margin:8px 0;font-size:14px;text-align:left}
+.ov .big{font-size:34px;color:var(--gd);letter-spacing:.2em;margin:4px 0 6px}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;margin:10px 0 14px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.ov ul{text-align:left;margin:6px 0;padding-left:20px;font-size:13.5px;color:var(--dim)}
+@media (max-width:760px){
+ .arena{grid-template-columns:1fr;grid-template-areas:'d' 'q' 'f'}
+ .qcol .keys{display:none}
+ .queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));min-height:70px}
+ .hud{gap:10px 14px}.hud b{font-size:14px}.bar{width:96px}
+ .tile{min-height:100px}
+ .cores{gap:7px;padding:9px}
+ .core{padding:6px 6px}
+ .core .ct{font-size:16px}
+ .core .tk{font-size:11.5px}
+ .cores.c4 .cl{display:none}
+ .cores.c4 .core .fl{font-size:9.5px;letter-spacing:.02em}
+ .cores.c4 .mode{left:5px;padding:1px 5px;font-size:10px}
+ main{padding:10px}
+}
+@media (prefers-reduced-motion:reduce){.card.in,.card.late,#b-clean.need,.die.shake{animation:none}.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>THERMAL THROTTLE</h1>
+ <button class="btn sm" id="b-menu" hidden>Levels</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+ <span class="stars" id="h-stars" title="Stars earned">★ 0</span>
+</header>
+<main>
+ <section id="s-menu">
+  <div class="hero"><div class="logo">THERMAL THROTTLE</div>
+   <p>You are the scheduler inside a chip. Tasks pour in: frames to render, calls to encode, backups to run. Put them on cores, choose boost or efficiency, and keep the die from cooking itself.</p></div>
+  <div class="devs" id="devs"></div>
+  <div class="how">
+   <div class="box"><h2>Schedule</h2><p><b>Click a task, then a core</b>, or drag it there. A core runs one task at a time. Red timers are <b>deadlines</b>: a late frame or request is dropped. Click a busy core, then a free one, to move its task.</p></div>
+   <div class="box"><h2>Boost or save</h2><p>Each core has a <b>BOOST / ECO</b> switch. Boost runs 1.7× faster, but higher clocks need higher voltage, so it makes about <b>3.5× the heat</b>. The device also has a <b>power limit</b>: go over it and every core slows down.</p></div>
+   <div class="box"><h2>Keep it cool</h2><p>Heat flows into <b>neighbouring cores</b>, so spread the work out. Above <b>90 °C</b> a core throttles (slows itself). At <b>105 °C</b> it trips and shuts off for 6 s, and three trips shut the device down. Set the <b>fan curve</b> and watch for announced events.</p></div>
+  </div>
+  <div class="srow" id="srow"></div>
+ </section>
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small>Level</small><b id="u-lv">–</b></div>
+   <div><small>Time</small><b id="u-t">0 s</b><span class="bar"><i id="u-tb"></i></span></div>
+   <div><small>Score</small><b id="u-sc">0</b><span class="bar" id="u-sbar"><i id="u-sb"></i><em>★</em><em>★</em><em>★</em></span></div>
+   <div><small>Trips</small><b id="u-tr">0 / 3</b></div>
+   <div><small>Power</small><b id="u-pw">0 W</b><span class="bar" id="u-pbar"><i id="u-pb"></i></span></div>
+   <div><small>Air</small><b id="u-air">25 °C</b></div>
+  </div>
+  <div class="evs" id="evs" aria-label="Events"></div>
+  <div class="arena" id="arena">
+   <div class="qcol"><h2>Queue <span class="dim" id="u-q">0 / 6</span></h2><div class="queue" id="queue"></div>
+    <p class="dim keys" style="font-size:12px;margin:12px 0 0">Keys: <kbd>Q</kbd>–<kbd>Y</kbd> pick a task, <kbd>1</kbd>–<kbd>8</kbd> pick a core, <kbd>Shift</kbd>+number flips boost/eco, <kbd>A</kbd> places the most urgent task on the coolest free core.</p></div>
+   <div class="diecol">
+    <div class="die" id="die"><canvas id="cv" aria-hidden="true"></canvas><div class="cores" id="cores"></div><div class="toast" id="toast" aria-hidden="true"></div></div>
+    <div class="hint" id="hint">Click a task, then a core. Or drag it.</div>
+    <div class="ctrl">
+     <div class="fanbox" id="fanbox"><canvas id="fcv" aria-hidden="true"></canvas>
+      <div class="seg" role="group" aria-label="Fan curve"><button data-fan="quiet" aria-pressed="false">Quiet</button><button data-fan="bal" aria-pressed="true">Balanced</button><button data-fan="max" aria-pressed="false">Max</button></div>
+      <button class="btn sm" id="b-fan" title="Cycle the fan curve"><kbd>F</kbd>Fan</button>
+      <button class="btn sm" id="b-clean"><kbd>C</kbd>Clean fan</button></div>
+     <div class="nofan" id="nofan" hidden>No fan: phones cool passively through the case.</div>
+     <span class="sp"></span>
+     <button class="btn sm" id="b-auto"><kbd>A</kbd>Place</button>
+     <button class="btn sm" id="b-pause"><kbd>P</kbd>Pause</button>
+    </div>
+   </div>
+   <div class="feed" id="feed"></div>
+   <div class="ov" id="ov" hidden></div>
+  </div>
+  <div class="sr" id="status" aria-live="polite"></div>
+ </section>
+</main>
+<div class="ghost" id="ghost" hidden></div>
+
+<script id="core">
+/* ---------- rules and simulation: no page access, so node can test it ---------- */
+const TT=(()=>{
+const DT=.05,T_THR=90,T_OK=84,T_TRIP=105,TRIP_S=6,WARN_S=5,QMAX=6,STALL=.4,SAVER=.55;
+/* heat model: dT/dt = A*power - cooling*(T - air) + K*(sum of neighbour differences) */
+const PH={A:12,K:.25,LEAK:.0015,IDLE:.03,FANP:.7,TF:.72,TS:45};
+/* DVFS: power grows with voltage squared times clock, and voltage rises with clock, so power is close to clock^2.5 */
+const MODES={boost:{f:1,n:'Boost'},eff:{f:.6,n:'Efficiency'}};
+const FANS={quiet:{n:'Quiet',lo:70,hi:110,min:0,max:.45},bal:{n:'Balanced',lo:50,hi:90,min:.15,max:1},max:{n:'Max',lo:0,hi:1,min:1,max:1}};
+const FANK=['quiet','bal','max'];
+const fanCurve=(k,T)=>{const c=FANS[k]||FANS.bal;return Math.max(c.min,Math.min(c.max,(T-c.lo)/(c.hi-c.lo)))};
+/* w: work (seconds on one boosted core), p: priority 1-3, dl: deadline in seconds after arrival (0 = none) */
+const TYPES={
+ tap:{n:'Touch input',w:.9,p:3,dl:3},photo:{n:'Photo filter',w:2.6,p:2,dl:9},nav:{n:'Map route',w:1.8,p:2,dl:6},sync:{n:'Cloud sync',w:3.5,p:1,dl:0},
+ call:{n:'Video call',w:2.2,p:2,dl:5},doc:{n:'Spreadsheet',w:2.5,p:2,dl:8},build:{n:'Code build',w:6,p:2,dl:0},backup:{n:'Backup',w:8,p:1,dl:0},
+ frame:{n:'Render frame',w:1.8,p:3,dl:4},phys:{n:'Physics tick',w:1.1,p:3,dl:3},shader:{n:'Shader compile',w:5,p:2,dl:0},stream:{n:'Stream encode',w:2.4,p:2,dl:5},
+ web:{n:'Web request',w:1,p:2,dl:3},db:{n:'Database query',w:2.8,p:2,dl:7},index:{n:'Search index',w:7,p:1,dl:0},ai:{n:'AI inference',w:5,p:3,dl:14},
+ bench:{n:'Benchmark',w:3.5,p:3,dl:12}};
+const DEV={phone:{n:'Phone',W:1.5},laptop:{n:'Laptop',W:6},pc:{n:'Gaming PC',W:15},server:{n:'Server',W:20}};
+const EVN={heat:{phone:'Sunshine',laptop:'Heat wave',pc:'Heat wave',server:'Cooling fault'},saver:{phone:'Battery saver',laptop:'Battery saver',pc:'Eco mode',server:'Power cap'},
+ dust:{laptop:'Dusty fan',pc:'Dusty fan',server:'Clogged filter'},bench:{phone:'Benchmark burst',laptop:'Benchmark burst',pc:'Benchmark burst',server:'Traffic spike'}};
+/* ev: [kind, start s, duration s, amount, task type] */
+const LEVELS=[
+ {id:'p1',dev:'phone',n:'Pocket rocket',cols:2,rows:2,T:90,Ta:26,cap:2.4,g0:.1,gf:0,trips:3,every:[1.6,2.8],wx:1.6,dlx:2.1,
+  mix:[['tap',3],['photo',2],['nav',2],['sync',2]],ev:[],stars:[1800,2700,3350],
+  brief:'A phone has four small cores and <b>no fan</b>. Click a task, then a core. Spread the work out so no two busy cores sit side by side for long.'},
+ {id:'p2',dev:'phone',n:'Beach day',cols:2,rows:2,T:90,Ta:29,cap:2.4,g0:.1,gf:0,trips:3,every:[1.5,2.6],wx:1.7,dlx:2.0,
+  mix:[['tap',3],['photo',3],['nav',2],['sync',2]],ev:[['heat',22,26,14],['saver',60,22]],stars:[2100,3150,3900],
+  brief:'Sunlight heats the phone, then <b>battery saver</b> cuts the power limit. Switch busy cores to <b>ECO</b> when it gets warm: slower, but far cooler.'},
+ {id:'l1',dev:'laptop',n:'Homework and a call',cols:3,rows:2,T:100,Ta:24,cap:4.6,g0:.05,gf:.07,trips:3,every:[1.4,2.4],wx:1.6,dlx:1.9,
+  mix:[['call',4],['doc',3],['build',1],['sync',1],['backup',1]],ev:[['saver',45,25]],stars:[3150,4700,5800],
+  brief:'Laptops have a <b>fan</b>. Its curve sets how hard it spins as the chip warms. <b>Max</b> cools best but its motor eats into the power limit.'},
+ {id:'l2',dev:'laptop',n:'Dust bunnies',cols:3,rows:2,T:100,Ta:25,cap:4.6,g0:.05,gf:.07,trips:3,every:[1.3,2.3],wx:1.7,dlx:1.85,
+  mix:[['call',3],['doc',3],['build',2],['sync',1],['backup',1]],ev:[['dust',18],['bench',52,0,3],['heat',72,20,9]],stars:[3700,5500,6750],
+  brief:'Dust will clog the fan and airflow will fall. Press <b>Clean fan</b> (C): the fan stops for a moment, then runs at full strength again.'},
+ {id:'g1',dev:'pc',n:'Frame pacing',cols:4,rows:2,T:110,Ta:24,cap:7,g0:.04,gf:.09,trips:3,every:[1,1.8],wx:2.6,dlx:3.3,
+  mix:[['frame',4],['phys',3],['shader',1],['stream',2]],ev:[['heat',35,30,10],['bench',80,0,4]],stars:[7600,11400,13950],
+  brief:'A game needs <b>frames and physics ticks</b> on time, every time. The middle cores have the most neighbours, so they run hottest: use the corners.'},
+ {id:'g2',dev:'pc',n:'Benchmark night',cols:4,rows:2,T:110,Ta:25,cap:7,g0:.04,gf:.09,trips:3,every:[.95,1.7],wx:2.7,dlx:3.2,
+  mix:[['frame',4],['phys',3],['shader',2],['stream',2]],ev:[['bench',15,0,4],['dust',35],['heat',60,25,10],['bench',88,0,5]],stars:[7600,11400,13950],
+  brief:'Reviewers are running <b>benchmarks</b>: bursts of heavy jobs with deadlines, on top of a game, in a heat wave, with a dusty fan.'},
+ {id:'s1',dev:'server',n:'Rush hour',cols:4,rows:2,T:120,Ta:22,cap:8,g0:.05,gf:.09,trips:3,every:[.9,1.6],wx:2,dlx:2.4,
+  mix:[['web',5],['db',3],['index',1],['backup',1],['ai',1]],ev:[['bench',25,0,5,'web'],['heat',50,30,12],['saver',92,20]],stars:[6200,9300,11450],
+  brief:'A server answers <b>web requests</b> that must come back in seconds. Traffic spikes, the room cooling fails, and the grid asks you to cut power.'},
+ {id:'s2',dev:'server',n:'Black Friday',cols:4,rows:2,T:120,Ta:23,cap:8,g0:.05,gf:.09,trips:3,every:[.85,1.5],wx:2.1,dlx:2.3,
+  mix:[['web',5],['db',3],['index',1],['backup',1],['ai',2]],ev:[['dust',15],['bench',30,0,5,'web'],['heat',45,35,12],['saver',75,20],['bench',100,0,6,'web']],stars:[6800,10200,12550],
+  brief:'The busiest day of the year. Everything at once. Keep the requests flowing and the racks alive.'}];
+const KEY='thermal.save.v1';
+const PW=['','low','medium','high'];
+function rng(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const r1=x=>Math.round(x*10)/10;
+const base=tk=>Math.round(tk.w*10*tk.p);
+const thr=T=>T<T_THR?1:Math.max(PH.TF,1-(T-T_THR)/PH.TS);
+const evName=(g,e)=>(EVN[e.k]||{})[g.L.dev]||e.k;
+const watts=(g,u)=>u*DEV[g.L.dev].W;
+function beat(g,kind,text,x){const b={t:Math.round(g.t*100)/100,kind,text};if(x)Object.assign(b,x);g.beats.push(b);return b}
+
+function newGame(li,seed){const L=LEVELS[li],n=L.cols*L.rows,cores=[];
+ for(let i=0;i<n;i++)cores.push({i,x:i%L.cols,y:(i/L.cols)|0,T:L.Ta+6,mode:'boost',task:null,trip:0,hot:false,stall:0,f:0,P:0,nb:[]});
+ for(const c of cores)for(const d of cores)if(Math.abs(c.x-d.x)+Math.abs(c.y-d.y)===1)c.nb.push(d.i);
+ const g={L,li,seed:seed>>>0,rnd:rng((seed>>>0)||1),t:0,acc:0,cores,queue:[],beats:[],nextAt:.6,id:0,score:0,work:0,done:0,met:0,missed:0,dropped:0,trips:0,peak:0,
+  fan:'bal',fanS:0,fanP:0,dust:1,dusting:false,dustHalf:false,cleanT:0,Ta:L.Ta,TaT:L.Ta,saver:false,mp:1,pl:false,plT:-9,pwr:0,star:0,over:false,res:null,
+  evs:L.ev.map(e=>({k:e[0],at:e[1],dur:e[2]||0,x:e[3]||0,y:e[4]||'',ann:false,on:false,off:false}))};
+ beat(g,'start',`${DEV[L.dev].n}: ${L.n}. ${n} cores, ${L.gf?'fan cooled':'no fan'}, ${Math.round(watts(g,L.cap))} W limit.`);
+ return g}
+const capNow=g=>g.L.cap*(g.saver?SAVER:1);
+const hottest=g=>g.cores.reduce((m,c)=>Math.max(m,c.T),0);
+const freeCores=g=>g.cores.filter(c=>!c.task&&c.trip<=0);
+
+/* ---------- tasks ---------- */
+function pickType(g){const m=g.L.mix,tot=m.reduce((a,x)=>a+x[1],0);let r=g.rnd()*tot;for(const [k,w] of m){r-=w;if(r<0)return k}return m[0][0]}
+function addTask(g,ty,quiet){const T=TYPES[ty],L=g.L,dl=T.dl?r1(T.dl*L.dlx):0;
+ const tk={id:++g.id,ty,n:T.n,w:r1(Math.max(.5,T.w*L.wx*(.8+.45*g.rnd()))),p:T.p,dl,born:g.t,due:dl?g.t+dl:0,done:0,warned:false,fresh:true};
+ g.queue.push(tk);if(!quiet)beat(g,'arrive',`New task: ${tk.n} (${PW[tk.p]} priority${dl?`, due in ${dl} s`:', no deadline'})`,{id:tk.id});
+ overflow(g);return tk}
+function overflow(g){while(g.queue.length>QMAX){let v=0;for(let i=1;i<g.queue.length;i++){const a=g.queue[i],b=g.queue[v];if(a.p<b.p||(a.p===b.p&&a.born<b.born))v=i}
+ const tk=g.queue.splice(v,1)[0];g.dropped++;g.score-=5;beat(g,'drop',`Queue full: ${tk.n} was dropped (−5)`,{id:tk.id})}}
+const urgency=(g,tk)=>tk.due?tk.due-g.t:100-tk.p*10+(g.t-tk.born)*-.01;
+function urgent(g){let best=null,bu=Infinity;for(const tk of g.queue){const u=urgency(g,tk);if(u<bu){bu=u;best=tk}}return best}
+/* the coolest free core, counting heat from busy neighbours */
+function bestCore(g){let best=null,bs=Infinity;for(const c of freeCores(g)){let s=c.T;for(const j of c.nb){const d=g.cores[j];s+=(d.T-g.Ta)*.35+(d.task?6:0)}if(s<bs){bs=s;best=c}}return best}
+
+/* ---------- player actions ---------- */
+function assign(g,tid,ci){if(g.over)return {ok:false,why:''};const c=g.cores[ci],k=g.queue.findIndex(q=>q.id===tid);
+ if(!c)return {ok:false,why:'No such core'};if(k<0)return {ok:false,why:'That task is no longer waiting'};
+ if(c.trip>0)return {ok:false,why:`Core ${ci+1} is shut down to cool off`};if(c.task)return {ok:false,why:`Core ${ci+1} is busy with ${c.task.n}`};
+ const tk=g.queue.splice(k,1)[0];c.task=tk;c.stall=0;return {ok:true,task:tk}}
+function migrate(g,a,b){if(g.over)return {ok:false,why:''};const ca=g.cores[a],cb=g.cores[b];if(!ca||!cb||a===b)return {ok:false,why:''};
+ if(!ca.task)return {ok:false,why:`Core ${a+1} has nothing to move`};if(cb.trip>0)return {ok:false,why:`Core ${b+1} is shut down`};if(cb.task)return {ok:false,why:`Core ${b+1} is busy`};
+ cb.task=ca.task;ca.task=null;cb.stall=STALL;return {ok:true,task:cb.task}}
+function autoPlace(g){const tk=urgent(g),c=bestCore(g);if(!tk)return {ok:false,why:'The queue is empty'};if(!c)return {ok:false,why:'Every core is busy'};const r=assign(g,tk.id,c.i);r.core=c.i;return r}
+function setMode(g,ci,m){const c=g.cores[ci];if(!c||!MODES[m])return false;c.mode=m;return true}
+const toggleMode=(g,ci)=>{const c=g.cores[ci];return c?setMode(g,ci,c.mode==='boost'?'eff':'boost'):false};
+function setFan(g,k){if(!FANS[k])return false;g.fan=k;return true}
+function cleanFan(g){if(!g.L.gf)return {ok:false,why:'This device has no fan'};if(g.cleanT>0)return {ok:false,why:'Already cleaning'};g.cleanT=2.5;return {ok:true}}
+
+/* ---------- events ---------- */
+function evWarn(g,e){const n=evName(g,e),L=g.L;
+ return e.k==='heat'?`${n} in ${WARN_S} s: the air will warm to ${L.Ta+e.x} °C`:e.k==='saver'?`${n} in ${WARN_S} s: the power limit drops to ${Math.round(watts(g,L.cap*SAVER))} W`:
+  e.k==='dust'?`${n} in ${WARN_S} s: airflow will start to fall`:`${n} in ${WARN_S} s: ${e.x} urgent ${TYPES[e.y||'bench'].n.toLowerCase()} jobs incoming`}
+function evStart(g,e){const n=evName(g,e),L=g.L;
+ if(e.k==='heat'){g.TaT=L.Ta+e.x;beat(g,'event',`${n}: the air is warming to ${L.Ta+e.x} °C for ${e.dur} s`)}
+ else if(e.k==='saver'){g.saver=true;beat(g,'event',`${n}: power limit cut to ${Math.round(watts(g,capNow(g)))} W for ${e.dur} s`)}
+ else if(e.k==='dust'){g.dusting=true;beat(g,'event',`${n}: airflow is falling. Press Clean fan (C) when you can spare it`)}
+ else if(e.k==='bench'){for(let i=0;i<e.x;i++)addTask(g,e.y||'bench',true);e.on=false;e.off=true;
+  beat(g,'event',`${n}: ${e.x} ${TYPES[e.y||'bench'].n.toLowerCase()} jobs arrived at once`)}}
+function evEnd(g,e){const n=evName(g,e);
+ if(e.k==='heat'){g.TaT=g.L.Ta;beat(g,'clear',`${n} over: the air is cooling back to ${g.L.Ta} °C`)}
+ else if(e.k==='saver'){g.saver=false;beat(g,'clear',`${n} off: the full power limit is back`)}}
+
+/* ---------- simulation ---------- */
+function step(g,dt){if(g.over)return;g.acc+=dt;while(g.acc>=DT-1e-9&&!g.over){g.acc-=DT;tick(g)}}
+function tick(g){const L=g.L;g.t+=DT;const t=g.t,cs=g.cores;
+ for(const e of g.evs){if(!e.ann&&t>=e.at-WARN_S){e.ann=true;beat(g,'alert',evWarn(g,e),{ev:e.k})}
+  if(!e.on&&!e.off&&t>=e.at){e.on=true;evStart(g,e)}
+  if(e.on&&e.dur>0&&t>=e.at+e.dur){e.on=false;e.off=true;evEnd(g,e)}}
+ g.Ta+=(g.TaT-g.Ta)*Math.min(1,DT/4);
+ if(g.dusting){g.dust=Math.max(.35,g.dust-DT*.04);if(g.dust<.5&&!g.dustHalf){g.dustHalf=true;beat(g,'alert','Fan airflow is down to half. Clean it soon (C)')}}
+ if(g.cleanT>0){g.cleanT-=DT;if(g.cleanT<=0){g.cleanT=0;const was=g.dusting;g.dust=1;g.dusting=false;g.dustHalf=false;
+  for(const e of g.evs)if(e.k==='dust'&&e.on){e.on=false;e.off=true}beat(g,'clean',was?'Fan cleaned: full airflow again':'Fan cleaned and spinning again')}}
+ if(t>=g.nextAt){addTask(g,pickType(g));const [a,b]=L.every,ramp=1-.25*Math.min(1,t/L.T);g.nextAt=t+(a+(b-a)*g.rnd())*ramp}
+ // fan: speed follows the chosen curve and the hottest core; fan power grows with speed cubed
+ const hot=hottest(g);g.fanS=L.gf&&g.cleanT<=0?fanCurve(g.fan,hot):0;g.fanP=L.gf?PH.FANP*g.fanS**3:0;
+ // power limit: if cores want more than the budget, every running core's clock is scaled down
+ let dem=0,idle=0;
+ for(const c of cs){c.f=0;if(c.trip>0)continue;idle+=PH.IDLE+PH.LEAK*Math.max(0,c.T-25);if(c.task){c.f=MODES[c.mode].f*thr(c.T);dem+=c.f**2.5}}
+ const avail=capNow(g)-g.fanP-idle;g.mp=dem>avail?Math.max(.3,Math.min(1,(Math.max(avail,.05)/dem)**.4)):1;
+ if(g.mp<.97&&!g.pl&&t-g.plT>4){g.pl=true;g.plT=t;beat(g,'power',`Power limit reached (${Math.round(watts(g,capNow(g)))} W): every busy core slowed to ${Math.round(g.mp*100)}%`)}
+ else if(g.mp>.995)g.pl=false;
+ const gc=L.g0+L.gf*g.fanS*g.dust,T0=cs.map(c=>c.T);let pw=g.fanP;
+ for(const c of cs){let P=0;if(c.trip<=0){P=PH.IDLE+PH.LEAK*Math.max(0,c.T-25);if(c.task){c.f*=g.mp;P+=c.f**2.5;
+    if(c.stall>0)c.stall-=DT;else{c.task.done+=c.f*DT}}}
+  c.P=P;pw+=P;let lat=0;for(const j of c.nb)lat+=PH.K*(T0[j]-T0[c.i]);
+  c.T=T0[c.i]+DT*(PH.A*P-gc*(T0[c.i]-g.Ta)+lat);if(c.T>g.peak)g.peak=c.T}
+ g.pwr=pw;
+ for(const c of cs){const tk=c.task;
+  if(tk&&tk.done>=tk.w){const b=base(tk),on=tk.due&&t<=tk.due,pts=on?Math.round(b*1.5):b;g.score+=pts;g.work+=tk.w;g.done++;if(tk.due)g.met++;c.task=null;
+   beat(g,'done',`${tk.n} finished on core ${c.i+1}: +${pts}${on?' (on time)':''}`,{c:c.i,pts})}}
+ // deadlines
+ for(let i=g.queue.length-1;i>=0;i--){const tk=g.queue[i];if(!tk.due)continue;const rem=tk.due-t;
+  if(rem<=0){g.queue.splice(i,1);miss(g,tk,'while waiting')}
+  else if(!tk.warned&&rem<=Math.max(1,Math.min(2.5,tk.dl*.4))){tk.warned=true;beat(g,'warn',`${tk.n} is due in ${Math.ceil(rem)} s and still waiting`,{id:tk.id})}}
+ for(const c of cs){const tk=c.task;if(!tk||!tk.due)continue;const rem=tk.due-t;
+  if(rem<=0){c.task=null;miss(g,tk,`on core ${c.i+1}`,c.i)}
+  else if(!tk.warned&&c.stall<=0&&tk.done>0&&(tk.w-tk.done)/Math.max(c.f,.05)>rem+.2){tk.warned=true;beat(g,'warn',`${tk.n} on core ${c.i+1} is running late: boost it or cool it`,{c:c.i})}}
+ // heat thresholds
+ for(const c of cs){
+  if(c.trip>0){c.trip-=DT;if(c.trip<=0){c.trip=0;beat(g,'back',`Core ${c.i+1} is back online`,{c:c.i})}continue}
+  if(c.T>=T_TRIP){c.trip=TRIP_S;c.hot=false;g.trips++;const tk=c.task;c.task=null;if(tk){g.queue.unshift(tk);tk.fresh=true}
+   beat(g,'trip',`Core ${c.i+1} hit ${T_TRIP} °C and shut down for ${TRIP_S} s (trip ${g.trips} of ${L.trips})${tk?`. ${tk.n} went back to the queue`:''}`,{c:c.i});
+   if(tk)overflow(g);if(g.trips>=L.trips){finish(g,'crash');return}continue}
+  if(!c.hot&&c.T>=T_THR){c.hot=true;beat(g,'hot',`Core ${c.i+1} is throttling at ${Math.round(c.T)} °C`,{c:c.i})}
+  else if(c.hot&&c.T<T_OK){c.hot=false;beat(g,'cool',`Core ${c.i+1} cooled below ${T_OK} °C: full speed again`,{c:c.i})}}
+ while(g.star<3&&g.score>=L.stars[g.star]){g.star++;beat(g,'star',`${'★'.repeat(g.star)} reached at ${Math.round(g.score)} points`)}
+ if(t>=L.T-1e-9)finish(g,'time')}
+function miss(g,tk,where,ci){const pen=Math.round(base(tk)*.3);g.score-=pen;g.missed++;beat(g,'miss',`${tk.n} missed its deadline ${where} (−${pen})`,ci==null?{id:tk.id}:{c:ci})}
+function finish(g,why){if(g.over)return g.res;g.over=true;const L=g.L,score=Math.max(0,Math.round(g.score)),crash=why==='crash';
+ let stars=0;if(!crash)for(const s of L.stars)if(score>=s)stars++;
+ const dl=g.met+g.missed;
+ g.res={score,stars,pass:stars>0,crash,work:r1(g.work),done:g.done,met:g.met,missed:g.missed,dropped:g.dropped,trips:g.trips,peak:Math.round(g.peak),onTime:dl?g.met/dl:1,
+  why:crash?`${L.trips} thermal trips: the ${DEV[L.dev].n.toLowerCase()} shut itself down to protect the chip.`:stars?'':`${score} points, ${L.stars[0]} needed for the first star.`};
+ beat(g,'end',crash?'Thermal shutdown! The device powered off.':`Time! Final score ${score}`);return g.res}
+
+/* ---------- saves ---------- */
+const newSave=()=>({v:1,lv:{},set:{fan:'bal'},stats:{runs:0,wins:0,best:0,work:0,crashes:0,stars:0}});
+const num=x=>typeof x==='number'&&isFinite(x)&&x>=0?x:0;
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ if(s.lv&&typeof s.lv==='object'&&!Array.isArray(s.lv))for(const L of LEVELS){const r=s.lv[L.id];if(r&&typeof r==='object')d.lv[L.id]={st:Math.min(3,Math.floor(num(r.st))),best:Math.round(num(r.best))}}
+ if(s.set&&typeof s.set==='object'){if(typeof s.set.fan==='string'&&FANS[s.set.fan])d.set.fan=s.set.fan}
+ if(s.stats&&typeof s.stats==='object')for(const k in d.stats)d.stats[k]=num(s.stats[k]);
+ d.stats.stars=totalStars(d);return d}
+const starsOf=(s,L)=>((s.lv[L.id]||{}).st)||0;
+const unlocked=(s,i)=>i===0||starsOf(s,LEVELS[i-1])>0;
+const totalStars=s=>LEVELS.reduce((a,L)=>a+starsOf(s,L),0);
+function record(s,g){const r=g.res,L=g.L,o=s.lv[L.id]||(s.lv[L.id]={st:0,best:0});const first=r.stars>o.st;
+ o.st=Math.max(o.st,r.stars);o.best=Math.max(o.best,r.score);const st=s.stats;st.best=Math.max(st.best,r.score);st.work=Math.round(st.work+r.work);
+ if(r.pass)st.wins++;if(r.crash)st.crashes++;st.stars=totalStars(s);return first}
+
+return {PH,DT,T_THR,T_OK,T_TRIP,TRIP_S,WARN_S,QMAX,STALL,MODES,FANS,FANK,TYPES,DEV,LEVELS,KEY,PW,fanCurve,thr,newGame,step,assign,migrate,autoPlace,urgent,bestCore,
+ setMode,toggleMode,setFan,cleanFan,capNow,hottest,freeCores,watts,evName,base,finish,newSave,fix,starsOf,unlocked,totalStars,record,rng}})();
+if(typeof module!=='undefined')module.exports=TT;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+let S;try{S=TT.fix(JSON.parse(localStorage.getItem(TT.KEY)))}catch(e){S=TT.newSave()}
+const save=()=>{try{localStorage.setItem(TT.KEY,JSON.stringify(S))}catch(e){}};
+let G=null,LI=0,scr='menu',phase='brief',selT=null,selC=null,bi=0,fx=[],parts=[],last=0,drag=null,qSig='',seen=new Set(),rects=null,feedN=0,fanA=0,toastT=0,lblT=0;
+const cv=$('#cv'),cx=cv.getContext('2d'),fcv=$('#fcv'),fx2=fcv.getContext('2d'),die=$('#die'),coresEl=$('#cores'),qEl=$('#queue'),ov=$('#ov');
+const QK=['q','w','e','r','t','y'];
+
+
+/* ---------- menu ---------- */
+function go(id){scr=id;$('#s-menu').hidden=id!=='menu';$('#s-play').hidden=id!=='play';$('#b-menu').hidden=id!=='play';if(id==='menu'){G=null;drawMenu()}hdr()}
+function hdr(){$('#h-stars').textContent='★ '+TT.totalStars(S)+' / '+TT.LEVELS.length*3}
+function drawMenu(){const by={};TT.LEVELS.forEach((L,i)=>(by[L.dev]=by[L.dev]||[]).push(i));
+ $('#devs').innerHTML=Object.keys(by).map(d=>{const L0=TT.LEVELS[by[d][0]];
+  return `<div class="dev"><h3><span>${TT.DEV[d].n}</span><span>${L0.cols*L0.rows} cores</span></h3>${by[d].map(i=>{const L=TT.LEVELS[i],st=TT.starsOf(S,L),ok=TT.unlocked(S,i),rec=S.lv[L.id];
+   return `<button class="lv" data-lv="${i}" ${ok?'':'disabled'} aria-label="Level ${i+1}: ${esc(L.n)}${ok?`, ${st} of 3 stars`:', locked'}"><span class="no">LEVEL ${i+1}</span>
+    <span class="st">${ok?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>':'<span class="dim">locked</span>'}</span><span class="nm">${esc(L.n)}</span>
+    <span class="bs">${ok?(rec&&rec.best?'best '+rec.best:'not played'):'earn a star on level '+i}</span></button>`}).join('')}</div>`}).join('');
+ const t=S.stats;$('#srow').innerHTML=`<span>Runs <b>${t.runs}</b></span><span>Levels cleared <b>${t.wins}</b></span><span>Best score <b>${t.best}</b></span><span>Work done <b>${t.work}</b> core-seconds</span>`}
+$('#devs').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&!b.disabled)openLevel(+b.dataset.lv)});
+$('#b-menu').onclick=()=>{if(G&&phase==='play'&&!G.over){phase='pause'}go('menu')};
+
+/* ---------- level setup ---------- */
+function openLevel(i){LI=i;const L=TT.LEVELS[i];G=TT.newGame(i,(Date.now()^(i*7919))>>>0);TT.setFan(G,S.set.fan);
+ selT=selC=null;bi=0;fx=[];parts=[];qSig='';seen=new Set();feedN=0;$('#feed').innerHTML='';
+ coresEl.style.gridTemplateColumns=`repeat(${L.cols},minmax(0,1fr))`;coresEl.classList.toggle('c4',L.cols>=4);
+ coresEl.innerHTML=G.cores.map(c=>`<div class="tile"><button class="core" data-c="${c.i}"><span class="top"><span class="cn"><span class="cl">CORE </span>${c.i+1}</span><span class="ct">–</span></span>
+  <span class="fl"></span><span class="tk idle">idle</span><span class="pb"><i></i></span></button><button class="mode" data-m="${c.i}" title="Switch core ${c.i+1} between boost and efficiency (Shift+${c.i+1})"></button></div>`).join('');
+ rects=null;$('#fanbox').hidden=!L.gf;$('#nofan').hidden=!!L.gf;$('#u-lv').textContent=`${i+1} · ${TT.DEV[L.dev].n}`;
+ go('play');phase='brief';showBrief();ui(performance.now())}
+function evList(L){const ks=[...new Set(L.ev.map(e=>e[0]))];return ks.map(k=>TT.evName({L},{k}))}
+function showBrief(){const L=G.L,ev=evList(L);
+ ov.innerHTML=`<div class="card2" role="dialog" aria-label="Level briefing"><h3 class="ac">Level ${LI+1}: ${esc(L.n)}</h3>
+  <div class="sub">${TT.DEV[L.dev].n} · ${L.cols*L.rows} cores · ${L.gf?'fan':'no fan'} · ${Math.round(TT.watts(G,L.cap))} W limit · ${L.T} s · air ${L.Ta} °C</div>
+  <p>${L.brief}</p>${ev.length?`<p class="dim" style="margin-bottom:0">Expect: <b class="gd">${ev.join(', ')}</b>. Each is announced ${TT.WARN_S} s ahead.</p>`:''}
+  <p class="dim">Stars at <b class="gd">${L.stars.join(' / ')}</b> points. ${L.trips} thermal trips end the level.</p>
+  <div class="row"><button class="btn" data-o="menu">Levels</button><button class="btn pri" data-o="start"><kbd>Space</kbd>Start</button></div></div>`;
+ ov.hidden=false;const f=ov.querySelector('[data-o="start"]');f&&f.focus()}
+function start(){if(!G||phase!=='brief')return;phase='play';ov.hidden=true;S.stats.runs++;save();say(`Level ${LI+1} started. Click a task, then a core.`)}
+function pause(on){if(!G||G.over||phase==='brief')return;if(on==null)on=phase==='play';
+ if(on&&phase==='play'){phase='pause';ov.innerHTML=`<div class="card2" role="dialog" aria-label="Paused"><h3 class="gd">Paused</h3><div class="sub">The chip is holding its breath.</div>
+  <div class="row"><button class="btn" data-o="menu">Levels</button><button class="btn" data-o="retry">Restart</button><button class="btn pri" data-o="resume"><kbd>P</kbd>Resume</button></div></div>`;ov.hidden=false;ov.querySelector('[data-o="resume"]').focus()}
+ else if(!on&&phase==='pause'){phase='play';ov.hidden=true;last=0}
+ $('#b-pause').innerHTML=`<kbd>P</kbd>${phase==='pause'?'Resume':'Pause'}`}
+function results(){const r=G.res,L=G.L;phase='over';const first=TT.record(S,G);save();hdr();
+ const next=LI+1<TT.LEVELS.length&&TT.unlocked(S,LI+1),rec=S.lv[L.id];
+ ov.innerHTML=`<div class="card2" role="dialog" aria-label="Level result"><h3 class="${r.pass?'gr':'rd'}">${r.crash?'Thermal shutdown':r.pass?'Shift complete':'Below target'}</h3>
+  <div class="big" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3-r.stars)}</i></div>${r.why?`<div class="sub">${esc(r.why)}</div>`:first&&r.stars?`<div class="sub gd">New best rating!</div>`:''}
+  <dl><dt>Score</dt><dd>${r.score} <span class="dim">(best ${rec.best})</span></dd><dt>Tasks finished</dt><dd>${r.done}</dd><dt>Work done</dt><dd>${r.work} core-s</dd>
+  <dt>Deadlines met</dt><dd>${r.met} / ${r.met+r.missed} <span class="dim">(${Math.round(r.onTime*100)}%)</span></dd><dt>Thermal trips</dt><dd>${r.trips} / ${L.trips}</dd>
+  <dt>Hottest core</dt><dd>${r.peak} °C</dd>${r.dropped?`<dt>Dropped from queue</dt><dd>${r.dropped}</dd>`:''}</dl>
+  <div class="dim" style="font-size:12.5px">Stars at ${L.stars.join(' / ')}</div>
+  <div class="row"><button class="btn" data-o="menu">Levels</button><button class="btn" data-o="retry"><kbd>R</kbd>Retry</button>${next?`<button class="btn pri" data-o="next"><kbd>N</kbd>Next level</button>`:''}</div></div>`;
+ ov.hidden=false;const f=ov.querySelector('[data-o="next"]')||ov.querySelector('[data-o="retry"]');f&&f.focus()}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='start')start();else if(o==='resume')pause(false);else if(o==='retry')openLevel(LI);else if(o==='menu')go('menu');else if(o==='next')openLevel(LI+1)});
+
+/* ---------- actions ---------- */
+function say(m){$('#status').textContent=m}
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.className='toast on'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='toast',2400)}
+let hintT=0;function hint(m){const h=$('#hint');h.textContent=m;h.className='hint on';clearTimeout(hintT);hintT=setTimeout(()=>h.className='hint',3000);say(m)}
+const canAct=()=>G&&phase==='play'&&!G.over;
+function pickTask(id){if(!canAct())return;selT=selT===id?null:id;selC=null;if(selT!=null){const tk=G.queue.find(q=>q.id===selT);hint(`${tk?tk.n:'Task'} picked: now click a free core`)}}
+function coreAct(ci){if(!canAct())return;const c=G.cores[ci];if(!c)return;
+ if(selT!=null){const r=TT.assign(G,selT,ci);if(r.ok){selT=null;placed(ci,r.task)}else hint(r.why);return}
+ if(selC!=null&&selC!==ci){const r=TT.migrate(G,selC,ci);if(r.ok){fx.push({k:'ring',c:ci,col:'#4fd6ff',t:performance.now()});hint(`${r.task.n} moved to core ${ci+1}`);selC=null}else{hint(r.why);if(!c.task||c.trip>0)selC=null;else selC=ci}return}
+ if(selC===ci){selC=null;return}
+ if(c.task){selC=ci;hint(`Core ${ci+1} picked: click a free core to move ${c.task.n} there`)}
+ else if(c.trip>0)hint(`Core ${ci+1} is shut down to cool off`);
+ else if(G.queue.length){const r=TT.assign(G,TT.urgent(G).id,ci);if(r.ok)placed(ci,r.task)}
+ else hint('Nothing waiting in the queue')}
+function placed(ci,tk){fx.push({k:'ring',c:ci,col:'#ffffff',t:performance.now()});hint(`${tk.n} on core ${ci+1}`)}
+function modeAct(ci){if(!G||G.over||phase==='brief')return;TT.toggleMode(G,ci);const c=G.cores[ci];hint(`Core ${ci+1}: ${TT.MODES[c.mode].n}`)}
+function fanAct(k){if(!G||!G.L.gf)return;TT.setFan(G,k);S.set.fan=k;save();hint(`Fan curve: ${TT.FANS[k].n}`)}
+function cleanAct(){if(!canAct())return;const r=TT.cleanFan(G);if(r.ok){hint('Cleaning the fan: it stops for a moment')}else hint(r.why)}
+function autoAct(){if(!canAct())return;const r=TT.autoPlace(G);if(r.ok){selT=null;placed(r.core,r.task)}else hint(r.why)}
+coresEl.addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){modeAct(+m.dataset.m);return}const c=e.target.closest('[data-c]');if(c)coreAct(+c.dataset.c)});
+let noClick=false;
+qEl.addEventListener('click',e=>{if(noClick){noClick=false;return}const c=e.target.closest('[data-t]');if(c)pickTask(+c.dataset.t)});
+$('#fanbox').addEventListener('click',e=>{const b=e.target.closest('[data-fan]');if(b)fanAct(b.dataset.fan)});
+$('#b-fan').onclick=()=>{if(G)fanAct(TT.FANK[(TT.FANK.indexOf(G.fan)+1)%3])};
+$('#b-clean').onclick=cleanAct;$('#b-auto').onclick=autoAct;$('#b-pause').onclick=()=>pause();
+/* drag a task card onto a core */
+const ghost=$('#ghost');
+qEl.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-t]');if(!c||!canAct()||e.button>0)return;drag={id:+c.dataset.t,x:e.clientX,y:e.clientY,on:false,name:c.querySelector('.nm').textContent}});
+addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.on=true;selT=drag.id;selC=null;ghost.textContent=drag.name;ghost.hidden=false}
+ if(drag.on){ghost.style.transform=`translate(${e.clientX+12}px,${e.clientY+8}px)`;const ci=coreAt(e.clientX,e.clientY);coresEl.querySelectorAll('.core').forEach((b,i)=>b.classList.toggle('over',i===ci))}});
+function endDrag(e){if(!drag)return;if(drag.on){const ci=coreAt(e.clientX,e.clientY);noClick=true;setTimeout(()=>noClick=false,0);if(ci!=null)coreAct(ci);ghost.hidden=true;coresEl.querySelectorAll('.over').forEach(b=>b.classList.remove('over'))}drag=null}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',e=>{if(drag){ghost.hidden=true;drag=null}});
+function coreAt(x,y){const el=document.elementFromPoint(x,y),t=el&&el.closest&&el.closest('.tile');if(!t)return null;const b=t.querySelector('[data-c]');return b?+b.dataset.c:null}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(scr!=='play'||!G)return;
+ if(phase==='brief'){if(k===' '||k==='enter'){e.preventDefault();start()}return}
+ if(phase==='over'){if(k==='r')openLevel(LI);else if(k==='n'&&ov.querySelector('[data-o="next"]'))openLevel(LI+1);return}
+ if(k==='p'||k==='escape'){e.preventDefault();pause();return}
+ if(phase==='pause'){if(k===' '){e.preventDefault();pause(false)}return}
+ const dm=/^Digit([1-9])$/.exec(e.code);
+ if(dm){const ci=+dm[1]-1;if(ci<G.cores.length){e.preventDefault();if(e.shiftKey)modeAct(ci);else coreAct(ci)}return}
+ const qi=QK.indexOf(k);if(qi>=0){const tk=G.queue[qi];if(tk)pickTask(tk.id);e.preventDefault();return}
+ if(k==='b'){if(selC!=null)modeAct(selC);else hint('Pick a core first (1–8), or press Shift + its number');return}
+ if(k==='a'){e.preventDefault();autoAct()}else if(k==='f')$('#b-fan').click();else if(k==='c')cleanAct()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&phase==='play')pause(true)});
+addEventListener('resize',()=>{rects=null});
+
+/* ---------- beats: every one is shown in the feed, the big ones also as a toast ---------- */
+const TAG={start:'start',arrive:'new',done:'done',warn:'due',miss:'missed',drop:'dropped',hot:'throttle',cool:'cooled',trip:'TRIP',back:'online',alert:'soon',event:'event',clear:'over',clean:'fan',power:'power',star:'star',end:'end'};
+const BIG={alert:0,event:0,trip:1,star:0,power:0,clean:0,clear:0,end:0};
+function beats(now){for(;bi<G.beats.length;bi++){const b=G.beats[bi];
+  const d=document.createElement('div');d.innerHTML=`<span class="k k-${b.kind}">${TAG[b.kind]||b.kind}</span><span>${esc(b.text)}</span>`;const f=$('#feed');f.prepend(d);while(f.children.length>5)f.lastChild.remove();
+  if(b.kind in BIG&&b.kind!=='end')toast(b.text,BIG[b.kind]);
+  if(b.kind!=='arrive'&&b.kind!=='done')say(b.text);
+  if(b.c!=null){const col={done:'#6ef2a0',miss:'#ff5d6c',trip:'#ff3b2f',hot:'#ffb020',cool:'#6ef2a0',back:'#4fd6ff',warn:'#ffcc4d'}[b.kind]||'#fff';
+   fx.push({k:'ring',c:b.c,col,t:now});if(b.kind==='done')fx.push({k:'pop',c:b.c,txt:'+'+b.pts,col,t:now});if(b.kind==='miss')fx.push({k:'pop',c:b.c,txt:'late',col,t:now})}
+  if(b.kind==='trip'&&!RM.matches){die.classList.remove('shake');void die.offsetWidth;die.classList.add('shake')}
+  if(b.kind==='star'){const h=$('#h-stars');h.animate&&!RM.matches&&h.animate([{transform:'scale(1.4)'},{transform:'none'}],{duration:500})}}}
+
+/* ---------- HUD, queue, cores ---------- */
+const setT=(el,v)=>{if(el.textContent!==v)el.textContent=v};
+function heat(T){const st=[[25,[30,60,120]],[45,[25,120,150]],[60,[40,170,80]],[75,[230,195,45]],[88,[255,122,26]],[98,[255,55,45]],[106,[255,225,225]]];
+ if(T<=st[0][0])return st[0][1];for(let i=1;i<st.length;i++)if(T<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],f=(T-a)/(b-a);return ca.map((v,j)=>Math.round(v+(cb[j]-v)*f))}return st[st.length-1][1]}
+const rgb=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function ui(now){const L=G.L;
+ setT($('#u-t'),`${G.over&&!G.res.crash?L.T:Math.min(L.T,Math.floor(G.t))} / ${L.T} s`);$('#u-tb').style.width=Math.min(100,G.t/L.T*100)+'%';
+ const top=L.stars[2]*1.08,sc=G.over?G.res.score:Math.round(G.score);setT($('#u-sc'),String(sc));$('#u-sb').style.width=Math.max(0,Math.min(100,sc/top*100))+'%';
+ $('#u-sbar').querySelectorAll('em').forEach((e,i)=>{e.style.left=(L.stars[i]/top*100)+'%';e.classList.toggle('got',sc>=L.stars[i])});
+ setT($('#u-tr'),`${G.trips} / ${L.trips}`);$('#u-tr').className=G.trips?'rd':'';
+ const cap=TT.capNow(G);setT($('#u-pw'),`${Math.round(TT.watts(G,G.pwr))} / ${Math.round(TT.watts(G,cap))} W`);$('#u-pb').style.width=Math.min(100,G.pwr/cap*100)+'%';$('#u-pbar').classList.toggle('lim',G.mp<.97);
+ $('#u-pw').className=G.saver?'gd':'';setT($('#u-air'),`${Math.round(G.Ta)} °C`);$('#u-air').className=G.Ta>L.Ta+2?'rd':'';
+ // events
+ const ch=[];for(const e of G.evs){const n=TT.evName(G,e);
+  if(e.ann&&!e.on&&!e.off){const s=Math.max(0,e.at-G.t);ch.push(`<span class="chip soon">${esc(n)} in ${Math.ceil(s)} s<i style="width:${s/TT.WARN_S*100}%"></i></span>`)}
+  else if(e.on&&e.k==='dust')ch.push(`<span class="chip act">${esc(n)} · airflow ${Math.round(G.dust*100)}% · press C</span>`);
+  else if(e.on){const s=Math.max(0,e.at+e.dur-G.t);ch.push(`<span class="chip act">${esc(n)} · ${Math.ceil(s)} s left<i style="width:${s/e.dur*100}%"></i></span>`)}}
+ if(G.cleanT>0)ch.push(`<span class="chip calm">Cleaning fan… ${G.cleanT.toFixed(1)} s</span>`);
+ if(!ch.length)ch.push(`<span class="chip calm">${G.evs.some(e=>!e.ann)?'All calm. Events are announced 5 s ahead.':'No more events this level.'}</span>`);
+ const eh=ch.join('');if($('#evs').innerHTML!==eh)$('#evs').innerHTML=eh;
+ // queue
+ setT($('#u-q'),`${G.queue.length} / ${TT.QMAX}`);
+ const sig=G.queue.map(q=>q.id).join(',')+'|'+selT;
+ if(sig!==qSig){qSig=sig;if(selT!=null&&!G.queue.some(q=>q.id===selT))selT=null;
+  qEl.innerHTML=G.queue.length?G.queue.map((tk,i)=>`<button class="card p${tk.p}${selT===tk.id?' sel':''}${seen.has(tk.id)&&!tk.fresh?'':' in'}" data-t="${tk.id}" aria-pressed="${selT===tk.id}" aria-label="${esc(tk.n)}, ${TT.PW[tk.p]} priority, ${tk.w} work${tk.due?', has deadline':''}. Key ${QK[i].toUpperCase()}">
+   <span class="nm">${esc(tk.n)}</span><span class="pr" title="${TT.PW[tk.p]} priority">${'●'.repeat(tk.p)}${'○'.repeat(3-tk.p)}</span><span class="wk">${tk.w} work${tk.done>0?` · ${Math.round(tk.done/tk.w*100)}% done`:''}</span><span class="dl"></span>
+   ${tk.due?'<span class="db"><i></i></span>':''}<kbd>${QK[i].toUpperCase()}</kbd></button>`).join(''):`<div class="qempty">Queue empty. New tasks arrive every few seconds.</div>`;
+  for(const tk of G.queue){seen.add(tk.id);tk.fresh=false}}
+ qEl.querySelectorAll('[data-t]').forEach(el=>{const tk=G.queue.find(q=>q.id===+el.dataset.t);if(!tk)return;const d=el.querySelector('.dl');
+  if(tk.due){const rem=Math.max(0,tk.due-G.t);setT(d,rem.toFixed(1)+' s');el.querySelector('.db i').style.width=(rem/tk.dl*100)+'%';el.classList.toggle('late',rem<=Math.max(1,Math.min(2.5,tk.dl*.4)))}else setT(d,'no rush')});
+ // cores
+ const doLbl=now-lblT>800;if(doLbl)lblT=now;
+ coresEl.querySelectorAll('.tile').forEach((t,i)=>{const c=G.cores[i],b=t.firstElementChild,m=t.lastElementChild,tk=c.task;
+  setT(b.querySelector('.ct'),Math.round(c.T)+'°');
+  const fl=c.trip>0?`TRIPPED ${Math.ceil(c.trip)}s`:tk&&c.stall>0?'MOVING':c.T>=TT.T_THR?`HOT ${Math.round(c.f*100)}%`:tk&&G.mp<.97?`CAPPED ${Math.round(c.f*100)}%`:tk?`SPEED ${Math.round(c.f*100)}%`:'';
+  setT(b.querySelector('.fl'),fl);const tke=b.querySelector('.tk');setT(tke,tk?tk.n+(tk.due?` · ${Math.max(0,tk.due-G.t).toFixed(1)}s`:''):c.trip>0?'cooling off':'idle');tke.classList.toggle('idle',!tk);
+  b.querySelector('.pb i').style.width=tk?Math.min(100,tk.done/tk.w*100)+'%':'0';
+  b.classList.toggle('sel',selC===i);b.classList.toggle('tgt',(selT!=null||(selC!=null&&selC!==i))&&!tk&&c.trip<=0);
+  const mt=c.mode==='boost'?'BOOST':'ECO';if(m.textContent!==mt){m.textContent=mt;m.className='mode '+c.mode;m.setAttribute('aria-pressed',c.mode==='boost');m.setAttribute('aria-label',`Core ${i+1} mode: ${TT.MODES[c.mode].n}. Click to switch`)}
+  if(doLbl)b.setAttribute('aria-label',`Core ${i+1}, ${Math.round(c.T)} degrees, ${c.trip>0?'shut down':tk?'running '+tk.n+', '+Math.round(tk.done/tk.w*100)+' percent':'idle'}`)});
+ $('#b-clean').classList.toggle('need',G.dust<.8&&G.cleanT<=0);
+ $('#fanbox').querySelectorAll('[data-fan]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fan===G.fan));
+ }
+
+/* ---------- drawing ---------- */
+function measure(){const r=die.getBoundingClientRect();rects=[...coresEl.querySelectorAll('.tile')].map(t=>{const q=t.getBoundingClientRect();return {x:q.left-r.left,y:q.top-r.top,w:q.width,h:q.height}})}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function draw(now,dt){const r=die.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;rects=null}if(!rects)measure();const g=cx,W=r.width,H=r.height;g.setTransform(dpr,0,0,dpr,0,0);
+ g.fillStyle='#06080c';g.fillRect(0,0,W,H);
+ // substrate traces
+ g.strokeStyle='#0e151d';g.lineWidth=1;g.beginPath();for(let x=8;x<W;x+=16){g.moveTo(x,0);g.lineTo(x,H)}for(let y=8;y<H;y+=16){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
+ // heat glow bleeding across the die
+ g.globalCompositeOperation='lighter';
+ G.cores.forEach((c,i)=>{const q=rects[i];if(!q)return;const col=heat(c.T),cxp=q.x+q.w/2,cyp=q.y+q.h/2,R=Math.max(q.w,q.h)*.9,a=Math.min(.38,Math.max(.06,(c.T-30)/120));
+  const gr=g.createRadialGradient(cxp,cyp,4,cxp,cyp,R);gr.addColorStop(0,rgb(col,a));gr.addColorStop(1,rgb(col,0));g.fillStyle=gr;g.fillRect(cxp-R,cyp-R,R*2,R*2)});
+ g.globalCompositeOperation='source-over';
+ // core blocks
+ G.cores.forEach((c,i)=>{const q=rects[i];if(!q)return;const col=heat(c.T);
+  rr(g,q.x,q.y,q.w,q.h,9);g.fillStyle=rgb(col,c.trip>0?.12:.42);g.fill();
+  if(c.trip>0){g.save();rr(g,q.x,q.y,q.w,q.h,9);g.clip();g.fillStyle='rgba(0,0,0,.6)';g.fillRect(q.x,q.y,q.w,q.h);g.strokeStyle='rgba(255,59,47,.45)';g.lineWidth=3;g.beginPath();
+   for(let k=-q.h;k<q.w;k+=14){g.moveTo(q.x+k,q.y+q.h);g.lineTo(q.x+k+q.h,q.y)}g.stroke();g.restore()}
+  else if(c.T>=TT.T_THR){const p=RM.matches?.8:.5+.5*Math.sin(now/140);g.strokeStyle=`rgba(255,120,30,${.4+.5*p})`;g.lineWidth=3;rr(g,q.x+1.5,q.y+1.5,q.w-3,q.h-3,8);g.stroke()}
+  // task progress glow when busy
+  if(c.task&&c.trip<=0){g.fillStyle=rgb(col,.25);const ph=(now/600+i*.37)%1;if(!RM.matches){g.fillRect(q.x+4,q.y+q.h-4,(q.w-8)*ph,2)}}});
+ // heat flowing from hot to cool neighbours
+ const t=now/1000;G.cores.forEach((c,i)=>{for(const j of c.nb){if(j<i)continue;const d=G.cores[j],dT=c.T-d.T;if(Math.abs(dT)<5)continue;const hot=dT>0?c:d,cold=dT>0?d:c,a=rects[hot.i],b=rects[cold.i];if(!a||!b)continue;
+  const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2,col=heat(hot.T),n=Math.min(3,1+Math.floor(Math.abs(dT)/12));
+  if(RM.matches){const mx=(ax+bx)/2,my=(ay+by)/2,ang=Math.atan2(by-ay,bx-ax);g.fillStyle=rgb(col,.9);g.beginPath();g.moveTo(mx+Math.cos(ang)*7,my+Math.sin(ang)*7);g.lineTo(mx+Math.cos(ang+2.4)*6,my+Math.sin(ang+2.4)*6);g.lineTo(mx+Math.cos(ang-2.4)*6,my+Math.sin(ang-2.4)*6);g.fill();continue}
+  for(let k=0;k<n;k++){const f=(t*.6+k/n+i*.13)%1,s=.3+.4*f,x=ax+(bx-ax)*s,y=ay+(by-ay)*s;g.fillStyle=rgb(col,.85*Math.sin(f*Math.PI));g.beginPath();g.arc(x,y,2.6,0,6.283);g.fill()}}});
+ // rising shimmer from hot cores
+ if(!RM.matches){G.cores.forEach((c,i)=>{const q=rects[i];if(!q||c.trip>0||c.T<78)return;if(Math.random()<(c.T-75)/30*dt*14)parts.push({x:q.x+8+Math.random()*(q.w-16),y:q.y+q.h-10,v:18+Math.random()*20,life:1,col:heat(c.T)})});
+  parts=parts.filter(p=>(p.life-=dt*.8)>0);for(const p of parts){p.y-=p.v*dt;g.fillStyle=rgb(p.col,.5*p.life);g.fillRect(p.x,p.y,2,5)}if(parts.length>160)parts.splice(0,parts.length-160)}
+ // effects: rings and score pops
+ fx=fx.filter(f=>{const q=rects[f.c];if(!q)return false;const age=(now-f.t)/(f.k==='pop'?1100:550);if(age>=1)return false;const x=q.x+q.w/2,y=q.y+q.h/2;
+  if(f.k==='ring'){g.strokeStyle=f.col;g.globalAlpha=1-age;g.lineWidth=2.5;rr(g,q.x-age*8,q.y-age*8,q.w+age*16,q.h+age*16,10+age*6);g.stroke();g.globalAlpha=1}
+  else{g.fillStyle=f.col;g.globalAlpha=1-age*age;g.font='bold 18px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillText(f.txt,x,y-(RM.matches?0:age*26));g.globalAlpha=1}return true});
+ if(phase==='pause'||phase==='brief'){g.fillStyle='rgba(255,204,77,.9)';g.font='12px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillText(phase==='pause'?'PAUSED':'READY',10,H-6)}}
+function drawFan(now,dt){if(!G.L.gf)return;const dpr=window.devicePixelRatio||1,W=150,H=48;if(fcv.width!==W*dpr){fcv.width=W*dpr;fcv.height=H*dpr}const g=fx2;g.setTransform(dpr,0,0,dpr,0,0);
+ g.fillStyle='#06080c';g.fillRect(0,0,W,H);
+ // rotor
+ fanA+=(RM.matches?0:G.fanS*dt*24);const x0=24,y0=24,dc=G.dust;g.save();g.translate(x0,y0);g.rotate(fanA);
+ for(let k=0;k<5;k++){g.rotate(6.283/5);g.fillStyle=`rgba(${Math.round(255-90*(1-dc))},${Math.round(150-60*(1-dc))},${Math.round(110-70*(1-dc))},.85)`;g.beginPath();g.ellipse(0,-10,4.5,9,.35,0,6.283);g.fill()}
+ g.restore();g.strokeStyle='#2a3a4a';g.lineWidth=1.5;g.beginPath();g.arc(x0,y0,20,0,6.283);g.stroke();g.fillStyle='#0d1218';g.beginPath();g.arc(x0,y0,4,0,6.283);g.fill();
+ // curve: fan speed against temperature for the chosen preset
+ const gx=54,gw=88,gy=6,gh=32,tx=T=>gx+(T-30)/80*gw,ty=s=>gy+gh-s*gh;
+ g.strokeStyle='#1f2d3a';g.strokeRect(gx,gy,gw,gh);
+ for(const k of TT.FANK){g.strokeStyle=k===G.fan?'#ff7a45':'rgba(125,143,163,.35)';g.lineWidth=k===G.fan?2:1;g.beginPath();for(let T=30;T<=110;T+=2){const y=ty(TT.fanCurve(k,T));T===30?g.moveTo(tx(T),y):g.lineTo(tx(T),y)}g.stroke()}
+ const hT=Math.min(110,Math.max(30,TT.hottest(G)));g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([2,2]);g.beginPath();g.moveTo(tx(hT),gy);g.lineTo(tx(hT),gy+gh);g.stroke();g.setLineDash([]);
+ g.fillStyle='#fff';g.beginPath();g.arc(tx(hT),ty(G.fanS),3,0,6.283);g.fill();
+ g.fillStyle='#7d8fa3';g.font='9px ui-monospace,Consolas,monospace';g.textAlign='left';g.fillText(`fan ${Math.round(G.fanS*100)}%${G.dust<.99?` · air ${Math.round(G.dust*100)}%`:''}`,gx,H-2)}
+
+/* ---------- loop ---------- */
+function frame(now){const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(phase==='play'){TT.step(G,dt);beats(now)}
+  ui(now);draw(now,phase==='play'?dt:0);drawFan(now,phase==='play'?dt:0);
+  if(G.over&&phase==='play'){beats(now);results()}}
+ requestAnimationFrame(frame)}
+addEventListener('beforeunload',save);
+go('menu');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='thermal',NAME='Thermal Throttle',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

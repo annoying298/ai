@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['orbitops']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Ops</title>
+<meta name="claude:search" content="A real-time satellite constellation management game. Fly a handful of satellites around a slowly turning planet: spend fuel on prograde and retrograde burns previewed as ghost orbits, launch new satellites, retire old ones safely, and serve imaging, comms and weather contracts while dodging debris, solar storms and failing reaction wheels. Top-down planet with glowing orbits on a dark canvas, eight missions with star ratings.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#b8c4ff;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--or:#ffa36b;--pri:#1a2040;--prin:#eef0ff}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#3e4fb3;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--or:#b5541a;--pri:#e6e9ff;--prin:#25307a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.stars{color:var(--gd);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;touch-action:manipulation}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.lv:focus-visible,.sb:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--pri);border-color:var(--ac);color:var(--prin)}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.warn{border-color:var(--or);color:var(--or)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1180px;margin:0 auto;padding:14px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}.or{color:var(--or)}.cy{color:var(--cy)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 8px}
+/* menu */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(30px,6vw,54px);letter-spacing:.24em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(184,196,255,.4);margin:0 0 6px;padding-left:.24em}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:18px 0}
+.lv{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:104px}
+.lv:hover:not(:disabled){border-color:var(--ac)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .no{font-size:12px;color:var(--dim);letter-spacing:.1em}
+.lv .nm{font-weight:700}
+.lv .tg{font-size:12.5px;color:var(--dim)}
+.lv .st{color:var(--gd);letter-spacing:.15em;margin-top:auto}
+.lv .st i{font-style:normal;color:var(--line)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.mstats{text-align:center;color:var(--dim);font-size:13px;margin-top:14px}
+/* play */
+.hud{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px}
+.hud>div{display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px}
+.tbar{width:130px;height:6px;background:var(--pane2);border-radius:3px;margin-top:5px;overflow:hidden;border:1px solid var(--line)}.tbar i{display:block;height:100%;background:var(--ac);width:0}
+#u-alert{font-size:13px;font-weight:700}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.wrap{position:relative;width:min(100%,max(320px,calc(100vh - 150px)));margin:0 auto}
+canvas{display:block;width:100%;aspect-ratio:1;background:#04060b;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:pointer}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.sb{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px}
+.sb[aria-pressed=true]{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.sb i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.sb.bad{color:var(--or)}
+.card{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin-bottom:10px}
+.card dt{color:var(--dim)}.card dd{margin:0;text-align:right}
+.fuel{position:relative;height:8px;background:var(--pane2);border:1px solid var(--line);border-radius:4px;overflow:visible;margin-top:3px}
+.fuel i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.fuel s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gd)}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ctl .btn{padding:7px 8px;font-size:13.5px;text-align:left}
+.cons{display:flex;flex-direction:column;gap:6px}
+.ct{border:1px solid var(--line);border-left:4px solid var(--k);border-radius:6px;padding:6px 8px;font-size:12.5px;background:var(--pane2)}
+.ct b{font-size:13px}
+.ct.hot{border-color:var(--rd);border-left-color:var(--k)}
+.ct.done{opacity:.55}
+.ct .r{display:flex;justify-content:space-between;gap:8px;color:var(--dim)}
+.pb{height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin:4px 0 2px}.pb i{display:block;height:100%;background:var(--k)}
+.pb.dl i{background:var(--dim)}.ct.hot .pb.dl i{background:var(--rd)}
+.log{list-style:none;margin:0;padding:0;font-size:12.5px;max-height:170px;overflow:auto}
+.log li{padding:2px 0;border-bottom:1px dashed var(--line)}
+.log li span{color:var(--dim);margin-right:6px}
+.status{margin:8px auto 0;min-height:22px;font-size:13.5px;color:var(--dim);text-align:center}
+.status.err{color:var(--rd);font-weight:700}
+.toasts{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-direction:column;gap:5px;pointer-events:none;align-items:flex-start}
+.toast{background:rgba(9,13,20,.86);border:1px solid #2a3a4c;border-left:3px solid var(--tc,#b8c4ff);color:#dfe8f3;border-radius:6px;padding:4px 9px;font-size:12.5px;max-width:92%;transition:opacity .6s}
+.toast.out{opacity:0}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.7);border-radius:10px;padding:12px;overflow:auto}
+.ov .cardx{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:16px 20px;max-width:430px;width:100%;text-align:center}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov p{font-size:14px;margin:6px 0;text-align:left}
+.ov .big{font-size:34px;color:var(--gd);letter-spacing:.2em;margin:2px 0 6px}
+.ov .big i{font-style:normal;color:var(--line)}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:3px 14px;text-align:left;margin:10px 0 12px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.goals{font-size:13px;color:var(--dim);text-align:left;margin:6px 0 0;padding-left:18px}
+@media (max-width:900px){.play{grid-template-columns:1fr}.wrap{width:100%}}
+@media (max-width:600px){main{padding:10px}.hud{gap:10px 14px}.hud b{font-size:15px}.tbar{width:96px}.ov .cardx{padding:12px 14px}.ov p{font-size:13px}.ov .big{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>ORBIT OPS</h1>
+ <button class="btn sm" id="b-menu" hidden>Missions</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+ <span class="stars" id="h-stars" title="Stars earned">★ 0</span>
+</header>
+<main>
+ <section id="s-menu">
+  <div class="hero"><div class="logo">ORBIT OPS</div>
+   <p>Run a small satellite constellation. Nudge orbits with careful burns, launch replacements, retire old birds cleanly, and keep paying customers happy while debris, solar storms and worn-out hardware get in the way.</p></div>
+  <div class="lvls" id="lvls"></div>
+  <div class="how">
+   <div class="box"><h2>Fly</h2><p>Select a satellite and burn <b>prograde</b> to raise the <b>far side</b> of its orbit, or <b>retrograde</b> to lower it. A ghost orbit previews every burn. Higher orbits are slower. Fuel is limited.</p></div>
+   <div class="box"><h2>Serve</h2><p>Keep satellites <b>on station</b> in the dashed slot rings for points every second. Only satellites on station take contract work. Contracts light up arcs on the planet: <b class="cy">comms</b> needs a link to a ground station, <b class="gd">imaging</b> a low pass overhead, <b class="gr">weather</b> a high orbit.</p></div>
+   <div class="box"><h2>Survive</h2><p>Drag pulls low orbits down. Dodge <b>debris</b> with a small burn, ride out <b>solar storms</b>, fix failing <b>reaction wheels</b>, and <b>retire</b> worn-out satellites before they die and become debris.</p></div>
+  </div>
+  <p class="mstats" id="mstats"></p>
+ </section>
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small>Mission</small><b id="u-t">0 s</b><span class="tbar"><i id="u-tb"></i></span></div>
+   <div><small>Score</small><b id="u-score" class="gd">0</b></div>
+   <div id="u-moneyw"><small>Budget</small><b id="u-money">0</b></div>
+   <div><small>Reputation</small><b id="u-rep">50</b><span class="tbar"><i id="u-rb"></i></span></div>
+   <div><small>Alerts</small><b id="u-alert" class="dim">none</b></div>
+  </div>
+  <div class="play">
+   <div class="wrap"><canvas id="cv" width="600" height="600" aria-label="Orbit map: the planet, satellites, their orbits and contract areas"></canvas><div class="toasts" id="toasts" aria-hidden="true"></div><div class="ov" id="ov" hidden></div></div>
+   <div class="side">
+    <div class="box"><h2>Satellites</h2><div class="sats" id="satsel"></div><dl class="card" id="card"></dl>
+     <div class="ctl">
+      <button class="btn" id="b-pro" title="Speed up along the orbit: raises the opposite side"><kbd>W</kbd>Prograde</button>
+      <button class="btn" id="b-rtr" title="Slow down along the orbit: lowers the opposite side"><kbd>S</kbd>Retrograde</button>
+      <button class="btn" id="b-size" title="Switch burn size"><kbd>B</kbd>Small burn</button>
+      <button class="btn" id="b-fix" title="Fix a vibrating or failed reaction wheel"><kbd>R</kbd>Fix wheel</button>
+      <button class="btn" id="b-retire" title="Deorbit this satellite so it burns up safely"><kbd>X</kbd>Retire</button>
+      <button class="btn" id="b-launch" title="Launch a new satellite into a 500 km parking orbit"><kbd>L</kbd>Launch</button>
+      <button class="btn" id="b-pause"><kbd>P</kbd>Pause</button>
+      <button class="btn" id="b-next" title="Select the next satellite"><kbd>E</kbd>Next sat</button>
+     </div></div>
+    <div class="box"><h2>Contracts</h2><div class="cons" id="cons"></div></div>
+    <div class="box"><h2>Ops log</h2><ol class="log" id="log"></ol></div>
+   </div>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+ </section>
+</main>
+
+<script id="core">
+/* ---------- rules and orbital simulation: no page access, so node can test it ---------- */
+const OO=(()=>{
+const MU=333000,R=100,REENTRY=112,TICK=1/60,SPIN=2*Math.PI/90,HIT=5,BAND=7,ATM=16,KD=0.0002,KEY='orbitops.save.v1';
+const LOWMAX=180,HIGHMIN=205,PARK=150,DV={s:.5,b:2},DEG=Math.PI/180,ELEV=10*DEG,PAD=0;
+const COLS=['#b8c4ff','#ff9ad5','#7ee8ff','#ffd27a','#a8f0b0','#ffa36b','#d4b8ff','#9fd6ff'];
+const KINDS={
+ c:{n:'Comms',need:4,pay:60,dl:32,half:5,col:'#4fd6ff',req:'any satellite in view of the station'},
+ i:{n:'Imaging',need:1,pay:90,dl:40,half:9,col:'#ffcc4d',req:'a low satellite (800 km or lower) passing right overhead'},
+ w:{n:'Weather',need:5,pay:110,dl:55,half:38,col:'#6ef2a0',req:'a high satellite (1050 km or higher) watching the area'}};
+const STATIONS=[['Northgate',45],['Kestrel Bay',135],['Tern Island',220],['Cape Lumen',305]];
+const SITES={i:['Crop survey','Port census','Wildfire scan','Glacier survey','Flood mapping','Reef health','Mine site check','Harbour traffic'],
+ w:['Cyclone watch','Monsoon front','Storm cell','Sea ice','Heat dome','Dust storm','Fog bank']};
+/* sats: [radius, angle deg, fuel, seconds of life left]. slots: target orbit radii. s: star scores */
+const LEVELS=[
+ {id:'m1',n:'First pass',tag:'Raise two satellites into their slot',T:150,drag:.5,kinds:'c',maxC:4,ci:[6,9],slots:[160,160],sats:[[150,0,8],[150,180,8]],s:[700,1100,1550],
+  brief:'Your two new satellites sit a little low at 500 km. Select one, wait until it is on the far side, and burn <b>prograde</b>: the opposite side of the orbit rises. Get both into the dashed <b>600 km slot</b>: satellites on station score every second, and only they are booked for contract work.'},
+ {id:'m2',n:'Climb',tag:'Two-burn transfer to a high orbit',T:180,drag:.6,kinds:'cw',maxC:4,ci:[6,9],slots:[160,230],sats:[[155,0,14],[155,180,14]],s:[900,1450,2050],
+  brief:'Weather customers need a <b>high orbit</b>. Burn prograde to raise the far side to 1300 km, coast half an orbit to the new high point (apoapsis), then burn prograde again to round it off. Higher orbits move slower, so the planet turns under them.'},
+ {id:'m3',n:'Thin air',tag:'Atmospheric drag and imaging',T:180,drag:1.2,kinds:'ciw',maxC:5,ci:[5,8],slots:[150,150,230],sats:[[146,0,10],[146,180,10],[221,90,8]],s:[1500,2350,3300],
+  brief:'Low orbits brush the top of the atmosphere. <b>Drag</b> slowly pulls them down and out of their slots, so top them up with small prograde burns. <b class="gd">Imaging</b> needs a low satellite passing right over the target.'},
+ {id:'m4',n:'Launch window',tag:'Build the constellation from one satellite',T:210,drag:1,kinds:'ciw',maxC:5,ci:[5,8],slots:[150,150,230],sats:[[150,0,10]],budget:600,cost:250,s:[1250,1950,2750],
+  brief:'One satellite and a launch budget. Press <b>Launch</b>: after a 5 second countdown a rocket puts a new satellite in a 500 km parking orbit. Contracts pay into the budget.'},
+ {id:'m5',n:'Close call',tag:'Debris conjunctions',T:210,drag:1,kinds:'ciw',maxC:5,ci:[5,8],slots:[150,150,230],sats:[[150,0,10],[150,180,10],[230,90,9]],conj:[18,28],cw:12,budget:250,cost:250,s:[1350,2100,3000],
+  brief:'Tracked <b class="rd">debris</b> is coming. A conjunction alert counts down to closest approach. A <b>small burn</b> on the threatened satellite changes its timing so the debris misses. Watch the predicted miss distance.'},
+ {id:'m6',n:'Space weather',tag:'Solar storms and debris',T:240,drag:1,kinds:'ciw',maxC:5,ci:[5,8],slots:[150,150,230],sats:[[150,0,11],[150,180,11],[230,90,9]],conj:[24,34],cw:11,storm:[32,46],budget:300,cost:250,s:[1600,2550,3550],
+  brief:'The sun is active. A <b class="or">solar storm</b> warning gives you 10 seconds, then drag jumps and ground links black out. Raise low satellites before it hits.'},
+ {id:'m7',n:'Old timers',tag:'Ageing hardware and clean retirement',T:240,drag:1,kinds:'ciw',maxC:5,ci:[5,8],slots:[150,150,230],sats:[[150,0,9,70],[150,180,8,125],[230,90,10,175]],wheel:[26,38],conj:[28,40],cw:11,budget:600,cost:250,life:160,s:[1850,2900,4050],
+  brief:'These satellites are old. When one reports fading batteries, <b>retire</b> it: a deorbit burn sends it into the atmosphere to burn up. Keep enough fuel for that burn (the gold mark on the fuel bar). <b>Reaction wheels</b> may fail too.'},
+ {id:'m8',n:'Full constellation',tag:'Everything at once',T:300,drag:1.2,kinds:'ciw',maxC:6,ci:[4,7],slots:[150,150,150,230],sats:[[150,0,10,110],[150,120,10,200],[150,240,9,400],[230,60,10,165]],conj:[20,30],cw:10,storm:[40,55],wheel:[30,42],budget:500,cost:250,life:160,s:[2300,3550,5000],
+  brief:'Four slots, every hazard, five minutes. Keep the constellation flying.'},
+];
+function rng(a){a=a>>>0||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ang=a=>{a%=2*Math.PI;if(a>Math.PI)a-=2*Math.PI;if(a<=-Math.PI)a+=2*Math.PI;return a};
+const km=r=>Math.round((r-R)*10);
+const horizon=(r,el)=>r<=R?0:Math.acos(Math.min(1,R/r*Math.cos(el)))-el;
+const lvIndex=L=>LEVELS.indexOf(L);
+/* orbital elements of a body from its position and velocity */
+function el(b){const r=Math.hypot(b.x,b.y),v2=b.vx*b.vx+b.vy*b.vy,rv=b.x*b.vx+b.y*b.vy,h=b.x*b.vy-b.y*b.vx,en=v2/2-MU/r,a=-MU/(2*en);
+ const k=v2-MU/r,ex=(k*b.x-rv*b.vx)/MU,ey=(k*b.y-rv*b.vy)/MU,e=Math.hypot(ex,ey),w=Math.atan2(ey,ex),p=h*h/MU;
+ return {r,a,e,w,h,p,rp:p/(1+e),ra:e<1?p/(1-e):Infinity,nu:ang(Math.atan2(b.y,b.x)-w)*(h>=0?1:-1)}}
+/* leapfrog step under gravity, then a drag kick against the velocity */
+function move(b,dt,kd){let r2=b.x*b.x+b.y*b.y,r=Math.sqrt(r2),f=-MU/(r2*r);b.vx+=f*b.x*dt/2;b.vy+=f*b.y*dt/2;b.x+=b.vx*dt;b.y+=b.vy*dt;
+ r2=b.x*b.x+b.y*b.y;r=Math.sqrt(r2);f=-MU/(r2*r);b.vx+=f*b.x*dt/2;b.vy+=f*b.y*dt/2;
+ if(kd){const v=Math.hypot(b.vx,b.vy),q=Math.min(.5,kd*Math.exp(-(r-R)/ATM)*v*Math.abs(dt));b.vx-=b.vx*q;b.vy-=b.vy*q}}
+const cl=b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy});
+const surf=(g,lon)=>{const a=lon+SPIN*g.t;return [R*Math.cos(a),R*Math.sin(a)]};
+const padAngle=t=>PAD+SPIN*t;
+
+const newSave=()=>({v:1,lv:{},set:{big:false},stats:{runs:0,wins:0,best:0,contracts:0,launches:0,disposed:0}});
+const num=x=>Number.isFinite(+x)&&+x>=0?+x:0;
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ const lv={};if(s.lv&&typeof s.lv==='object')for(const L of LEVELS){const r=s.lv[L.id];if(r&&typeof r==='object')lv[L.id]={st:Math.min(3,Math.floor(num(r.st))),best:Math.floor(num(r.best))}}
+ const set=s.set&&typeof s.set==='object'?s.set:{},st=s.stats&&typeof s.stats==='object'?s.stats:{};
+ const out={v:1,lv,set:{big:set.big===true},stats:{}};for(const k in d.stats)out.stats[k]=Math.floor(num(st[k]));return out}
+const starsOf=(s,L)=>((s.lv[L.id]||{}).st)||0;
+const unlocked=(s,i)=>i===0||starsOf(s,LEVELS[i-1])>0;
+const totalStars=s=>LEVELS.reduce((a,L)=>a+starsOf(s,L),0);
+
+function newGame(L,seed){const rnd=rng(seed||1),rr=a=>a[0]+rnd()*(a[1]-a[0]);
+ const g={L,seed:seed||1,rnd,rr,t:0,run:false,done:false,res:null,sats:[],deb:[],con:[],conj:[],storm:null,launch:null,money:L.budget||0,score:0,rep:50,
+  st:{done:0,miss:0,crash:0,disp:0,unc:0,derel:0,launch:0,burn:0,fuel:0},beats:[],lastBeat:0,lastWorld:0,nid:1,cid:1,did:1,own:[],warn30:false,
+  nextC:0,nextConj:L.conj?15+rnd()*8:Infinity,nextStorm:L.storm?L.storm[0]*.6+rnd()*10:Infinity,nextWheel:L.wheel?L.wheel[0]*.6+rnd()*8:Infinity};
+ for(const s of L.sats)addSat(g,s[0],s[1]*DEG,s[2],s[3]!=null?s[3]:Infinity);
+ beat(g,'start',`Mission ${lvIndex(L)+1}: ${L.n}. ${L.slots.length} slot${L.slots.length>1?'s':''} to fill.`);
+ spawnContract(g);assign(g);return g}
+function addSat(g,r,th,fuel,life){const v=Math.sqrt(MU/r),s={id:g.nid,n:'OO-'+g.nid,x:r*Math.cos(th),y:r*Math.sin(th),vx:-v*Math.sin(th),vy:v*Math.cos(th),
+  fuel,fmax:Math.max(fuel,8),life:g.t+life,eolW:false,state:'active',wheel:'ok',wt:0,slot:-1,inB:false,inBt:0,dT:-9,aw:0,awT:0,nu:0,col:COLS[(g.nid-1)%COLS.length]};
+ g.nid++;g.sats.push(s);return s}
+const MINE=new Set(['burn','apsis','slot','retire','dispose','fix','launch']);  // beats that follow the player's own actions
+function beat(g,kind,text,x,y){g.beats.push({t:Math.round(g.t*100)/100,kind,text,x,y});g.lastBeat=g.t;if(!MINE.has(kind))g.lastWorld=g.t}
+const satById=(g,id)=>g.sats.find(s=>s.id===id)||null;
+const debById=(g,id)=>g.deb.find(d=>d.id===id)||null;
+const okSat=s=>s.state==='active'&&s.wheel!=='fail'&&s.wheel!=='fixing';
+const blackout=g=>!!(g.storm&&g.storm.ph==='on');
+const dragNow=g=>KD*(g.L.drag||1)*(blackout(g)?3.5:1);
+const active=g=>g.sats.filter(s=>s.state==='active');
+const haz=g=>1+.35*g.sats.filter(s=>s.state==='derelict').length+.04*g.deb.filter(d=>d.k==='frag').length;
+
+/* contracts */
+function spawnContract(g){const L=g.L,r=g.rnd,open=g.con.filter(c=>c.state==='open');if(open.length>=L.maxC)return false;
+ const counts={};open.forEach(c=>counts[c.k]=(counts[c.k]||0)+1);
+ const freeSt=STATIONS.map((s,i)=>i).filter(i=>!open.some(c=>c.k==='c'&&c.st===i));
+ const ks=L.kinds.split('').filter(k=>(counts[k]||0)<3&&(k!=='c'||freeSt.length));if(!ks.length)return false;
+ const k=ks[Math.floor(r()*ks.length)],K=KINDS[k],mult=1+.08*lvIndex(L);let lon=0,name,st=-1;
+ if(k==='c'){st=freeSt[Math.floor(r()*freeSt.length)];lon=STATIONS[st][1]*DEG;name=STATIONS[st][0]+' link'}
+ else{for(let i=0;i<12;i++){lon=r()*2*Math.PI;if(!open.some(c=>Math.abs(ang(c.lon-lon))<.55))break}const li=SITES[k];name=li[Math.floor(r()*li.length)]}
+ const dl=K.dl*(L.dlf||1),c={id:g.cid++,k,lon,st,name,need:K.need,prog:0,t0:g.t,dl:g.t+dl,len:dl,pay:Math.round(K.pay*mult/5)*5,cov:0,lastCov:-9,rush:0,warned:false,state:'open',end:0};
+ g.con.push(c);g.nextC=g.t+g.rr(L.ci);const p=surf(g,lon);
+ beat(g,'contract',k==='c'?`${STATIONS[st][0]} station requests a ${K.need} s link window. Pays ${c.pay}, due in ${Math.round(dl)} s.`:`New ${K.n.toLowerCase()} contract: ${name}. Pays ${c.pay}, due in ${Math.round(dl)} s.`,p[0],p[1]);return true}
+function covers(g,s,c){return okSat(s)&&s.inB&&sees(g,c,s.x,s.y,g.t)}
+function sees(g,c,x,y,t){const r=Math.hypot(x,y),d=Math.abs(ang(Math.atan2(y,x)-(c.lon+SPIN*t)));
+ if(c.k==='c')return !blackout(g)&&d<=horizon(r,ELEV);
+ if(c.k==='i')return r<=LOWMAX&&d<=KINDS.i.half*DEG;
+ return r>=HIGHMIN&&d<=KINDS.w.half*DEG}
+/* pass forecast: when the desk is quiet, ground control announces the next satellite to come over an open job */
+function forecast(g){const sats=active(g).filter(s=>okSat(s)&&s.inB),open=g.con.filter(c=>c.state==='open'&&!c.cov&&!(c.fcT>g.t));if(!sats.length||!open.length)return false;
+ const cs=sats.map(cl),first=new Map();
+ for(let i=1;i<=40;i++){for(const c of cs)for(let j=0;j<15;j++)move(c,TICK,0);const tt=g.t+i*.25;
+  for(const c of open)if(!first.has(c))for(let k=0;k<cs.length;k++)if(sees(g,c,cs[k].x,cs[k].y,tt)){first.set(c,[i*.25,sats[k]]);break}}
+ let best=null;for(const [c,[dt,s]] of first)if(dt>=2&&(!best||dt<best[1]))best=[c,dt,s];if(!best)return false;
+ const [c,dt,s]=best;c.fcT=g.t+dt;const p=surf(g,c.lon);
+ beat(g,'pass',`Pass forecast: ${s.n} comes over ${c.k==='c'?STATIONS[c.st][0]:'the '+c.name.toLowerCase()+' area'} in ${Math.round(dt)} s.`,p[0],p[1]);return true}
+function offer(g){const c=g.con.find(c=>c.state==='open'&&!c.rush&&c.prog<c.need*.8&&c.dl-g.t>12);if(!c)return false;c.rush=g.t+15;const p=surf(g,c.lon);
+ beat(g,'offer',`${c.name}: the customer adds a 50% bonus if it is done within 15 s.`,p[0],p[1]);return true}
+function updContracts(g,dt){for(const c of g.con){if(c.state!=='open')continue;let by=null;for(const s of g.sats)if(covers(g,s,c)){by=s;break}
+  if(by){if(!c.cov&&g.t-c.lastCov>2.5&&c.k!=='i'){beat(g,'link',c.k==='c'?`${by.n} linked with ${STATIONS[c.st][0]}. Sending data.`:`${by.n} is watching the ${c.name.toLowerCase()} area.`,by.x,by.y)}
+   if(!c.cov)c.covT=g.t;c.cov=by.id;c.lastCov=g.t;c.prog+=dt;
+   if(c.prog>=c.need){c.prog=c.need;c.state='done';c.end=g.t;const bonus=c.rush&&g.t<=c.rush,pay=Math.round(c.pay*(bonus?1.5:1));g.score+=pay;g.money+=pay;g.rep=Math.min(100,g.rep+4);g.st.done++;
+    const p=surf(g,c.lon);beat(g,'done',`${KINDS[c.k].n} delivered: ${c.name}. +${pay}${bonus?' (with bonus)':''}`,p[0],p[1]);continue}}
+  else{if(c.cov&&g.t-c.covT>1&&c.k!=='i'){const s=satById(g,c.cov);if(s)beat(g,'los',`${s.n} ${s.inB&&okSat(s)?'passed out of view of':'dropped its link to'} ${c.k==='c'?STATIONS[c.st][0]:'the '+c.name.toLowerCase()+' area'}: ${Math.round(c.prog/c.need*100)}% done.`,s.x,s.y)}c.cov=0}
+  const left=c.dl-g.t;if(!c.warned&&left<=8){c.warned=true;const p=surf(g,c.lon);beat(g,'warn',`${c.name}: 8 s left, ${Math.round(c.prog/c.need*100)}% done.`,p[0],p[1])}
+  if(left<=0){c.state='miss';c.end=g.t;g.rep-=8;g.st.miss++;const p=surf(g,c.lon);beat(g,'miss',`Missed: ${c.name}. Reputation −8.`,p[0],p[1])}}
+ g.con=g.con.filter(c=>c.state==='open'||g.t-c.end<3)}
+
+/* slots: each slot ring takes one satellite; in band means both the low and high points are within 70 km */
+const slotCost=(s,r)=>Math.abs(el(s).a-r);
+function assign(g){const sl=g.L.slots,act=active(g),own=sl.map(()=>null);
+ for(const s of g.sats)if(s.state!=='active')s.slot=-1;
+ for(const s of act)if(s.slot>=0&&s.slot<sl.length&&!own[s.slot])own[s.slot]=s;else s.slot=-1;
+ for(let i=0;i<sl.length;i++)if(!own[i]){let best=null,bd=1e9;for(const s of act)if(s.slot<0){const d=slotCost(s,sl[i]);if(d<bd){bd=d;best=s}}if(best){best.slot=i;own[i]=best}}
+ for(let i=0;i<sl.length;i++)for(let j=i+1;j<sl.length;j++){const a=own[i],b=own[j];if(!a||!b||sl[i]===sl[j])continue;
+  if(slotCost(a,sl[j])+slotCost(b,sl[i])<slotCost(a,sl[i])+slotCost(b,sl[j])-10){own[i]=b;own[j]=a;a.slot=j;b.slot=i;a.inB=b.inB=false}}
+ g.own=own}
+function inBand(s,r,tol){const e=el(s);return e.e<1&&e.rp>=r-tol&&e.ra<=r+tol}
+function updSlots(g,dt){assign(g);const sl=g.L.slots;
+ for(let i=0;i<sl.length;i++){const s=g.own[i];if(!s)continue;const tol=s.inB?BAND+1:BAND,inb=inBand(s,sl[i],tol);
+  if(inb&&!s.inB){s.inB=true;s.inBt=g.t;if(g.t>.5)beat(g,'slot',`${s.n} is on station at ${km(sl[i])} km. +1 point a second.`,s.x,s.y)}
+  else if(!inb&&s.inB){s.inB=false;if(g.t-s.inBt>3&&g.t-s.dT>6){s.dT=g.t;const e=el(s),lo=e.rp<sl[i]-tol,hi=e.ra>sl[i]+tol;
+   beat(g,'drift',`${s.n} drifted out of its slot: ${lo&&hi?'orbit too stretched':lo?'too low, burn prograde':'too high, burn retrograde'}.`,s.x,s.y)}}
+  if(s.inB)g.score+=dt}
+ for(const s of g.sats)if(s.slot<0)s.inB=false}
+
+/* player actions */
+function unitV(s,dir){const v=Math.hypot(s.vx,s.vy)||1;return [s.vx/v*dir,s.vy/v*dir]}
+function ghost(g,id,dir,size){const s=satById(g,id);if(!s)return null;const dv=Math.min(DV[size]||DV.s,s.fuel);if(dv<.05)return null;const [ux,uy]=unitV(s,dir),c=cl(s);c.vx+=ux*dv;c.vy+=uy*dv;return Object.assign(el(c),{dv})}
+function canBurn(g,s){if(!s||s.state!=='active')return {ok:false,why:'Select a working satellite'};if(s.wheel==='fixing')return {ok:false,why:`${s.n} is resetting its reaction wheel`};
+ if(s.fuel<.05)return {ok:false,why:`${s.n} is out of fuel`};return {ok:true}}
+function burn(g,id,dir,size){const s=satById(g,id),c=canBurn(g,s);if(!c.ok)return c;const dv=Math.min(DV[size]||DV.s,s.fuel);let [ux,uy]=unitV(s,dir);
+ if(s.wheel==='fail'){const a=(g.rnd()<.5?-1:1)*(30+g.rnd()*40)*DEG,cx=Math.cos(a),sx=Math.sin(a);[ux,uy]=[ux*cx-uy*sx,ux*sx+uy*cx]}
+ s.vx+=ux*dv;s.vy+=uy*dv;s.fuel=Math.max(0,s.fuel-dv);g.st.burn++;g.st.fuel+=dv;s.aw=1;s.awT=g.t;const e=el(s);s.nu=e.nu;
+ beat(g,'burn',`${s.n} ${dir>0?'prograde':'retrograde'} burn${s.wheel==='fail'?' (off-axis!)':''}: orbit now ${km(e.rp)} to ${e.e<1?km(e.ra):'escape'} km.`,s.x,s.y);
+ for(const cj of g.conj)if(cj.sid===id)cj.pred=predict(g,cj);return {ok:true,dv}}
+function deorbitDv(s){if(el(s).rp<=108)return 0;const [ux,uy]=unitV(s,-1),v=Math.hypot(s.vx,s.vy);let lo=0,hi=Math.min(40,v*.95);
+ const rp=dv=>el({x:s.x,y:s.y,vx:s.vx+ux*dv,vy:s.vy+uy*dv}).rp;if(rp(hi)>108)return Infinity;
+ for(let i=0;i<26;i++){const m=(lo+hi)/2;if(rp(m)<=108)hi=m;else lo=m}return hi}
+function canRetire(g,s){if(!s||s.state!=='active')return {ok:false,why:'Select a working satellite'};if(s.wheel==='fail'||s.wheel==='fixing')return {ok:false,why:`Fix ${s.n}'s reaction wheel first: it cannot point its engine`};
+ const need=deorbitDv(s);if(s.fuel+1e-9<need)return {ok:false,need,why:isFinite(need)?`${s.n} needs ${need.toFixed(1)} fuel to deorbit but has ${s.fuel.toFixed(1)}`:`${s.n} is too high to deorbit from here`};return {ok:true,need}}
+function retire(g,id){const s=satById(g,id),c=canRetire(g,s);if(!c.ok)return c;const [ux,uy]=unitV(s,-1);s.vx+=ux*c.need;s.vy+=uy*c.need;s.fuel=Math.max(0,s.fuel-c.need);
+ s.state='deorbit';s.slot=-1;s.inB=false;beat(g,'retire',`${s.n} deorbit burn done. It will dip into the atmosphere on the far side of its orbit.`,s.x,s.y);return {ok:true}}
+function fixWheel(g,id){const s=satById(g,id);if(!s||s.state!=='active')return {ok:false,why:'Select a working satellite'};
+ if(s.wheel==='warn'){if(s.fuel<.5)return {ok:false,why:'Not enough fuel to dump momentum'};s.fuel-=.5;s.wheel='ok';beat(g,'fix',`${s.n} dumped momentum with its thrusters. Wheel back to normal.`,s.x,s.y);return {ok:true}}
+ if(s.wheel==='fail'){if(s.fuel<1.5)return {ok:false,why:'Needs 1.5 fuel to reset the wheel'};s.fuel-=1.5;s.wheel='fixing';s.wt=g.t+4;beat(g,'fix',`${s.n} is resetting its wheel. Back in 4 s.`,s.x,s.y);return {ok:true}}
+ return {ok:false,why:s.wheel==='fixing'?'Already resetting':`${s.n}'s wheels are fine`}}
+function canLaunch(g){const L=g.L;if(!L.cost)return {ok:false,why:'No launches on this mission'};if(g.launch)return {ok:false,why:'A launch is already under way'};
+ if(active(g).length>=6)return {ok:false,why:'Ground control can fly six satellites at most'};if(g.money<L.cost)return {ok:false,why:`A launch costs ${L.cost}`};return {ok:true}}
+function launch(g){const c=canLaunch(g);if(!c.ok)return c;g.money-=g.L.cost;g.st.launch++;g.launch={ph:'count',t:g.t+5,t0:g.t};const p=surf(g,PAD);
+ beat(g,'launch','Launch booked. Countdown at the pad: T-5 s.',p[0],p[1]);return {ok:true}}
+
+/* debris conjunctions: debris is placed on a real orbit that reaches the satellite's predicted spot at closest approach */
+function predict(g,cj){const s=satById(g,cj.sid),d=debById(g,cj.did);if(!s||!d)return 99;const a=cl(s),b=cl(d),kd=dragNow(g)*(s.state==='deorbit'?3:1);let m=Infinity;
+ const n=Math.ceil((cj.tca+1.5-g.t)/TICK-1e-6);for(let i=1;i<=n;i++){move(a,TICK,kd);move(b,TICK,0);if(g.t+i*TICK>=cj.tca-1.5){const dd=Math.hypot(a.x-b.x,a.y-b.y);if(dd<m)m=dd}}return m}
+function spawnConj(g){const cand=g.sats.filter(s=>s.state==='active'&&!g.conj.some(c=>c.sid===s.id));if(!cand.length)return false;
+ const s=cand[Math.floor(g.rnd()*cand.length)],W=g.L.cw||12,n=Math.round(W/TICK),kd=dragNow(g),p=cl(s);for(let i=0;i<n;i++)move(p,TICK,kd);
+ // the debris is on an eccentric orbit that crosses the satellite's path at an angle, so a small timing burn makes it miss
+ const r=Math.hypot(p.x,p.y),ux=p.x/r,uy=p.y/r,tx=-uy,ty=ux;
+ const rp=120+g.rnd()*Math.max(0,r-140),ra=r+40+g.rnd()*110,a=(rp+ra)/2,e=(ra-rp)/(ra+rp),v=Math.sqrt(MU*(2/r-1/a)),h=Math.sqrt(MU*a*(1-e*e)),cg=Math.min(1,h/(r*v)),sg=Math.sqrt(1-cg*cg)*(g.rnd()<.5?-1:1);
+ const d={x:p.x,y:p.y,vx:v*(cg*tx+sg*ux),vy:v*(cg*ty+sg*uy)};
+ if(!d)return false;const px=d.x,py=d.y;for(let i=0;i<n;i++)move(d,-TICK,0);
+ const deb={id:g.did++,k:'conj',x:d.x,y:d.y,vx:d.vx,vy:d.vy,ttl:Infinity};g.deb.push(deb);
+ const cj={sid:s.id,did:deb.id,tca:g.t+W,px,py,min:Infinity,pred:0,b5:false,pt:g.t,done:false};cj.pred=predict(g,cj);g.conj.push(cj);
+ beat(g,'conj',`Conjunction alert: debris passes ${s.n} in ${W} s, predicted miss ${Math.round(cj.pred*10)} km (keep-out ${HIT*10} km). A small burn will move it.`,px,py);return true}
+function updConj(g){for(const cj of g.conj){const s=satById(g,cj.sid),d=debById(g,cj.did);
+  if(!d||!s||s.state!=='active'){cj.done=true;if(d)d.ttl=g.t+4;continue}
+  if(g.t-cj.pt>=.5){cj.pt=g.t;cj.pred=predict(g,cj)}const left=cj.tca-g.t;
+  if(!cj.b5&&left<=5){cj.b5=true;beat(g,'conj',cj.pred<HIT*1.5?`5 s to closest approach: ${s.n} is still on a collision course!`:`5 s to closest approach: ${s.n} should clear by ${Math.round(cj.pred*10)} km.`,cj.px,cj.py)}
+  if(Math.abs(left)<=1.5){const dd=Math.hypot(s.x-d.x,s.y-d.y);if(dd<cj.min)cj.min=dd}
+  if(left<-1.5){cj.done=true;
+   if(cj.min<HIT){s.state='dead';s.slot=-1;g.rep-=25;g.st.crash++;g.deb=g.deb.filter(x=>x!==d);
+    for(let i=0;i<7;i++)g.deb.push({id:g.did++,k:'frag',x:s.x,y:s.y,vx:s.vx+(g.rnd()-.5)*7,vy:s.vy+(g.rnd()-.5)*7,ttl:Infinity});
+    beat(g,'crash',`Collision! ${s.n} was destroyed and left a cloud of debris. Reputation −25.`,s.x,s.y)}
+   else{d.ttl=g.t+5;beat(g,'conj',`Debris passed ${s.n} ${Math.round(cj.min*10)} km away. All clear.`,s.x,s.y)}}}
+ g.conj=g.conj.filter(c=>!c.done)}
+
+/* one simulation tick */
+function step(g,dt){if(!g.run||g.done)return;g.t+=dt;const t=g.t,L=g.L,kd=dragNow(g);
+ for(const s of g.sats)if(s.state!=='dead'&&s.state!=='gone')move(s,dt,kd*(s.state==='deorbit'?3:1));
+ for(const d of g.deb)move(d,dt,d.k==='frag'?kd*2:0);
+ g.deb=g.deb.filter(d=>{const r=Math.hypot(d.x,d.y);return t<d.ttl&&r>REENTRY&&r<900});
+ if(g.deb.filter(d=>d.k==='frag').length>30){const i=g.deb.findIndex(d=>d.k==='frag');g.deb.splice(i,1)}
+ for(const s of g.sats){if(s.state==='gone'||s.state==='dead')continue;const r=Math.hypot(s.x,s.y);
+  if(r<REENTRY){const was=s.state;s.state='gone';s.slot=-1;
+   if(was==='deorbit'){g.score+=40;g.rep=Math.min(100,g.rep+3);g.st.disp++;beat(g,'dispose',`${s.n} burned up safely over open ocean. +40, reputation +3.`,s.x,s.y)}
+   else if(was==='active'){g.rep-=10;g.st.unc++;beat(g,'reentry',`${s.n} decayed and fell back uncontrolled. Reputation −10.`,s.x,s.y)}
+   else beat(g,'reentry',`Derelict ${s.n} finally burned up in the atmosphere.`,s.x,s.y);continue}
+  if(r>800){s.state='gone';s.slot=-1;g.rep-=10;g.st.unc++;beat(g,'reentry',`${s.n} escaped into deep space. Reputation −10.`);continue}
+  if(s.state!=='active')continue;
+  if(s.wheel==='warn'&&t>=s.wt){s.wheel='fail';beat(g,'wheel',`${s.n} reaction wheel failed. It is tumbling: no payload work, and burns go off-axis.`,s.x,s.y)}
+  if(s.wheel==='fixing'&&t>=s.wt){s.wheel='ok';beat(g,'fix',`${s.n} is stable again. Wheel reset complete.`,s.x,s.y)}
+  if(!s.eolW&&t>=s.life-25){s.eolW=true;beat(g,'eol',`${s.n} batteries are fading. Retire it within 25 s or it dies on orbit as debris.`,s.x,s.y)}
+  if(t>=s.life){s.state='derelict';s.slot=-1;s.inB=false;g.rep-=12;g.st.derel++;beat(g,'eol',`${s.n} died on orbit and is now drifting debris. Reputation −12.`,s.x,s.y);continue}
+  if(s.aw){const e=el(s),nu=e.nu;if(e.e<.015||t-s.awT>60)s.aw=0;else if(t-s.awT<=2)s.nu=nu;else{const tg=s.slot>=0?L.slots[s.slot]:0;
+   if(s.nu>2.2&&nu<-2.2){s.aw=0;beat(g,'apsis',`${s.n} at its high point, ${km(e.ra)} km.${tg&&e.rp<tg-3?' Burn prograde now to raise the low side.':tg&&e.rp>tg+3?' Burn retrograde now to lower the low side.':''}`,s.x,s.y)}
+   else if(s.nu<0&&s.nu>-1&&nu>=0){s.aw=0;beat(g,'apsis',`${s.n} at its low point, ${km(e.rp)} km.${tg&&e.ra>tg+3?' Burn retrograde now to lower the high side.':tg&&e.ra<tg-3?' Burn prograde now to raise the high side.':''}`,s.x,s.y)}
+   s.nu=nu}}}
+ if(g.launch){const Lc=g.launch;if(Lc.ph==='count'&&t>=Lc.t){Lc.ph='asc';Lc.t=t+2.5;Lc.t1=t;const p=surf(g,PAD);beat(g,'launch','Liftoff! The rocket is climbing to orbit.',p[0],p[1])}
+  else if(Lc.ph==='asc'&&t>=Lc.t){g.launch=null;const s=addSat(g,PARK,padAngle(t)+.35,L.lfuel||14,L.life||Infinity);beat(g,'launch',`${s.n} reached its 500 km parking orbit. Raise it into a slot.`,s.x,s.y)}}
+ updContracts(g,dt);updSlots(g,dt);updConj(g);
+ if(L.storm){if(!g.storm&&t>=g.nextStorm){g.storm={ph:'warn',t:t+10,b5:false};beat(g,'storm','Solar storm alert: a burst of charged particles arrives in 10 s. Expect heavy drag and a comms blackout.')}
+  else if(g.storm){const S=g.storm;if(S.ph==='warn'){if(!S.b5&&S.t-t<=5){S.b5=true;beat(g,'storm','Storm front in 5 s. Top up the low orbits now.')}if(t>=S.t){S.ph='on';S.t=t+14;beat(g,'storm','Storm hits! Drag is up 3.5 times and ground links are blacked out for 14 s.')}}
+   else if(t>=S.t){g.storm=null;g.nextStorm=t+g.rr(L.storm);beat(g,'storm','The storm has passed. Ground links are back.')}}}
+ if(L.wheel&&t>=g.nextWheel){const c=active(g).filter(s=>s.wheel==='ok');if(c.length){const s=c[Math.floor(g.rnd()*c.length)];s.wheel='warn';s.wt=t+12;
+   beat(g,'wheel',`${s.n} reaction wheel is vibrating. Dump momentum within 12 s (0.5 fuel).`,s.x,s.y)}g.nextWheel=t+g.rr(L.wheel)/haz(g)}
+ if(L.conj&&t>=g.nextConj){spawnConj(g);g.nextConj=t+g.rr(L.conj)/haz(g)}
+ if(t>=g.nextC){if(!spawnContract(g))g.nextC=t+1.5}
+ if(!g.warn30&&L.T-t<=30){g.warn30=true;beat(g,'clock','30 s left in the mission.')}
+ if(t-g.lastWorld>=3.4){if(!spawnContract(g)&&!forecast(g))offer(g)}  // the contract desk keeps work coming
+ if(g.rep<=0)return finish(g,'Customers lost faith: reputation hit zero.');
+ if(!active(g).length&&!g.launch&&!canLaunch(g).ok)return finish(g,'No working satellites left, and no budget for a launch.');
+ if(t>=L.T)finish(g)}
+function finish(g,why){g.done=true;g.run=false;const L=g.L,score=Math.floor(g.score),pass=!why&&score>=L.s[0];
+ const stars=pass?1+(score>=L.s[1]?1:0)+(score>=L.s[2]?1:0):0;g.rep=Math.max(0,g.rep);
+ g.res=Object.assign({pass,stars,score,rep:Math.round(g.rep),why:why||(pass?'':`Scored ${score}, needed ${L.s[0]} for a star.`)},g.st);
+ beat(g,'end',pass?`Mission complete: ${stars} star${stars>1?'s':''}.`:'Mission failed.');return g.res}
+return {MINE,MU,R,REENTRY,TICK,SPIN,HIT,BAND,LOWMAX,HIGHMIN,PARK,DV,DEG,ELEV,PAD,KINDS,STATIONS,LEVELS,KEY,COLS,
+ rng,ang,km,horizon,el,move,surf,padAngle,newSave,fix,starsOf,unlocked,totalStars,newGame,step,finish,satById,debById,okSat,blackout,dragNow,active,
+ covers,sees,forecast,ghost,canBurn,burn,deorbitDv,canRetire,retire,fixWheel,canLaunch,launch,predict,spawnConj,spawnContract,inBand,lvIndex}})();
+if(typeof module!=='undefined')module.exports=OO;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=OO.fix(JSON.parse(localStorage.getItem(OO.KEY)))}catch(e){S=OO.newSave()}
+const save=()=>{try{localStorage.setItem(OO.KEY,JSON.stringify(S))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+let G=null,LI=0,sel=0,scr='menu',hov=0,armX=0,last=0,acc=0,seen=0,fx=[],parts=[],phase='intro',sideT=0,satKey='',shake=0;
+const cv=$('#cv'),ctx=cv.getContext('2d'),VIEW=262,{R,REENTRY,KINDS,STATIONS,km}=OO;
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-menu').hidden=id!=='menu';$('#s-play').hidden=id!=='play';$('#b-menu').hidden=id!=='play';if(id==='menu')drawMenu();hdr()}
+function hdr(){$('#h-stars').textContent='★ '+OO.totalStars(S)+' / '+OO.LEVELS.length*3}
+function drawMenu(){$('#lvls').innerHTML=OO.LEVELS.map((L,i)=>{const st=OO.starsOf(S,L),ok=OO.unlocked(S,i),best=(S.lv[L.id]||{}).best;
+ return `<button class="lv" data-lv="${i}" ${ok?'':'disabled'} aria-label="Mission ${i+1}: ${esc(L.n)}${ok?`, ${st} of 3 stars`:', locked'}"><span class="no">MISSION ${i+1}</span><span class="nm">${esc(L.n)}</span><span class="tg">${esc(L.tag)}</span>
+  <span class="st">${ok?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>'+(best?` <span class="dim" style="letter-spacing:0;font-size:12px">best ${best}</span>`:''):'<span class="dim">locked</span>'}</span></button>`}).join('');
+ const t=S.stats;$('#mstats').textContent=t.runs?`${t.runs} mission${t.runs>1?'s':''} flown · ${t.wins} won · ${t.contracts} contracts delivered · ${t.launches} launches · ${t.disposed} satellites retired cleanly`:''}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&!b.disabled)openLevel(+b.dataset.lv)});
+$('#b-menu').onclick=()=>{if(G&&G.run)pause(true);go('menu')};
+
+function openLevel(i){LI=i;const L=OO.LEVELS[i];G=OO.newGame(L,(Date.now()^(Math.random()*1e9))>>>0);sel=G.sats[0].id;seen=0;fx=[];parts=[];hov=0;armX=0;phase='intro';
+ $('#log').innerHTML='';$('#toasts').innerHTML='';$('#status').textContent='';satKey='';$('#u-moneyw').hidden=!L.cost;go('play');drain(true);side();hud();
+ const kinds=L.kinds.split('').map(k=>`<span style="color:${KINDS[k].col}">${KINDS[k].n.toLowerCase()}</span>`).join(', ');
+ overlay(`<div class="cardx" role="dialog" aria-label="Mission briefing"><h3 class="ac">Mission ${i+1}: ${esc(L.n)}</h3><p>${L.brief}</p>
+  <ul class="goals"><li>Fill ${L.slots.length} slot${L.slots.length>1?'s':''}: ${[...new Set(L.slots)].map(r=>km(r)+' km').join(' and ')}</li><li>Contracts: ${kinds}</li><li>${L.T} s · ★ ${L.s[0]} · ★★ ${L.s[1]} · ★★★ ${L.s[2]} points</li></ul>
+  <div class="row"><button class="btn pri" data-o="start"><kbd>Space</kbd>Start mission</button><button class="btn" data-o="menu">Missions</button></div></div>`,'start')}
+function overlay(html,focus){const o=$('#ov');o.innerHTML=html;o.hidden=false;const f=o.querySelector(`[data-o="${focus}"]`)||o.querySelector('button');f&&f.focus()}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='start')start();else if(o==='menu')go('menu');else if(o==='retry')openLevel(LI);else if(o==='next')openLevel(LI+1);else if(o==='resume')pause(false)});
+function start(){if(phase!=='intro')return;phase='run';G.run=true;S.stats.runs++;save();$('#ov').hidden=true;cv.focus&&$('#b-pro').focus();last=0}
+function pause(on){if(!G||G.done||phase==='intro')return;if(on&&G.run){G.run=false;phase='pause';overlay(`<div class="cardx" role="dialog" aria-label="Paused"><h3 class="gd">Paused</h3><div class="row"><button class="btn pri" data-o="resume"><kbd>P</kbd>Resume</button><button class="btn" data-o="retry">Restart</button><button class="btn" data-o="menu">Missions</button></div></div>`,'resume')}
+ else if(!on&&!G.run){G.run=true;phase='run';$('#ov').hidden=true;last=0;$('#b-pause').focus()}side()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.run)pause(true)});
+
+/* ---------- actions ---------- */
+const curSat=()=>G&&OO.satById(G,sel);
+function fixSel(){if(!G)return;const s=curSat();if(s&&s.state==='active')return;const a=OO.active(G);if(a.length)sel=a[0].id}
+function act(r,okMsg){if(!r.ok){say(r.why||'',true)}else if(okMsg)say(okMsg);side()}
+function doBurn(dir){if(!live())return;act(OO.burn(G,sel,dir,S.set.big?'b':'s'))}
+function live(){if(!G||phase!=='run'){if(phase==='intro')say('Press Start mission first');return false}return true}
+function doFix(){if(!live())return;act(OO.fixWheel(G,sel))}
+function doRetire(){if(!live())return;const s=curSat(),c=OO.canRetire(G,s);if(!c.ok){act(c);return}
+ if(performance.now()-armX>3000){armX=performance.now();say(`Retire ${s.n}? It will burn ${c.need.toFixed(1)} fuel and fall out of the sky. Press Retire again to confirm.`);side();return}
+ armX=0;act(OO.retire(G,sel))}
+function doLaunch(){if(!live())return;act(OO.launch(G))}
+function nextSat(d=1){if(!G)return;const a=OO.active(G);if(!a.length)return;const i=a.findIndex(s=>s.id===sel);sel=a[(i+d+a.length)%a.length].id;armX=0;side()}
+$('#b-pro').onclick=()=>doBurn(1);$('#b-rtr').onclick=()=>doBurn(-1);
+$('#b-size').onclick=()=>{S.set.big=!S.set.big;save();side()};
+$('#b-fix').onclick=doFix;$('#b-retire').onclick=doRetire;$('#b-launch').onclick=doLaunch;$('#b-next').onclick=()=>nextSat(1);
+$('#b-pause').onclick=()=>{if(phase==='intro')start();else pause(G.run)};
+for(const [id,d] of [['#b-pro',1],['#b-rtr',-1]]){const b=$(id);b.addEventListener('pointerenter',()=>hov=d);b.addEventListener('pointerleave',()=>hov=0);b.addEventListener('focus',()=>hov=d);b.addEventListener('blur',()=>hov=0)}
+$('#satsel').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){sel=+b.dataset.s;armX=0;side()}});
+let sayT=0;function say(m,err){const st=$('#status');st.textContent=m;st.classList.toggle('err',!!err);sayT=performance.now()+4000}
+
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(scr!=='play'||!G)return;
+ if(k===' '){e.preventDefault();if(phase==='intro')start();else if(!G.done)pause(G.run);return}
+ if(k==='p'||k==='escape'){if(phase==='run'||phase==='pause'){e.preventDefault();pause(G.run)}return}
+ if(phase!=='run')return;
+ if(k==='w'||k==='arrowup'){e.preventDefault();doBurn(1)}else if(k==='s'||k==='arrowdown'){e.preventDefault();doBurn(-1)}
+ else if(k==='b'){$('#b-size').click()}else if(k==='r')doFix();else if(k==='x')doRetire();else if(k==='l')doLaunch();
+ else if(k==='e'||k===']'||k==='arrowright')nextSat(1);else if(k==='q'||k==='['||k==='arrowleft')nextSat(-1);
+ else if(/^[1-6]$/.test(k)){const a=OO.active(G)[+k-1];if(a){sel=a.id;armX=0;side()}}});
+cv.addEventListener('pointerdown',e=>{if(!G)return;const r=cv.getBoundingClientRect(),sc=r.width/(2*VIEW),x=(e.clientX-r.left)/sc-VIEW,y=VIEW-(e.clientY-r.top)/sc;
+ let best=null,bd=30/sc;for(const s of OO.active(G)){const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=s}}if(best){sel=best.id;armX=0;side()}});
+
+/* ---------- beats: log, toasts, flashes ---------- */
+const TC={contract:'#b8c4ff',link:'#4fd6ff',los:'#7d8fa3',pass:'#4fd6ff',done:'#6ef2a0',warn:'#ffcc4d',miss:'#ff5d6c',offer:'#ffcc4d',burn:'#b8c4ff',apsis:'#b8c4ff',slot:'#6ef2a0',drift:'#ffa36b',
+ launch:'#d4b8ff',retire:'#ffa36b',dispose:'#6ef2a0',reentry:'#ff5d6c',conj:'#ff5d6c',crash:'#ff5d6c',storm:'#ffa36b',wheel:'#ffa36b',fix:'#6ef2a0',eol:'#ffa36b',clock:'#ffcc4d',start:'#b8c4ff',end:'#b8c4ff'};
+const LOUD=new Set(['pass','los','contract','done','miss','warn','offer','slot','drift','launch','retire','dispose','reentry','conj','crash','storm','wheel','fix','eol','clock','apsis']);
+function drain(quiet){const B=G.beats;for(;seen<B.length;seen++){const b=B[seen],col=TC[b.kind]||'#b8c4ff';
+  const li=document.createElement('li');li.innerHTML=`<span>${Math.floor(b.t)}s</span>`;li.appendChild(document.createTextNode(b.text));li.style.borderLeft=`3px solid ${col}`;li.style.paddingLeft='6px';
+  const log=$('#log');log.insertBefore(li,log.firstChild);while(log.children.length>40)log.lastChild.remove();
+  if(quiet)continue;
+  if(LOUD.has(b.kind)){toast(b.text,col);if(['conj','crash','storm','wheel','eol','miss','reentry','done','launch'].includes(b.kind)){$('#status').textContent=b.text;sayT=performance.now()+4000}}
+  if(b.x!=null){fx.push({x:b.x,y:b.y,col,t:performance.now(),big:b.kind==='crash'||b.kind==='done'||b.kind==='dispose'})}
+  if(b.kind==='crash'){boom(b.x,b.y,'#ffb36b',RM.matches?8:40);if(!RM.matches)shake=10}
+  if(b.kind==='dispose'||b.kind==='reentry')boom(b.x,b.y,'#ff9a3c',RM.matches?4:16)}}
+function toast(text,col){const box=$('#toasts'),d=document.createElement('div');d.className='toast';d.style.setProperty('--tc',col);d.textContent=text;box.appendChild(d);
+ while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.classList.add('out'),3800);setTimeout(()=>d.remove(),4500)}
+function boom(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=4+Math.random()*22;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,col,t:performance.now(),life:600+Math.random()*700})}}
+
+/* ---------- side panel and HUD ---------- */
+function fmtT(n){return Math.max(0,Math.ceil(n))+' s'}
+function side(){if(!G)return;fixSel();const list=G.sats.filter(s=>s.state==='active'),key=list.map(s=>s.id+(s.wheel!=='ok'||s.eolW?'!':'')).join(',')+'|'+sel;
+ if(key!==satKey){satKey=key;const foc=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.s;
+  $('#satsel').innerHTML=list.map((s,i)=>`<button class="sb ${s.wheel!=='ok'||s.eolW?'bad':''}" data-s="${s.id}" aria-pressed="${s.id===sel}" title="Select ${s.n} (key ${i+1})"><i style="background:${s.col}"></i>${s.n}${s.wheel!=='ok'||s.eolW?' ⚠':''}</button>`).join('')||'<span class="dim">No working satellites</span>';
+  if(foc){const b=$(`#satsel [data-s="${foc}"]`);b&&b.focus()}}
+ const s=curSat(),L=G.L;
+ if(s&&s.state==='active'){const e=OO.el(s),slot=s.slot>=0?L.slots[s.slot]:0,need=OO.deorbitDv(s),fm=Math.max(s.fmax,s.fuel),inb=s.inB;
+  const wheel={ok:'<span class="gr">OK</span>',warn:`<span class="or">vibrating, ${fmtT(s.wt-G.t)}</span>`,fail:'<span class="rd">FAILED: tumbling</span>',fixing:`<span class="ac">resetting, ${fmtT(s.wt-G.t)}</span>`}[s.wheel];
+  $('#card').innerHTML=`<dt>Orbit</dt><dd>${km(e.rp)} – ${e.e<1?km(e.ra):'∞'} km</dd><dt>Slot</dt><dd>${slot?`${km(slot)} km ${inb?'<span class="gr">on station</span>':'<span class="or">off station</span>'}`:'<span class="dim">spare</span>'}</dd>
+   <dt>Speed</dt><dd>${(Math.hypot(s.vx,s.vy)*.16).toFixed(2)} km/s · period ${e.e<1?Math.round(2*Math.PI*Math.sqrt(e.a**3/OO.MU)):'–'} s</dd>
+   <dt>Fuel</dt><dd>${s.fuel.toFixed(1)} <span class="dim">· deorbit needs ${isFinite(need)?need.toFixed(1):'–'}</span></dd><dd style="grid-column:1/-1"><div class="fuel" title="Gold mark: fuel needed to deorbit"><i style="width:${Math.min(100,s.fuel/fm*100)}%;background:${s.fuel<need?'var(--or)':'var(--ac)'}"></i>${isFinite(need)&&need<=fm?`<s style="left:${need/fm*100}%"></s>`:''}</div></dd>
+   <dt>Wheel</dt><dd>${wheel}</dd>${isFinite(s.life)?`<dt>Battery</dt><dd>${s.eolW?'<span class="or">':'<span>'}${fmtT(s.life-G.t)} left</span></dd>`:''}`}
+ else $('#card').innerHTML='<dt>No satellite selected</dt><dd></dd>';
+ const run=phase==='run',cb=s?OO.canBurn(G,s):{ok:false},dv=S.set.big?OO.DV.b:OO.DV.s;
+ $('#b-pro').disabled=$('#b-rtr').disabled=!run||!cb.ok;$('#b-size').innerHTML=`<kbd>B</kbd>${S.set.big?'Big':'Small'} burn ${dv}`;$('#b-size').classList.toggle('on',S.set.big);
+ const wf=s&&s.state==='active'&&(s.wheel==='warn'||s.wheel==='fail');$('#b-fix').disabled=!run||!wf;$('#b-fix').classList.toggle('warn',!!wf);
+ const cr=s?OO.canRetire(G,s):{ok:false};$('#b-retire').disabled=!run||!cr.ok;$('#b-retire').classList.toggle('warn',!!(s&&s.eolW));
+ $('#b-retire').innerHTML=`<kbd>X</kbd>${armX&&performance.now()-armX<3000?'Confirm retire':'Retire'}`;
+ const cl=OO.canLaunch(G);$('#b-launch').hidden=!L.cost;$('#b-launch').disabled=!run||!cl.ok;$('#b-launch').innerHTML=`<kbd>L</kbd>${G.launch?(G.launch.ph==='count'?'T-'+Math.ceil(G.launch.t-G.t):'Ascending'):'Launch '+L.cost}`;
+ $('#b-launch').title=cl.ok?'Launch a new satellite into a 500 km parking orbit':cl.why;$('#b-retire').title=cr.ok?'Deorbit this satellite so it burns up safely':cr.why||'';
+ $('#b-pause').innerHTML=phase==='intro'?'<kbd>Space</kbd>Start':`<kbd>P</kbd>${phase==='pause'?'Resume':'Pause'}`;
+ // contracts
+ const cs=G.con.slice().sort((a,b)=>(a.state!=='open')-(b.state!=='open')||a.dl-b.dl);
+ $('#cons').innerHTML=cs.map(c=>{const K=KINDS[c.k],left=c.dl-G.t,hot=c.state==='open'&&left<=8,rush=c.rush&&G.t<=c.rush&&c.state==='open';
+  return `<div class="ct ${hot?'hot':''} ${c.state!=='open'?'done':''}" style="--k:${K.col}"><div class="r"><b style="color:var(--ink)">${esc(c.name)}</b><span>${c.state==='done'?'<span class="gr">done</span>':c.state==='miss'?'<span class="rd">missed</span>':fmtT(left)}</span></div>
+   <div class="r"><span>${K.n}: ${K.req}</span></div><div class="pb"><i style="width:${c.prog/c.need*100}%"></i></div><div class="pb dl"><i style="width:${Math.max(0,left/c.len*100)}%"></i></div>
+   <div class="r"><span>${c.cov?'<span class="gr">in coverage</span>':OO.blackout(G)&&c.k==='c'?'<span class="or">blacked out</span>':'waiting for a pass'}</span><span class="gd">${c.pay}${rush?` +50% for ${fmtT(c.rush-G.t)}`:''}</span></div></div>`}).join('')||'<span class="dim">No open contracts</span>'}
+function hud(){const L=G.L;$('#u-t').textContent=`${Math.floor(G.t)} / ${L.T} s`;$('#u-tb').style.width=Math.min(100,G.t/L.T*100)+'%';
+ const sc=Math.floor(G.score),st=sc>=L.s[2]?3:sc>=L.s[1]?2:sc>=L.s[0]?1:0;$('#u-score').innerHTML=`${sc} <span style="font-size:12px">${'★'.repeat(st)}<span class="dim">${'★'.repeat(3-st)}</span></span>`;
+ $('#u-money').textContent=Math.floor(G.money);const rep=Math.max(0,Math.round(G.rep));$('#u-rep').textContent=rep;$('#u-rep').className=rep<25?'rd':rep<45?'or':'gr';
+ $('#u-rb').style.width=rep+'%';$('#u-rb').style.background=rep<25?'var(--rd)':rep<45?'var(--or)':'var(--gr)';
+ const al=[];if(G.storm)al.push(G.storm.ph==='warn'?`storm in ${fmtT(G.storm.t-G.t)}`:`STORM ${fmtT(G.storm.t-G.t)}`);for(const c of G.conj)al.push(`debris ${fmtT(c.tca-G.t)}`);
+ const ww=G.sats.filter(s=>s.state==='active'&&(s.wheel==='warn'||s.wheel==='fail')).length;if(ww)al.push('wheel');
+ $('#u-alert').textContent=al.join(' · ')||'none';$('#u-alert').className=al.length?'rd':'dim'}
+
+function results(){const r=G.res,L=G.L,rec=S.lv[L.id]||(S.lv[L.id]={st:0,best:0});phase='end';
+ if(r.stars>rec.st)rec.st=r.stars;if(r.score>rec.best)rec.best=r.score;const t=S.stats;if(r.pass)t.wins++;t.best=Math.max(t.best,r.score);t.contracts+=r.done;t.launches+=r.launch;t.disposed+=r.disp;save();hdr();
+ const next=LI+1<OO.LEVELS.length&&OO.unlocked(S,LI+1);
+ overlay(`<div class="cardx" role="dialog" aria-label="Mission result"><h3 class="${r.pass?'gr':'rd'}">${r.pass?'Mission complete':'Mission failed'}</h3>
+  <div class="big" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3-r.stars)}</i></div>${r.why?`<p class="dim" style="text-align:center">${esc(r.why)}</p>`:''}
+  <dl><dt>Score</dt><dd class="gd">${r.score} <span class="dim">(★ ${L.s[0]} · ★★ ${L.s[1]} · ★★★ ${L.s[2]})</span></dd><dt>Contracts</dt><dd>${r.done} done · ${r.miss} missed</dd>
+  <dt>Reputation</dt><dd>${r.rep}</dd><dt>Fuel burned</dt><dd>${r.fuel.toFixed(1)} in ${r.burn} burns</dd>${r.launch?`<dt>Launches</dt><dd>${r.launch}</dd>`:''}
+  ${r.disp||r.derel||r.unc?`<dt>Retired cleanly</dt><dd>${r.disp}${r.derel?` · <span class="rd">${r.derel} died on orbit</span>`:''}${r.unc?` · <span class="rd">${r.unc} fell uncontrolled</span>`:''}</dd>`:''}${r.crash?`<dt>Collisions</dt><dd class="rd">${r.crash}</dd>`:''}<dt>Personal best</dt><dd>${rec.best}</dd></dl>
+  <div class="row"><button class="btn" data-o="retry">Retry</button><button class="btn" data-o="menu">Missions</button>${next?'<button class="btn pri" data-o="next">Next mission</button>':''}</div></div>`,next?'next':'retry')}
+
+/* ---------- drawing ---------- */
+const STARS=(()=>{const r=OO.rng(7),a=[];for(let i=0;i<150;i++)a.push([(r()*2-1)*VIEW,(r()*2-1)*VIEW,r()*1.2+.3,r()]);return a})();
+const LAND=(()=>{const r=OO.rng(42),a=[];for(let i=0;i<9;i++){const c=r()*6.283,d=25+r()*62,sz=10+r()*20,pts=[];for(let j=0;j<12;j++){const q=j/12*6.283,rad=sz*(.6+r()*.6);pts.push([d*Math.cos(c)+rad*Math.cos(q),d*Math.sin(c)+rad*Math.sin(q)])}a.push(pts)}return a})();
+let U=1;const P=(x,y)=>[x,-y];
+function conic(e,maxR=VIEW*1.5){ctx.beginPath();let pen=false;for(let i=0;i<=180;i++){const th=i/180*6.283,den=1+e.e*Math.cos(th-e.w);if(den<=.02){pen=false;continue}const r=e.p/den;if(r>maxR){pen=false;continue}
+  const x=r*Math.cos(th),y=-r*Math.sin(th);if(pen)ctx.lineTo(x,y);else{ctx.moveTo(x,y);pen=true}}}
+function ring(r){ctx.beginPath();ctx.arc(0,0,r,0,6.283)}
+function txt(s,x,y,col,size=10,al='center'){ctx.fillStyle=col;ctx.font=`${size*U}px ui-monospace,Consolas,monospace`;ctx.textAlign=al;ctx.fillText(s,x,y)}
+function draw(now){const rc=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(300,Math.round(rc.width*dpr));if(cv.width!==w){cv.width=w;cv.height=w}
+ const k=w/(2*VIEW);U=(2*VIEW)/Math.max(200,rc.width);let sx=0,sy=0;if(shake>0){sx=(Math.random()-.5)*shake;sy=(Math.random()-.5)*shake;shake*=.85;if(shake<.3)shake=0}
+ ctx.setTransform(k,0,0,k,w/2+sx*k,w/2+sy*k);const t=G.t,rm=RM.matches;
+ ctx.fillStyle='#04060b';ctx.fillRect(-VIEW-20,-VIEW-20,2*VIEW+40,2*VIEW+40);
+ for(const s of STARS){ctx.globalAlpha=.25+.45*s[3];ctx.fillStyle='#cfe0ff';ctx.fillRect(s[0],s[1],s[2]*U,s[2]*U)}ctx.globalAlpha=1;
+ // sun direction and storms
+ const st=G.storm;if(st){const on=st.ph==='on',a=on?.16:.06+.05*(rm?0:Math.sin(now/200)+1)/2;const gr=ctx.createLinearGradient(VIEW,0,0,0);gr.addColorStop(0,`rgba(255,140,60,${a*2})`);gr.addColorStop(1,'rgba(255,140,60,0)');ctx.fillStyle=gr;ctx.fillRect(-VIEW,-VIEW,2*VIEW,2*VIEW);
+  if(on&&!rm){ctx.strokeStyle='rgba(255,180,110,.35)';ctx.lineWidth=1.2*U;for(let i=0;i<26;i++){const y=((i*53.7)%580)-VIEW,x=VIEW-((now/2+i*97)%(2*VIEW+80));ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+28,y);ctx.stroke()}}}
+ txt('☀ sun',VIEW-8,-VIEW+16,'rgba(255,210,120,.6)',10,'right');
+ // slot rings
+ const sl=[...new Set(G.L.slots)];ctx.setLineDash([3*U,6*U]);for(const r of sl){const filled=G.L.slots.every((x,i)=>x!==r||(G.own[i]&&G.own[i].inB));
+  ctx.strokeStyle=filled?'rgba(110,242,160,.35)':'rgba(184,196,255,.32)';ctx.setLineDash([]);ctx.lineWidth=OO.BAND*2;ctx.globalAlpha=.1;ring(r);ctx.stroke();ctx.globalAlpha=1;ctx.setLineDash([3*U,6*U]);ctx.lineWidth=1*U;ring(r);ctx.stroke();
+  txt(`${km(r)} km slot`,0,-r-OO.BAND-3,filled?'rgba(110,242,160,.7)':'rgba(184,196,255,.6)',9)}ctx.setLineDash([]);
+ // atmosphere and planet
+ const ag=ctx.createRadialGradient(0,0,R,0,0,REENTRY+6);ag.addColorStop(0,'rgba(110,170,255,.38)');ag.addColorStop(1,'rgba(110,170,255,0)');ctx.fillStyle=ag;ring(REENTRY+6);ctx.fill();
+ ctx.setLineDash([2*U,5*U]);ctx.strokeStyle='rgba(255,93,108,.28)';ctx.lineWidth=1*U;ring(REENTRY);ctx.stroke();ctx.setLineDash([]);
+ const pg=ctx.createRadialGradient(20,-10,10,0,0,R);pg.addColorStop(0,'#1d5a8a');pg.addColorStop(1,'#0b2846');ctx.fillStyle=pg;ring(R);ctx.fill();
+ ctx.save();ring(R);ctx.clip();const rot=OO.SPIN*t;ctx.fillStyle='#2b6b4f';
+ for(const pts of LAND){ctx.beginPath();pts.forEach((p,i)=>{const c=Math.cos(rot),s=Math.sin(rot),x=p[0]*c-p[1]*s,y=p[0]*s+p[1]*c;i?ctx.lineTo(x,-y):ctx.moveTo(x,-y)});ctx.closePath();ctx.fill()}
+ ctx.fillStyle='rgba(225,240,255,.55)';ctx.beginPath();for(let i=0;i<=24;i++){const q=i/24*6.283,rr=17+3*Math.sin(q*3+1);const x=rr*Math.cos(q+rot),y=rr*Math.sin(q+rot);i?ctx.lineTo(x,-y):ctx.moveTo(x,-y)}ctx.fill();
+ const ng=ctx.createLinearGradient(-R,0,R*.3,0);ng.addColorStop(0,'rgba(0,3,12,.7)');ng.addColorStop(.6,'rgba(0,3,12,.45)');ng.addColorStop(1,'rgba(0,3,12,0)');ctx.fillStyle=ng;ctx.fillRect(-R,-R,R*1.3,2*R);ctx.restore();
+ // contract arcs
+ for(const c of G.con){const K=KINDS[c.k],ph=c.lon+OO.SPIN*t,h=K.half*OO.DEG,left=c.dl-t,open=c.state==='open';
+  ctx.globalAlpha=open?1:Math.max(0,1-(t-c.end)/3);ctx.strokeStyle=K.col;ctx.lineWidth=5*U;ctx.lineCap='round';
+  if(c.cov&&!rm){ctx.shadowColor=K.col;ctx.shadowBlur=12}ctx.beginPath();ctx.arc(0,0,R+1,-ph-h,-ph+h);ctx.stroke();ctx.shadowBlur=0;
+  ctx.globalAlpha*=.35;ctx.lineWidth=3*U;ctx.beginPath();ctx.arc(0,0,R+6*U+2,-ph-h,-ph+h);ctx.stroke();ctx.globalAlpha=open?1:ctx.globalAlpha/.35;
+  if(c.prog>0){ctx.lineWidth=3*U;ctx.beginPath();ctx.arc(0,0,R+6*U+2,-ph-h,-ph-h+2*h*Math.min(1,c.prog/c.need));ctx.stroke()}
+  ctx.lineCap='butt';const bx=(R-15)*Math.cos(ph),by=-(R-15)*Math.sin(ph);
+  ctx.fillStyle='rgba(4,8,14,.85)';ctx.beginPath();ctx.arc(bx,by,8*U,0,6.283);ctx.fill();
+  ctx.strokeStyle=open&&left<=8?(rm||Math.floor(now/250)%2?'#ff5d6c':'#ffb0b8'):K.col;ctx.lineWidth=1.6*U;ctx.beginPath();ctx.arc(bx,by,8*U,-Math.PI/2,-Math.PI/2+6.283*(open?Math.max(0,left/c.len):1));ctx.stroke();
+  txt(c.k==='c'?'C':c.k==='i'?'I':'W',bx,by+3.5*U,K.col,9.5);ctx.globalAlpha=1}
+ // stations and pad
+ STATIONS.forEach(([n,lon],i)=>{const a=lon*OO.DEG+OO.SPIN*t,c=Math.cos(a),s=Math.sin(a),busy=G.con.some(q=>q.state==='open'&&q.k==='c'&&q.st===i);
+  ctx.fillStyle=busy?'#4fd6ff':'#7d8fa3';ctx.beginPath();ctx.moveTo((R+7*U)*c,-(R+7*U)*s);ctx.lineTo(R*c-3*U*s,-(R*s+3*U*c));ctx.lineTo(R*c+3*U*s,-(R*s-3*U*c));ctx.fill();
+  txt(n,(R+16*U)*c,-(R+16*U)*s+3*U,busy?'rgba(79,214,255,.9)':'rgba(125,143,163,.75)',8.5)});
+ {const a=OO.padAngle(t),c=Math.cos(a),s=Math.sin(a),L=G.launch,cnt=L&&L.ph==='count';ctx.strokeStyle=cnt&&(rm||Math.floor(now/300)%2)?'#ffcc4d':'#d4b8ff';ctx.lineWidth=2*U;
+  ctx.beginPath();ctx.moveTo(R*c,-R*s);ctx.lineTo((R+8*U)*c,-(R+8*U)*s);ctx.stroke();txt(cnt?'T-'+Math.ceil(L.t-t):'PAD',(R+15*U)*c,-(R+15*U)*s+3*U,'#d4b8ff',8.5)}
+ const s0=curSat(),own=s0&&s0.state==='active'?s0:null;
+ // footprint of the selected satellite
+ if(own){const r=Math.hypot(own.x,own.y),th=Math.atan2(own.y,own.x),hz=OO.horizon(r,0);ctx.strokeStyle='rgba(184,196,255,.4)';ctx.lineWidth=2*U;ctx.beginPath();ctx.arc(0,0,R-2*U,-th-hz,-th+hz);ctx.stroke()}
+ // link lines
+ for(const c of G.con){if(c.state!=='open'||!c.cov)continue;const s=OO.satById(G,c.cov);if(!s)continue;const p=OO.surf(G,c.lon);ctx.strokeStyle=KINDS[c.k].col;ctx.globalAlpha=.75;ctx.lineWidth=1.3*U;
+  ctx.setLineDash([4*U,4*U]);ctx.lineDashOffset=rm?0:-now/40;ctx.beginPath();ctx.moveTo(s.x,-s.y);ctx.lineTo(p[0],-p[1]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
+ // orbits
+ for(const s of G.sats){if(s.state==='dead'||s.state==='gone')continue;const e=OO.el(s),me=s===own;
+  ctx.strokeStyle=s.state==='derelict'?'#5a6573':s.state==='deorbit'?'#ffa36b':s.col;ctx.globalAlpha=me?.95:s.state==='derelict'?.35:.4;ctx.lineWidth=(me?1.8:1)*U;
+  if(s.state!=='active')ctx.setLineDash([3*U,4*U]);conic(e);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
+ // ghost orbits for the next burn
+ if(own&&phase==='run'&&OO.canBurn(G,own).ok){const sz=S.set.big?'b':'s';for(const d of [1,-1]){const gh=OO.ghost(G,own.id,d,sz);if(!gh)continue;const col=d>0?'#6ef2a0':'#ffa36b',on=hov===d;
+  ctx.strokeStyle=col;ctx.globalAlpha=on?.95:.38;ctx.lineWidth=(on?1.6:1)*U;ctx.setLineDash([6*U,5*U]);conic(gh);ctx.stroke();ctx.setLineDash([]);
+  if(on||hov===0){const th=Math.atan2(own.y,own.x)+Math.PI,rr=gh.p/(1+gh.e*Math.cos(th-gh.w));if(rr<VIEW*1.4){const x=rr*Math.cos(th),y=-rr*Math.sin(th);ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,2.4*U,0,6.283);ctx.fill();
+   if(on)txt(`${km(rr)} km`,x,y-6*U,col,9.5)}}ctx.globalAlpha=1}}
+ // debris
+ for(const cj of G.conj){const d=OO.debById(G,cj.did);if(!d)continue;ctx.strokeStyle='#ff5d6c';ctx.globalAlpha=.3;ctx.lineWidth=1*U;ctx.setLineDash([2*U,4*U]);conic(OO.el(d));ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  const left=cj.tca-t,x=cj.px,y=-cj.py,z=6*U;ctx.strokeStyle=cj.pred<OO.HIT*1.5?'#ff5d6c':'#6ef2a0';ctx.lineWidth=1.5*U;ctx.beginPath();ctx.moveTo(x-z,y-z);ctx.lineTo(x+z,y+z);ctx.moveTo(x+z,y-z);ctx.lineTo(x-z,y+z);ctx.stroke();
+  txt(`TCA ${Math.max(0,Math.ceil(left))}s · miss ${Math.round(cj.pred*10)} km${cj.pred<OO.HIT*1.5?' (keep-out '+OO.HIT*10+')':''}`,x,y-10*U,cj.pred<OO.HIT*1.5?'#ff8a95':'#6ef2a0',9)}
+ for(const d of G.deb){ctx.fillStyle=d.k==='conj'?'#ff5d6c':'#8b96a5';const r=(d.k==='conj'?2.6:1.5)*U;ctx.beginPath();ctx.arc(d.x,-d.y,r,0,6.283);ctx.fill();
+  if(d.k==='conj'&&!rm){ctx.strokeStyle='rgba(255,93,108,.5)';ctx.lineWidth=1*U;ctx.beginPath();ctx.arc(d.x,-d.y,r+3*U+2*U*Math.sin(now/150),0,6.283);ctx.stroke()}}
+ // satellites
+ for(const s of G.sats){if(s.state==='dead'||s.state==='gone')continue;const x=s.x,y=-s.y,a=-Math.atan2(s.vy,s.vx)+(s.wheel==='fail'&&!rm?now/180:0),dead=s.state==='derelict',me=s===own;
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);const col=dead?'#5a6573':s.col,q=U;ctx.fillStyle=dead?'#3a434e':'#7aa7ff';ctx.fillRect(-1.5*q,-9*q,3*q,5.5*q);ctx.fillRect(-1.5*q,3.5*q,3*q,5.5*q);
+  ctx.fillStyle=col;ctx.fillRect(-3.2*q,-3.2*q,6.4*q,6.4*q);ctx.restore();
+  if(s.state==='deorbit'&&!rm){ctx.fillStyle='rgba(255,163,107,.5)';ctx.beginPath();ctx.arc(x,y,5*U+1.5*U*Math.sin(now/90),0,6.283);ctx.fill()}
+  if(me){ctx.strokeStyle='#ffffff';ctx.globalAlpha=.75;ctx.lineWidth=1.3*U;ctx.beginPath();ctx.arc(x,y,12*U,0,6.283);ctx.stroke();ctx.globalAlpha=1}
+  const flag=s.state==='active'&&(s.wheel!=='ok'||s.eolW)?' ⚠':dead?' ✕':s.inB?' ✓':'';txt(s.n+flag,x,y-14*U,dead?'#6c7787':s.state==='active'&&(s.wheel!=='ok'||s.eolW)?'#ffa36b':col,9.5)}
+ // rocket
+ if(G.launch&&G.launch.ph==='asc'){const L=G.launch,f=Math.min(1,(t-L.t1)/2.5),a=OO.padAngle(t)+.35*f*f,r=R+(OO.PARK-R)*(1-(1-f)*(1-f)),x=r*Math.cos(a),y=-r*Math.sin(a);
+  ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(x,y,2.5*U,0,6.283);ctx.fill();if(!rm)for(let i=0;i<3;i++)parts.push({x:x+(Math.random()-.5)*2,y:-y+(Math.random()-.5)*2,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,col:'#ffa36b',t:now,life:500})}
+ // effects
+ const keep=[];for(const f of fx){const age=(now-f.t)/(f.big?900:600);if(age>=1)continue;keep.push(f);ctx.strokeStyle=f.col;ctx.globalAlpha=1-age;ctx.lineWidth=1.6*U;ctx.beginPath();ctx.arc(f.x,-f.y,(6+age*(f.big?30:16))*U,0,6.283);ctx.stroke()}fx=keep;ctx.globalAlpha=1;
+ const kp=[];for(const p of parts){const age=(now-p.t)/p.life;if(age>=1)continue;kp.push(p);const dt=(now-p.t)/1000;ctx.fillStyle=p.col;ctx.globalAlpha=1-age;ctx.fillRect(p.x+p.vx*dt,-(p.y+p.vy*dt),1.8*U,1.8*U)}parts=kp.slice(-400);ctx.globalAlpha=1;
+ if(phase==='pause')txt('PAUSED',-VIEW+12,VIEW-12,'#ffcc4d',13,'left');
+ else if(OO.blackout(G))txt('COMMS BLACKOUT',-VIEW+12,VIEW-12,'#ffa36b',12,'left')}
+
+/* ---------- loop ---------- */
+function frame(now){const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(G.run){acc+=dt;let n=0;while(acc>=OO.TICK&&n<12){OO.step(G,OO.TICK);acc-=OO.TICK;n++}if(n>=12)acc=0}else acc=0;
+  drain(false);draw(now);hud();if(now-sideT>200){sideT=now;side()}
+  if(G.done&&phase!=='end'){side();results()}
+  if(sayT&&now>sayT){sayT=0;$('#status').textContent='';$('#status').classList.remove('err')}}
+ requestAnimationFrame(frame)}
+addEventListener('beforeunload',save);
+window.budget={add(n){if(G){G.money+=+n||0;return Math.floor(G.money)}},set(n){if(G){G.money=+n||0;return Math.floor(G.money)}}};
+window.__console=['budget'];
+go('menu');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='orbitops',NAME='Orbit Ops',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

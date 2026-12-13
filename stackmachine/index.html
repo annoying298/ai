@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['stackmachine']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stack Machine</title>
+<meta name="claude:search" content="A programming puzzle game on a tiny made-up stack CPU. Write short assembly programs with IN, OUT, PUSH, ADD, jumps and labels that turn an input tape into the expected output, then watch them run step by step and pass hidden test cases. Twelve levels with stars for speed and size, on a dark terminal look with an animated stack, moving tapes and a live test bench.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#c792ea;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;
+ --edbg:#080b10;--hlpc:rgba(199,146,234,.17);--hler:rgba(255,93,108,.15);--acbg:#251a33;--acink:#f4e8ff}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#7b3fb0;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;
+ --edbg:#fbfcfe;--hlpc:rgba(123,63,176,.13);--hler:rgba(207,42,62,.11);--acbg:#f1e6fb;--acink:#4a1f73}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.stars{color:var(--gd);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;touch-action:manipulation}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.lv:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acbg);border-color:var(--ac);color:var(--acink)}
+.btn.on{border-color:var(--ac);color:var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1180px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}.cy{color:var(--cy)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+/* level select */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(28px,6vw,52px);letter-spacing:.22em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(199,146,234,.4);margin:0 0 6px;padding-left:.22em}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:18px 0}
+.lv{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:100px}
+.lv:hover:not(:disabled){border-color:var(--ac)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .no{font-size:12px;color:var(--dim);letter-spacing:.1em}
+.lv .nm{font-weight:700}
+.lv .bs{font-size:12px;color:var(--dim)}
+.lv .st{color:var(--gd);letter-spacing:.15em;margin-top:auto}
+.lv .st i{font-style:normal;color:var(--line)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+/* play */
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.brief p{margin:6px 0}
+.brief .bh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.brief .no{font-size:12px;color:var(--dim);letter-spacing:.12em}
+.brief .nm{color:var(--ac);font-weight:700;font-size:16px}
+.chip{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:5px;padding:1px 7px;margin:2px 4px 2px 0}
+.chip.new{border-color:var(--ac);color:var(--ac)}.chip.ban{border-color:var(--rd);color:var(--rd)}
+.par{font-size:13px;color:var(--dim)}
+.hint{border:1px solid var(--gd);border-radius:8px;padding:8px 12px;font-size:14px;background:var(--pane)}
+.hint b{color:var(--gd)}
+.ed{display:flex;height:360px;background:var(--edbg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ed:focus-within{border-color:var(--ac)}
+.gut{width:44px;flex:none;overflow:hidden;padding:8px 0;border-right:1px solid var(--line);color:var(--dim);font-size:14px;line-height:21px;text-align:right;user-select:none}
+.gut div{padding-right:7px;height:21px}
+.gut .pc{color:var(--ac);font-weight:700}.gut .er{color:var(--rd)}
+.code{position:relative;flex:1;min-width:0}
+.hl,#src{position:absolute;inset:0;margin:0;padding:8px 10px;font:14px/21px ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace;white-space:pre;tab-size:4;border:0;letter-spacing:0}
+.hl{overflow:hidden;pointer-events:none;color:var(--ink)}
+.hl .ln{height:21px;min-width:100%;width:max-content;padding-right:10px}
+.hl .ln.pc{background:var(--hlpc);box-shadow:inset 3px 0 0 var(--ac)}
+.hl .ln.er{background:var(--hler)}
+#src{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:none;overflow:auto;width:100%;height:100%}
+#src::selection{background:rgba(127,160,255,.35);color:transparent}
+.t-op{color:var(--ac);font-weight:700}.t-num{color:var(--gd)}.t-lb{color:var(--cy)}.t-cm{color:var(--dim);font-style:italic}
+.t-bad{color:var(--rd);text-decoration:underline wavy var(--rd);text-underline-offset:3px}
+.errl{min-height:20px;font-size:13px;color:var(--rd)}
+.ins{display:flex;flex-wrap:wrap;gap:6px}
+.ins .btn{min-width:52px}
+.ins .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+details.ref{font-size:13.5px}
+details.ref summary{cursor:pointer;color:var(--dim)}
+.reft{display:grid;grid-template-columns:auto auto 1fr;gap:3px 12px;margin-top:8px;align-items:baseline}
+.reft b{color:var(--ac)}.reft code{color:var(--cy);white-space:nowrap;font-size:12.5px}.reft span{color:var(--dim)}
+.cpuw{position:relative}
+canvas{display:block;width:100%;background:#05070b;border:1px solid var(--line);border-radius:10px}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#b-test{margin-left:auto}
+.bench h3{margin:0 0 6px;font-size:12px;letter-spacing:.14em;color:var(--dim);font-weight:400;text-transform:uppercase;display:flex;gap:8px}
+.bench h3 b{color:var(--ac);font-weight:700}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:3px;min-height:84px}
+.feed li{display:flex;gap:8px;align-items:baseline;animation:fin .35s ease-out}
+.feed li i{font-style:normal;font-size:11px;border:1px solid currentColor;border-radius:4px;padding:0 5px;flex:none;letter-spacing:.06em}
+.feed li span{color:var(--ink)}
+@keyframes fin{from{opacity:0;transform:translateY(-4px)}}
+.status{min-height:22px;font-size:13.5px;color:var(--dim)}
+.ov{position:absolute;inset:0;display:grid;place-items:center;place-items:safe center;overflow:auto;background:rgba(3,5,9,.74);border-radius:10px;padding:8px}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:12px 16px;max-width:400px;width:100%;text-align:center;animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.ov h3{margin:0 0 4px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov .big{font-size:28px;line-height:1.2;color:var(--gd);letter-spacing:.2em;margin:0 0 2px}
+.ov .big i{font-style:normal;color:var(--line)}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;margin:6px 0 8px;font-size:13.5px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (max-width:900px){.play{grid-template-columns:1fr;gap:10px}.col{display:contents}.ed{height:300px}#brief{order:1}#hint{order:2}.cpuw{order:3}#ctl{order:4}#status{order:5}.ed{order:6}#errl{order:7}#ins{order:8}.bench{order:9}#feed{order:10}#ref{order:11}}
+@media (max-width:600px){main{padding:10px}.hl,#src{font-size:16px;line-height:22px}.hl .ln,.gut div{height:22px}.gut{line-height:22px;font-size:13px;width:38px}.btn{padding:7px 10px}.ctl .btn kbd{display:none}}
+@media (prefers-reduced-motion:reduce){.feed li,.ov .card{animation:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>STACK MACHINE</h1>
+ <button class="btn sm" id="b-levels" hidden>Levels</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+ <span class="stars" id="h-stars" title="Stars earned">★ 0</span>
+</header>
+<main>
+ <section id="s-levels">
+  <div class="hero"><div class="logo">STACK MACHINE</div>
+   <p>A tiny CPU with ten stack cells, two tapes and fourteen instructions. Write the program that turns each input tape into the right output, then make it faster and shorter.</p></div>
+  <div class="lvls" id="lvls"></div>
+  <div class="how">
+   <div class="box"><h2>Write</h2><p>One instruction per line. <b>IN</b> reads the input tape onto the stack, <b>OUT</b> writes the top number to the output. A word ending in <b>:</b> is a label to jump to. Type, or tap the instruction buttons.</p></div>
+   <div class="box"><h2>Watch</h2><p><b>Step</b> or <b>Run</b> the CPU and watch the stack grow and shrink. While you think, the <b>test bench</b> keeps replaying your latest program on every case, so you see what it does.</p></div>
+   <div class="box"><h2>Test</h2><p><b>Test</b> runs five cases, four of them hidden. Pass them all for a star, then earn one for beating the <b>cycle par</b> and one for the <b>size par</b>.</p></div>
+  </div>
+ </section>
+ <section id="s-play" hidden>
+  <div class="play">
+   <div class="col">
+    <div class="box brief" id="brief"></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="ed" id="ed">
+     <div class="gut" id="gut" aria-hidden="true"></div>
+     <div class="code"><div class="hl" id="hl" aria-hidden="true"></div>
+      <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Program editor. Esc leaves the editor so the shortcut keys work."></textarea></div>
+    </div>
+    <div class="errl" id="errl"></div>
+    <div class="ins" id="ins" aria-label="Insert instruction"></div>
+    <details class="ref box" id="ref"><summary>Instruction set</summary><div class="reft" id="reft"></div></details>
+   </div>
+   <div class="col">
+    <div class="cpuw"><canvas id="cv" aria-label="CPU: input tape, stack, registers and output tape"></canvas><div class="ov" id="ov" hidden></div></div>
+    <div class="ctl" id="ctl">
+     <button class="btn" id="b-step" title="Run one instruction"><kbd>S</kbd>Step</button>
+     <button class="btn pri" id="b-run" title="Run or pause"><kbd>Space</kbd>Run</button>
+     <button class="btn" id="b-spd" title="Run speed in instructions per second"><kbd>F</kbd>5/s</button>
+     <button class="btn" id="b-ff" title="Fast-forward to the end"><kbd>X</kbd>Fast</button>
+     <button class="btn" id="b-reset" title="Reset the CPU"><kbd>R</kbd>Reset</button>
+     <button class="btn pri" id="b-test" title="Run all five test cases (Ctrl+Enter in the editor)"><kbd>T</kbd>Test</button>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="box bench">
+     <h3><b>Test bench</b><span id="bench-l">replays your latest program on every case</span></h3>
+     <canvas id="bc" aria-hidden="true"></canvas>
+    </div>
+    <ol class="feed box" id="feed" aria-label="CPU log"></ol>
+   </div>
+  </div>
+ </section>
+</main>
+
+<script id="core">
+/* ---------- rules: no page access, so the CPU and levels can be tested headless ---------- */
+const SM=(()=>{
+const OPS={IN:0,OUT:0,PUSH:1,POP:0,DUP:0,SWAP:0,OVER:0,ADD:0,SUB:0,MUL:0,JMP:2,JZ:2,JNEG:2,HALT:0};// 0 no operand, 1 number, 2 label
+const ORDER=Object.keys(OPS);
+const DOC={IN:['… → … x','Read the next number from the input tape and push it. When the tape is empty, the program ends.'],
+ OUT:['… x → …','Pop the top number and write it to the output tape.'],
+ PUSH:['… → … n','Push the number n (from −999 to 999).'],
+ POP:['… x → …','Throw the top number away.'],
+ DUP:['… x → … x x','Copy the top number.'],
+ SWAP:['… a b → … b a','Swap the top two numbers.'],
+ OVER:['… a b → … a b a','Copy the second number onto the top.'],
+ ADD:['… a b → … a+b','Add the top two numbers.'],
+ SUB:['… a b → … a−b','Take the top number away from the one under it.'],
+ MUL:['… a b → … a×b','Multiply the top two numbers.'],
+ JMP:['… → …','Jump to a label.'],
+ JZ:['… x → …','Pop the top number. Jump to the label if it was 0.'],
+ JNEG:['… x → …','Pop the top number. Jump to the label if it was below 0.'],
+ HALT:['… → …','Stop the program.']};
+const STACK=10,MAXCYC=2500,VMAX=99999,NTEST=5,HINT=15,SPEEDS=[2,5,12,30],KEY='stackmachine.save.v1';
+function rng(seed){let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const pairs=(a,f)=>{const o=[];for(let i=0;i+1<a.length;i+=2)o.push(...[].concat(f(a[i],a[i+1])));return o};
+const PERM=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+/* add: instructions unlocked on this level. ban: switched off on this level only. par: [average cycles, instructions] */
+const LEVELS=[
+ {id:'echo',n:'Echo',add:['IN','OUT','JMP','HALT'],par:[19,3],task:'Copy every number from the input tape to the output tape, in order.',
+  start:'# Echo: copy the input to the output.\n# IN reads a number onto the stack,\n# OUT writes the top number out.\nloop:\n  IN\n',
+  gen:(r,k)=>rep([6,5,7,4,8][k],()=>ri(r,1,50)),ref:a=>a.slice(),
+  hints:['IN puts the next number on the stack and OUT takes it off and writes it. Try IN, then OUT.','To repeat, end with JMP loop: it goes back to the line labelled loop:.','When the input runs out, IN ends the program by itself, so the loop needs no exit.']},
+ {id:'double',n:'Double',add:['DUP','ADD'],par:[31,5],task:'Write each number doubled.',
+  gen:(r,k)=>rep([6,5,7,4,8][k],()=>ri(r,k?-10:0,30)),ref:a=>a.map(x=>2*x),
+  hints:['Doubling a number is the same as adding it to itself.','DUP copies the top number, so after IN and DUP the stack holds x x. ADD turns that into x+x.']},
+ {id:'plus10',n:'Plus Ten',add:['PUSH'],par:[29,5],task:'Write each number plus 10.',
+  gen:(r,k)=>rep([5,6,4,7,6][k],()=>ri(r,-20,40)),ref:a=>a.map(x=>x+10),
+  hints:['PUSH 10 puts a 10 on the stack, on top of whatever is already there.','IN, PUSH 10, ADD, OUT, and jump back.']},
+ {id:'backwards',n:'Backwards',add:['SUB','SWAP'],par:[24,6],task:'Numbers come in pairs a, b. For each pair write b − a.',
+  gen:(r,k)=>rep(2*[4,3,5,4,3][k],()=>ri(r,0,20)),ref:a=>pairs(a,(x,y)=>y-x),
+  hints:['SUB works out (second number) − (top number). After IN, IN the top is b.','You want b − a, so b has to be underneath. SWAP flips the top two.']},
+ {id:'zeros',n:'Filter Zeros',add:['JZ','POP'],par:[39,7],task:'Copy the input to the output, but skip every 0.',
+  gen:(r,k)=>{const a=rep([8,7,9,6,8][k],()=>r()<.4?0:ri(r,1,9));if(k===1)a[0]=0;if(k===2)a[a.length-1]=0;if(k===4){a[2]=0;a[3]=0}if(k===0){a[1]=0;a[4]=0}return a},ref:a=>a.filter(x=>x!==0),
+  hints:['JZ pops the number it tests, so DUP first if you still need it afterwards.','If it was 0, jump to a spot that POPs the leftover copy and goes back to the start.','One shape that works: loop: IN, DUP, JZ zero, OUT, JMP loop, then zero: POP, JMP loop.']},
+ {id:'countdown',n:'Countdown',add:[],par:[85,10],task:'For each number n, count down: write n, n−1, … all the way to 0.',
+  gen:(r,k)=>{const a=rep(3,()=>ri(r,1,6));if(k===2)a[1]=0;return a},ref:a=>a.flatMap(n=>rep(n+1,i=>n-i)),
+  hints:['Write the number, then take 1 off with PUSH 1, SUB and go round again.','Check for 0 right after writing: DUP, JZ done. Remember that JZ eats the number it tests.','At done: the 0 is still on the stack. POP it (or leave it, if you like living dangerously) and read the next number.']},
+ {id:'abs',n:'Absolute',add:['JNEG'],par:[42,10],task:'Write the absolute value of each number: negatives lose their minus sign.',
+  gen:(r,k)=>{const a=rep(6,()=>ri(r,-20,20));if(k===0){a[0]=-Math.abs(a[0])||-4;a[3]=-Math.abs(a[3])||-7}if(k===1)a[2]=0;if(k===3)for(let i=0;i<a.length;i++)a[i]=-Math.abs(a[i])||-1;return a},ref:a=>a.map(Math.abs),
+  hints:['JNEG jumps when the number it pops is below 0. DUP first so you keep a copy.','To flip the sign without MUL, work out 0 − x: PUSH 0, SWAP, SUB.']},
+ {id:'max',n:'Max of Pairs',add:['OVER'],par:[39,13],task:'Numbers come in pairs. Write the larger number of each pair.',
+  gen:(r,k)=>{const a=rep(8,()=>ri(r,k===2?-10:0,k===2?10:30));if(k===1){a[3]=a[2]}if(k===0&&a[0]>=a[1])[a[0],a[1]]=[a[1],a[0]+1];return a},ref:a=>pairs(a,(x,y)=>Math.max(x,y)),
+  hints:['OVER, OVER copies both numbers, so you can compare them and still keep them.','After OVER, OVER, SUB the top is a − b. If that is below 0, b is the bigger one.','POP throws away the top number. SWAP, POP throws away the one under it.']},
+ {id:'cubes',n:'Cubes',add:['MUL'],par:[36,7],task:'Write each number cubed: x × x × x.',
+  gen:(r,k)=>{const a=rep(5,()=>ri(r,-5,6));if(k===1)a[0]=0;return a},ref:a=>a.map(x=>x*x*x),
+  hints:['MUL multiplies the top two numbers.','x³ is x × x × x. Make two copies with DUP, DUP, then MUL twice.']},
+ {id:'nomul',n:'No MUL',add:[],ban:['MUL'],par:[130,20],task:'Pairs a, b again: write a × b. MUL is switched off on this chip. a is 1 to 9 and b is 0 to 5.',
+  gen:(r,k)=>{const a=rep(3,()=>[ri(r,1,9),ri(r,0,5)]).flat();if(k===1)a[3]=0;if(k===2)a[1]=1;if(k===0){a[1]=3;a[3]=0}return a},ref:a=>pairs(a,(x,y)=>x*y),
+  hints:['Multiplying is adding again and again: a × b is a added up b times.','The stack only lets you reach its top two numbers, so a loop cannot juggle a, b and a running total. Try piling up copies of a instead.','Push a 0 first as a floor marker. Copy a with OVER, SWAP while you count b down, then ADD the copies until you reach the 0.']},
+ {id:'fib',n:'Fibonacci',add:[],par:[159,17],task:'Each pair a, b starts a sequence where every term is the sum of the two before it. Write a, b, a+b, … and stop before the first term over 100.',
+  gen:(r,k)=>{const a=rep(4,()=>ri(r,1,9));if(k===0){a[0]=1;a[1]=1}return a},ref:a=>pairs(a,(x,y)=>{const o=[x];while(y<=100){o.push(y);[x,y]=[y,x+y]}return o}),
+  hints:['Keep only the last two terms on the stack.','SWAP, OVER, ADD turns a b into b a+b: the next pair in one move.','Compare with 100 before writing: DUP, PUSH 100, SWAP, SUB gives 100 − term, which goes below 0 once you are past it.']},
+ {id:'sort3',n:'Sort Three',add:[],par:[63,26],task:'Numbers come in threes. Write each three in order, smallest first.',
+  gen:(r,k)=>{const o=[];for(let j=0;j<3;j++){let v=[ri(r,0,6),ri(r,7,13),ri(r,14,20)];if(k===4&&j<2)v=j?[v[0],v[2],v[2]]:[v[0],v[0],v[2]];const p=PERM[(k*3+j)%6];o.push(v[p[0]],v[p[1]],v[p[2]])}return o},
+  ref:a=>{const o=[];for(let i=0;i+2<a.length;i+=3)o.push(...a.slice(i,i+3).sort((x,y)=>x-y));return o},
+  hints:['Outputs come off the top of the stack, so aim to have the smallest number on top.','Sort the first two so the bigger one sits underneath, then read the third and compare it with the top.','If the third is bigger than the top, the top is the smallest of all three: OUT it, and only two are left to sort.']},
+];
+function opsOf(L){const i=LEVELS.indexOf(L),s=new Set();for(let j=0;j<=i;j++)for(const o of LEVELS[j].add)s.add(o);for(const o of L.ban||[])s.delete(o);return ORDER.filter(o=>s.has(o))}
+const newOps=L=>L.add.slice();
+function tests(L){if(L._t)return L._t;const h=hash(L.id);
+ return L._t=rep(NTEST,k=>{const r=rng(h+k*7919),inp=L.gen(r,k);return {inp,exp:L.ref(inp)}})}
+const startOf=L=>L.start||`# ${L.n}: ${L.task}\n\n`;
+
+/* ---------- assembler ---------- */
+const LBL=/^[A-Za-z_]\w*$/;
+function parse(src,L){const allow=L?opsOf(L):ORDER,lines=String(src==null?'':src).split('\n'),prog=[],labels={},errs=[],refs=[];
+ lines.forEach((raw,ln)=>{let s=raw.replace(/[#;].*$/,'').trim(),m;
+  while((m=/^([A-Za-z_]\w*)\s*:/.exec(s))){const nm=m[1].toLowerCase();if(nm in labels)errs.push({ln,msg:`the label "${m[1]}" is used twice`});else labels[nm]=prog.length;s=s.slice(m[0].length).trim()}
+  if(!s)return;const tk=s.split(/\s+/),op=tk[0].toUpperCase();
+  if(!(op in OPS)){errs.push({ln,msg:`"${tk[0]}" is not an instruction`});return}
+  if(!allow.includes(op)){errs.push({ln,msg:L&&L.ban&&L.ban.includes(op)?`${op} is switched off on this level`:`${op} is not unlocked yet`});return}
+  const kind=OPS[op];
+  if(!kind&&tk.length>1){errs.push({ln,msg:`${op} takes nothing after it`});return}
+  if(kind&&tk.length!==2){errs.push({ln,msg:kind===1?'PUSH needs one number, like PUSH 5':`${op} needs a label, like ${op} loop`});return}
+  let arg=null;
+  if(kind===1){if(!/^-?\d+$/.test(tk[1])||Math.abs(+tk[1])>999){errs.push({ln,msg:'PUSH takes a whole number from −999 to 999'});return}arg=+tk[1]}
+  if(kind===2){if(!LBL.test(tk[1])){errs.push({ln,msg:`"${tk[1]}" is not a label name`});return}arg=tk[1].toLowerCase();refs.push(prog.length)}
+  prog.push({op,arg,ln,to:-1})});
+ for(const i of refs){const I=prog[i];if(!(I.arg in labels))errs.push({ln:I.ln,msg:`there is no label called "${I.arg}"`});else I.to=labels[I.arg]}
+ errs.sort((a,b)=>a.ln-b.ln);
+ return {prog,labels,errs,size:prog.length,sig:prog.map(p=>p.op+(p.to>=0?'@'+p.to:p.arg!=null?' '+p.arg:'')).join(',')}}
+
+/* ---------- the CPU ---------- */
+function vm(prog,inp,exp){return {prog,inp,exp:exp||null,pc:0,st:[],ip:0,out:[],cyc:0,done:false,end:'',ok:false,msg:'',lastLn:-1}}
+const clone=m=>Object.assign({},m,{st:m.st.slice(),out:m.out.slice()});
+function stop(m,end,msg){m.done=true;m.end=end;m.msg=msg||'';const normal=end==='halt'||end==='end'||end==='eof';
+ if(normal&&m.exp&&m.out.length<m.exp.length){m.end='short';m.msg=`it stopped after ${m.out.length} of ${m.exp.length} outputs`}
+ m.ok=normal&&m.end!=='short'}
+function exec(m){if(m.done)return null;const P=m.prog;
+ if(m.pc>=P.length){stop(m,'end','ran off the end of the program');return {op:'END',pc:m.pc,ln:-1,push:[],pop:[],end:true}}
+ if(m.cyc>=MAXCYC){stop(m,'slow',`still running after ${MAXCYC} cycles: stuck in a loop?`);return {op:'SLOW',pc:m.pc,ln:-1,push:[],pop:[],end:true}}
+ const I=P[m.pc],st=m.st,e={op:I.op,arg:I.arg,pc:m.pc,ln:I.ln,push:[],pop:[]};m.cyc++;m.lastLn=I.ln;let nx=m.pc+1;
+ const need=n=>{if(st.length<n){stop(m,'under',`${I.op} needs ${n} number${n>1?'s':''} on the stack but found ${st.length}`);return false}return true};
+ const pop=()=>{const v=st.pop();e.pop.push(v);return v};
+ const push=v=>{if(st.length>=STACK){stop(m,'over',`stack overflow: it only holds ${STACK} numbers`);return false}
+  if(Math.abs(v)>VMAX){stop(m,'big',`${v} is too big for a stack cell`);return false}st.push(v);e.push.push(v);return true};
+ switch(I.op){
+  case 'IN':if(m.ip>=m.inp.length){stop(m,'eof','input tape empty');e.eof=true;break}if(push(m.inp[m.ip])){e.inV=m.inp[m.ip];m.ip++}break;
+  case 'OUT':if(need(1)){const v=pop(),i=m.out.length;m.out.push(v);e.outV=v;
+   if(m.exp){if(i>=m.exp.length){e.bad=true;stop(m,'extra',`it wrote ${v} after all ${m.exp.length} expected outputs`)}
+    else if(m.exp[i]!==v){e.bad=true;stop(m,'wrong',`output ${i+1} was ${v} but should be ${m.exp[i]}`)}}}break;
+  case 'PUSH':push(I.arg);break;
+  case 'POP':if(need(1))pop();break;
+  case 'DUP':if(need(1))push(st[st.length-1]);break;
+  case 'SWAP':if(need(2)){const b=pop(),a=pop();push(b);push(a)}break;
+  case 'OVER':if(need(2))push(st[st.length-2]);break;
+  case 'ADD':case 'SUB':case 'MUL':if(need(2)){const b=pop(),a=pop(),r=I.op==='ADD'?a+b:I.op==='SUB'?a-b:a*b;e.calc=[a,b,r];push(r)}break;
+  case 'JMP':nx=I.to;e.jump=true;break;
+  case 'JZ':case 'JNEG':if(need(1)){const v=pop(),t=I.op==='JZ'?v===0:v<0;e.test=v;e.jump=t;if(t)nx=I.to}break;
+  case 'HALT':stop(m,'halt','HALT');break}
+ if(m.done)e.end=true;else m.pc=nx;
+ return e}
+function runTest(prog,t){const m=vm(prog,t.inp,t.exp);while(!m.done)exec(m);return {ok:m.ok,cyc:m.cyc,end:m.end,msg:m.msg,out:m.out}}
+function evaluate(L,src){const p=parse(src,L);if(p.errs.length)return {pass:false,parse:true,errs:p.errs,stars:0};
+ const res=tests(L).map(t=>runTest(p.prog,t)),pass=res.every(r=>r.ok),cyc=Math.round(res.reduce((a,r)=>a+r.cyc,0)/res.length);
+ return {pass,res,cyc,size:p.size,stars:pass?1+(cyc<=L.par[0]?1:0)+(p.size<=L.par[1]?1:0):0}}
+
+/* ---------- save ---------- */
+const newSave=()=>({v:1,lv:{},set:{spd:1},stats:{runs:0,tests:0,solved:0,stars:0,steps:0}});
+const nn=v=>Number.isFinite(+v)&&+v>=0?Math.floor(+v):0;
+function fix(s){const o=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return o;
+ if(s.lv&&typeof s.lv==='object')for(const L of LEVELS){const r=s.lv[L.id];if(!r||typeof r!=='object')continue;
+  o.lv[L.id]={st:Math.min(3,nn(r.st)),code:typeof r.code==='string'?r.code.slice(0,20000):null,cyc:Number.isFinite(+r.cyc)&&r.cyc!==null&&+r.cyc>0?Math.floor(+r.cyc):null,size:Number.isFinite(+r.size)&&r.size!==null&&+r.size>0?Math.floor(+r.size):null}}
+ if(s.set&&typeof s.set==='object'){if([0,1,2,3].includes(s.set.spd))o.set.spd=s.set.spd}
+ if(s.stats&&typeof s.stats==='object')for(const k of ['runs','tests','steps'])o.stats[k]=nn(s.stats[k]);
+ return tally(o)}
+function tally(s){const v=Object.values(s.lv);s.stats.solved=v.filter(r=>r.st>0).length;s.stats.stars=v.reduce((a,r)=>a+(r.st||0),0);return s}
+const starsOf=(s,L)=>(s.lv[L.id]||{}).st||0;
+const unlocked=(s,i)=>i===0||starsOf(s,LEVELS[i-1])>0;
+
+/* ---------- a play session: CPU runs, the test bench, tests and hints, timed in seconds ----------
+   Every beat (something new the player sees) goes in beats as {t, kind, text}. */
+function session(){
+ const S={t:0,beats:[],ev:[],li:-1,L:null,T:null,P:null,cur:null,errs:[],main:null,mode:'edit',rate:5,ff:false,ffRate:60,acc:0,caseI:0,revealed:new Set([0]),
+  prevSt:0,result:null,tq:null,B:null,idle:0,hintI:0,nextHint:HINT,stats:{runs:0,tests:0,steps:0}};
+ const beat=(kind,text)=>{S.beats.push({t:Math.round(S.t*1000)/1000,kind,text})};
+ const touch=()=>{S.idle=0;S.nextHint=HINT};
+ const ready=()=>!(S.cur&&S.cur.errs.length);
+ S.open=(li,src,prevSt)=>{S.li=li;S.L=LEVELS[li];S.T=tests(S.L);S.main=null;S.mode='edit';S.ff=false;S.acc=0;S.caseI=0;S.revealed=new Set([0]);S.prevSt=prevSt||0;
+  S.result=null;S.tq=null;touch();S.hintI=0;S.hintT=0;S.B={k:0,m:null,rate:0,acc:0,hold:0,wait:0,el:0,dur:1.2,res:Array(NTEST).fill(null),pass:-1,last:null};
+  const p=parse(src,S.L);S.cur=p;S.errs=p.errs;S.P=p.errs.length?parse('',S.L):p;
+  beat('level',`Level ${li+1}, ${S.L.n}: ${S.L.task}`);benchStart(0)};
+ S.edit=src=>{touch();const p=parse(src,S.L),ok=S.cur?S.cur.errs.map(e=>e.ln+e.msg).join('|'):'',ek=p.errs.map(e=>e.ln+e.msg).join('|');S.cur=p;S.errs=p.errs;
+  if(p.errs.length){if(ek!==ok)beat('syntax',`Line ${p.errs[0].ln+1}: ${p.errs[0].msg}`);return}
+  if(p.sig!==S.P.sig){S.P=p;beat('asm',`Assembled ${p.size} instruction${p.size===1?'':'s'}`);if(S.mode!=='test'){S.main=null;S.mode='edit';S.result=null;S.ff=false}
+   const B=S.B;B.res.fill(null);B.m=null;B.hold=0;B.wait=.5}
+  else{S.P=p;if(S.main)S.main.prog=p.prog}};
+ function fresh(){const t=S.T[S.caseI];S.main=vm(S.P.prog,t.inp,t.exp);S.acc=0;S.stats.runs++;S.result=null}
+ S.run=()=>{if(!ready()||S.mode==='test')return false;touch();
+  if(S.mode==='run'){S.mode='step';S.ff=false;return true}if(!S.main||S.main.done)fresh();S.mode='run';S.ff=false;return true};
+ S.pause=()=>{if(S.mode==='run'){S.mode='step';S.ff=false}};
+ S.step=()=>{if(!ready()||S.mode==='test')return false;touch();if(!S.main||S.main.done)fresh();S.mode='step';S.ff=false;mainStep();return true};
+ S.fast=()=>{if(!ready()||S.mode==='test')return false;touch();if(!S.main||S.main.done)fresh();const c=clone(S.main);let n=0;while(!c.done){exec(c);n++}
+  S.ffRate=Math.max(60,n/1.2);S.ff=true;S.mode='run';return true};
+ S.reset=()=>{if(S.mode==='test')return;touch();S.main=null;S.mode='edit';S.ff=false};
+ S.setRate=r=>{S.rate=r};
+ S.setCase=i=>{if(S.mode==='test'||!S.revealed.has(i))return;S.caseI=i;S.main=null;if(S.mode!=='result')S.mode='edit'};
+ S.closeResult=()=>{if(S.mode==='result')S.mode='edit';touch()};
+ S.test=()=>{if(!ready()||S.mode==='test')return false;touch();S.mode='test';S.ff=false;S.main=null;S.result=null;S.tq={i:0,w:.3,res:[],prog:S.P.prog,size:S.P.size,end:-1};S.stats.tests++;return true};
+ const SYM={ADD:'+',SUB:'−',MUL:'×'};
+ function mainStep(){const e=exec(S.main);if(!e)return;S.ev.push(e);S.stats.steps++;const m=S.main;
+  if(e.inV!=null)beat('in',`IN read ${e.inV}`);
+  else if(e.outV!=null)beat('out',`OUT wrote ${e.outV}${e.bad?' ✗':' ✓'}`);
+  else if(e.calc)beat('calc',`${e.calc[0]} ${SYM[e.op]} ${e.calc[1]} = ${e.calc[2]}`);
+  else if(e.op==='JMP'||e.op==='JZ'||e.op==='JNEG')beat('branch',e.jump?`${e.op} jumped to ${e.arg}`:`${e.op} fell through`);
+  if(m.done){if(m.ok)beat('halt',`Finished in ${m.cyc} cycles and the output matches.${S.caseI?'':' Press Test to try every case.'}`);
+   else beat('crash',`Stopped on line ${m.lastLn+1}: ${m.msg}.`);S.mode='step';S.ff=false}}
+ /* the test bench replays the latest working program on each case in turn, squeezed into a few seconds */
+ function benchStart(k){const B=S.B,t=S.T[k];B.k=k;B.acc=0;B.hold=0;B.wait=0;B.el=0;B.m=vm(S.P.prog,t.inp,t.exp);
+  const c=clone(B.m);let n=0;while(!c.done){exec(c);n++}B.n=n;B.dur=Math.min(3,Math.max(1.2,n/4));B.rate=n/B.dur}
+ function benchTick(dt){const B=S.B;
+  if(B.wait>0){B.wait-=dt;if(B.wait<=0)benchStart(0);return}
+  if(B.hold>0){B.hold-=dt;if(B.hold<=0)benchStart((B.k+1)%NTEST);return}
+  B.el+=dt;const m=B.m;B.acc+=dt*B.rate;if(B.el>=B.dur)B.acc=1e9;
+  while(B.acc>=1&&!m.done){B.acc--;const e=exec(m);if(e&&e.outV!=null&&B.rate<=20)beat('bench-out',`Case ${B.k+1} wrote ${B.k&&!S.revealed.has(B.k)?'a number':e.outV}${e.bad?' ✗':' ✓'}`)}
+  if(m.done&&B.el>=B.dur){B.last={ok:m.ok,cyc:m.cyc,msg:m.msg,end:m.end,k:B.k};B.res[B.k]=m.ok;B.hold=.9;
+   beat('verdict',`Case ${B.k+1}${B.k?'':' (sample)'}: ${m.ok?`passes in ${m.cyc} cycles`:'fails, '+m.msg}`);
+   if(B.res.every(v=>v!==null)){const n=B.res.filter(Boolean).length;if(n!==B.pass){B.pass=n;beat('progress',`Bench: your program passes ${n} of ${NTEST} cases`)}}}}
+ function testTick(dt){const q=S.tq;q.w-=dt;if(q.w>0)return;const i=q.i,r=runTest(q.prog,S.T[i]);q.res.push(r);q.i++;q.w=.45;
+  beat('test',`Case ${i+1}${i?' (hidden)':' (sample)'}: ${r.ok?`pass, ${r.cyc} cycles`:'fail'}`);
+  if(q.i<NTEST)return;q.end=S.t;const L=S.L;
+  if(q.res.every(r=>r.ok)){const cyc=Math.round(q.res.reduce((a,r)=>a+r.cyc,0)/NTEST),size=q.size,stars=1+(cyc<=L.par[0]?1:0)+(size<=L.par[1]?1:0),prev=S.prevSt;
+   S.result={pass:true,cyc,size,stars,prev,res:q.res};S.mode='result';
+   beat('solve',`Accepted: ${cyc} cycles on average and ${size} instructions, ${stars} star${stars>1?'s':''}`);
+   if(stars>prev&&prev>0)beat('star',`New best on ${L.n}: ${stars} stars`);
+   if(prev===0&&S.li+1<LEVELS.length)beat('unlock',`Level ${S.li+2} unlocked: ${LEVELS[S.li+1].n}`);
+   else if(prev===0)beat('unlock','Every level is solved. Now chase the pars!');
+   S.prevSt=Math.max(prev,stars)}
+  else{const f=q.res.findIndex(r=>!r.ok);S.caseI=f;S.revealed.add(f);S.result={pass:false,res:q.res,fail:f};S.mode='edit';
+   beat('fail',`Case ${f+1} failed: ${q.res[f].msg}.${f?' That case is now loaded in the CPU so you can step through it.':''}`)}}
+ S.tick=dt=>{S.t+=dt;
+  if(S.mode==='run'){S.acc+=dt*(S.ff?S.ffRate:S.rate);let n=0;while(S.acc>=1&&S.mode==='run'&&n<6000){S.acc--;mainStep();n++}}
+  else if(S.mode==='test')testTick(dt);
+  else benchTick(dt);
+  if(S.mode==='edit'||S.mode==='step'){S.idle+=dt;if(S.idle>=S.nextHint&&S.L){S.nextHint=S.idle+20;
+   if(S.B.pass===NTEST&&S.ready()){if(!S.hintT){S.hintT=1;beat('hint','Your program passes every case on the bench. Press Test to score it.')}}
+   else if(S.hintI<S.L.hints.length){beat('hint',S.L.hints[S.hintI]);S.hintI++}}}};
+ S.beat=beat;S.ready=ready;
+ return S}
+return {OPS,ORDER,DOC,STACK,MAXCYC,NTEST,HINT,SPEEDS,KEY,LEVELS,rng,opsOf,newOps,tests,startOf,parse,vm,exec,clone,runTest,evaluate,newSave,fix,tally,starsOf,unlocked,session}})();
+if(typeof module!=='undefined')module.exports=SM;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let SV;try{SV=SM.fix(JSON.parse(localStorage.getItem(SM.KEY)))}catch(e){SV=SM.newSave()}
+const save=()=>{SM.tally(SV);try{localStorage.setItem(SM.KEY,JSON.stringify(SV))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const S=SM.session();
+let LI=0,scr='levels',bi=0,anim=null,outAnim=null,lastNow=0,statT=[0,0,0],hlKey='',codeT=0,undo=[];
+const ta=$('#src'),hlEl=$('#hl'),gut=$('#gut'),cv=$('#cv'),bc=$('#bc');
+
+/* ---------- visual feedback: a short glow round a panel (no sound in this game) ---------- */
+function glow(el,col){if(!el)return;el.style.transition=RM.matches?'none':'box-shadow .15s';el.style.boxShadow=`0 0 0 2px ${col}, 0 0 18px ${col}`;clearTimeout(el._gt);el._gt=setTimeout(()=>{el.style.boxShadow=''},RM.matches?700:450)}
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-levels').hidden=id!=='levels';$('#s-play').hidden=id!=='play';$('#b-levels').hidden=id!=='play';if(id==='levels')drawLevels();hdr()}
+function hdr(){$('#h-stars').textContent=`★ ${SV.stats.stars} / ${SM.LEVELS.length*3}`}
+function drawLevels(){$('#lvls').innerHTML=SM.LEVELS.map((L,i)=>{const r=SV.lv[L.id]||{},st=r.st||0,ok=SM.unlocked(SV,i);
+ return `<button class="lv" data-lv="${i}" ${ok?'':'disabled'} aria-label="Level ${i+1}: ${esc(L.n)}${ok?`, ${st} of 3 stars`:', locked'}"><span class="no">LEVEL ${i+1}${L.add.length?' · '+esc(L.add.slice(0,3).join(' ')):L.ban?' · no MUL':''}</span><span class="nm">${esc(L.n)}</span>
+  <span class="bs">${st?`best ${r.cyc} cyc · ${r.size} ins`:`par ${L.par[0]} cyc · ${L.par[1]} ins`}</span>
+  <span class="st">${ok?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>':'<span class="dim">locked</span>'}</span></button>`}).join('')}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&!b.disabled)openLevel(+b.dataset.lv)});
+$('#b-levels').onclick=()=>{keepCode();S.pause();go('levels')};
+
+function openLevel(i){LI=i;const L=SM.LEVELS[i],r=SV.lv[L.id];ta.value=r&&r.code!=null?r.code:SM.startOf(L);undo=[];
+ bi=S.beats.length;S.open(i,ta.value,r?r.st:0);S.setRate(SM.SPEEDS[SV.set.spd]);anim=null;outAnim=null;
+ $('#ov').hidden=true;$('#hint').hidden=true;$('#feed').innerHTML='';brief();insBtns();refTable();go('play');hl();ctl();ta.scrollTop=0;
+ const ln=ta.value.length;try{ta.setSelectionRange(ln,ln)}catch(e){}}
+function brief(){const L=SM.LEVELS[LI],r=SV.lv[L.id],nw=SM.newOps(L);
+ $('#brief').innerHTML=`<div class="bh"><span class="no">LEVEL ${LI+1} / ${SM.LEVELS.length}</span><span class="nm">${esc(L.n)}</span></div><p>${esc(L.task)}</p>
+  <div>${nw.map(o=>`<span class="chip new" title="${esc(SM.DOC[o][1])}">NEW ${o}</span>`).join('')}${(L.ban||[]).map(o=>`<span class="chip ban">${o} OFF</span>`).join('')}</div>
+  <div class="par">Par ${L.par[0]} cycles · ${L.par[1]} instructions${r&&r.st?` · <span class="gd">best ${r.cyc} · ${r.size} ${'★'.repeat(r.st)}</span>`:''}</div>`}
+function refTable(){const L=SM.LEVELS[LI],nw=SM.newOps(L);
+ $('#reft').innerHTML=SM.opsOf(L).map(o=>`<b>${o}${SM.OPS[o]===1?' n':SM.OPS[o]===2?' lbl':''}</b><code>${esc(SM.DOC[o][0])}</code><span>${nw.includes(o)?'<em class="ac">new</em> ':''}${esc(SM.DOC[o][1])}</span>`).join('')+
+  `<b>name:</b><code></code><span>A label: a place to jump to.</span><b># …</b><code></code><span>A comment: ignored by the CPU.</span>`;
+ if(nw.length&&LI<3&&innerWidth>900)$('#ref').open=true}
+function keepCode(){if(scr!=='play')return;const L=SM.LEVELS[LI],r=SV.lv[L.id]||(SV.lv[L.id]={st:0,code:null,cyc:null,size:null});r.code=ta.value;save()}
+
+/* ---------- editor: a transparent textarea over a highlighted copy ---------- */
+function tok(l){const ci=l.search(/[#;]/),code=ci>=0?l.slice(0,ci):l,cm=ci>=0?l.slice(ci):'',allow=SM.opsOf(SM.LEVELS[LI]);let o='',rest=code,m;
+ m=/^\s*/.exec(rest);o+=m[0];rest=rest.slice(m[0].length);
+ while((m=/^([A-Za-z_]\w*)(\s*:)(\s*)/.exec(rest))){o+=`<span class="t-lb">${esc(m[1])}</span>${m[2]}${m[3]}`;rest=rest.slice(m[0].length)}
+ m=/^(\S+)(\s*)(\S*)(.*)$/.exec(rest);
+ if(m){const op=m[1].toUpperCase(),ok=allow.includes(op);o+=`<span class="${ok?'t-op':'t-bad'}">${esc(m[1])}</span>${m[2]}`;
+  if(m[3])o+=`<span class="${/^-?\d+$/.test(m[3])?'t-num':'t-lb'}">${esc(m[3])}</span>`;
+  o+=m[4].trim()?`<span class="t-bad">${esc(m[4])}</span>`:m[4]}else o+=esc(rest);
+ return o+(cm?`<span class="t-cm">${esc(cm)}</span>`:'')}
+function pcLine(){const m=S.main;if(!m)return -1;if(!m.done){const I=m.prog[m.pc];return I?I.ln:-1}return -1}
+function crashLine(){const m=S.main;return m&&m.done&&!m.ok?m.lastLn:-1}
+function hl(){const lines=ta.value.split('\n'),er=new Set(S.errs.map(e=>e.ln)),pc=pcLine(),cr=crashLine();hlKey=pc+'/'+cr;
+ hlEl.innerHTML=lines.map((l,i)=>`<div class="ln${i===pc?' pc':''}${er.has(i)||i===cr?' er':''}">${tok(l)}</div>`).join('')+'<div class="ln"></div><div class="ln"></div>';
+ gut.innerHTML=lines.map((_,i)=>`<div class="${i===pc?'pc':er.has(i)||i===cr?'er':''}">${i===pc?'▸':''}${i+1}</div>`).join('')+'<div></div><div></div>';
+ const e=S.errs[0];$('#errl').textContent=e?`Line ${e.ln+1}: ${e.msg}${S.errs.length>1?` (and ${S.errs.length-1} more)`:''}`:'';sync();
+ if(pc>=0)keepVisible(pc)}
+function sync(){hlEl.scrollTop=ta.scrollTop;hlEl.scrollLeft=ta.scrollLeft;gut.scrollTop=ta.scrollTop}
+function keepVisible(ln){const lh=parseFloat(getComputedStyle(ta).lineHeight)||21,y=8+ln*lh;if(y<ta.scrollTop+4)ta.scrollTop=Math.max(0,y-lh);else if(y+lh>ta.scrollTop+ta.clientHeight-4)ta.scrollTop=y+2*lh-ta.clientHeight;sync()}
+function onEdit(){S.edit(ta.value);$('#hint').hidden=true;hl();ctl();clearTimeout(codeT);codeT=setTimeout(keepCode,400)}
+ta.addEventListener('input',onEdit);
+ta.addEventListener('scroll',sync);
+ta.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){ta.blur();e.preventDefault();return}
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();doTest();return}
+ if(e.key==='Enter'&&!e.shiftKey&&!e.altKey){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1,line=v.slice(ls,p);
+  let ind=/^\s*/.exec(line)[0];if(/^\s*[A-Za-z_]\w*\s*:\s*$/.test(line))ind='  ';e.preventDefault();typeIn('\n'+ind)}});
+function typeIn(txt){ta.focus();let ok=false;try{ok=document.execCommand('insertText',false,txt)}catch(e){}if(!ok){ta.setRangeText(txt,ta.selectionStart,ta.selectionEnd,'end');onEdit()}}
+/* click-to-insert buttons, for touch */
+function insBtns(){const L=SM.LEVELS[LI];
+ $('#ins').innerHTML=SM.opsOf(L).map(o=>`<button class="btn sm" data-ins="${o}" title="${esc(SM.DOC[o][1])}">${o}</button>`).join('')+
+  `<span class="sep"></span><button class="btn sm" data-ins=":" title="Insert a label">label:</button><button class="btn sm" data-ins="del" title="Delete the line the cursor is on">Del line</button><button class="btn sm" data-ins="undo" title="Undo the last button edit">Undo</button>`}
+const LNAMES=['loop','done','skip','zero','neg','next','top','swap','out','back','again','end'];
+function labelsIn(v){const s=[];v.split('\n').forEach(l=>{const m=/^\s*([A-Za-z_]\w*)\s*:/.exec(l.replace(/[#;].*$/,''));if(m)s.push(m[1])});return s}
+function insert(kind,focus){const v=ta.value,p=Math.min(ta.selectionStart,v.length),ls=v.lastIndexOf('\n',p-1)+1;let le=v.indexOf('\n',p);if(le<0)le=v.length;const line=v.slice(ls,le);
+ undo.push([v,p]);if(undo.length>40)undo.shift();
+ if(kind==='undo'){undo.pop();const u=undo.pop();if(!u){say('Nothing to undo');return}ta.value=u[0];ta.setSelectionRange(u[1],u[1]);onEdit();return}
+ if(kind==='del'){const a=ls,b=le<v.length?le+1:le,na=a>0&&b===v.length?a-1:a;ta.value=v.slice(0,na)+v.slice(b);const q=Math.min(na,ta.value.length);ta.setSelectionRange(q,q);onEdit();if(focus)ta.focus();return}
+ const labs=labelsIn(v);let txt,sel=null;
+ if(kind===':'){const nm=LNAMES.find(n=>!labs.includes(n))||'l'+(labs.length+1);txt=nm+':';sel=[0,nm.length]}
+ else{const k=SM.OPS[kind];txt='  '+kind;if(k===1){txt+=' 1';sel=[txt.length-1,txt.length]}if(k===2){const nm=labs[0]||'loop';txt+=' '+nm;sel=[txt.length-nm.length,txt.length]}}
+ let at,ins;if(!line.trim()){at=ls;ins=txt;ta.value=v.slice(0,ls)+txt+v.slice(le)}else{at=le+1;ins='\n'+txt;ta.value=v.slice(0,le)+ins+v.slice(le)}
+ const base=line.trim()?le+1:ls;if(sel)ta.setSelectionRange(base+sel[0],base+sel[1]);else ta.setSelectionRange(base+txt.length,base+txt.length);
+ onEdit();if(focus)ta.focus();const lnI=ta.value.slice(0,base).split('\n').length-1;keepVisible(lnI)}
+$('#ins').addEventListener('click',e=>{const b=e.target.closest('[data-ins]');if(!b)return;insert(b.dataset.ins,e.pointerType==='mouse'||e.detail===0?true:false)});
+
+/* ---------- controls ---------- */
+function spd(){return SM.SPEEDS[SV.set.spd]}
+function ctl(){const run=S.mode==='run',t=S.mode==='test';$('#b-run').innerHTML=`<kbd>Space</kbd>${run?'Pause':S.main&&!S.main.done?'Resume':'Run'}`;
+ $('#b-spd').innerHTML=`<kbd>F</kbd>${spd()}/s`;for(const id of ['#b-step','#b-run','#b-ff','#b-test'])$(id).disabled=t;$('#b-reset').disabled=t||!S.main}
+function need(){if(S.ready())return true;const e=S.errs[0];say(`Fix line ${e.ln+1} first: ${e.msg}.`);glow($('#ed'),'var(--rd)');return false}
+function doStep(){if(!need())return;S.step();hl();ctl()}
+function doRun(){if(S.mode==='test')return;if(!need())return;S.run();ctl()}
+function doFast(){if(!need())return;S.fast();ctl()}
+function doReset(){S.reset();anim=null;hl();ctl();say('CPU reset.')}
+function doTest(){if(S.mode==='test')return;if(!need())return;S.test();$('#ov').hidden=true;hl();ctl();say('Testing all five cases…')}
+function doSpeed(){SV.set.spd=(SV.set.spd+1)%SM.SPEEDS.length;S.setRate(spd());save();ctl()}
+$('#b-step').onclick=doStep;$('#b-run').onclick=doRun;$('#b-ff').onclick=doFast;$('#b-reset').onclick=doReset;$('#b-test').onclick=doTest;$('#b-spd').onclick=doSpeed;
+addEventListener('keydown',e=>{if(scr!=='play'||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target===ta)return;
+ const k=e.key.toLowerCase(),ov=!$('#ov').hidden;
+ if(e.target.closest&&e.target.closest('button')&&(k===' '||k==='enter'))return;
+ if(ov&&k==='escape'){closeOv();return}
+ if(k===' '){e.preventDefault();doRun()}else if(k==='s')doStep();else if(k==='f')doSpeed();else if(k==='x')doFast();else if(k==='r')doReset();else if(k==='t')doTest();
+ else if(k==='p'||k==='escape'){if(S.mode==='run'){S.pause();ctl();say('Paused.')}}
+ else if(k==='e'){e.preventDefault();ta.focus()}});
+let sayT=0;function say(m){$('#status').textContent=m;sayT=performance.now()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(S.mode==='run'){S.pause();ctl()}keepCode()}});
+addEventListener('beforeunload',()=>{keepCode();save()});
+
+/* ---------- beats: everything the session reports is shown somewhere ---------- */
+const TAG={level:['LEVEL','var(--ac)'],asm:['ASM','var(--cy)'],syntax:['ERROR','var(--rd)'],progress:['BENCH','var(--gd)'],halt:['DONE','var(--gr)'],crash:['STOP','var(--rd)'],
+ fail:['TEST','var(--rd)'],solve:['PASS','var(--gr)'],star:['STAR','var(--gd)'],unlock:['UNLOCK','var(--ac)'],hint:['HINT','var(--gd)']};
+function feed(kind,text){const t=TAG[kind];if(!t)return;const ol=$('#feed'),li=document.createElement('li');li.innerHTML=`<i style="color:${t[1]}">${t[0]}</i><span>${esc(text)}</span>`;ol.prepend(li);while(ol.children.length>5)ol.lastChild.remove()}
+function onBeat(b,now){const k=b.kind;feed(k,b.text);
+ if(k==='hint'){$('#hint').innerHTML=`<b>Hint:</b> ${esc(b.text)}`;$('#hint').hidden=false;say('Hint: '+b.text);glow($('#hint'),'var(--gd)')}
+ else if(k==='halt'){say(b.text);glow(cv,'#6ef2a0')}
+ else if(k==='crash'){say(b.text);glow(cv,'#ff5d6c');hl()}
+ else if(k==='syntax'||k==='level'||k==='progress'||k==='unlock'||k==='asm')say(b.text);
+  else if(k==='fail'){say(b.text);glow(cv,'#ff5d6c');ctl();hl()}
+ else if(k==='solve'){record();say(b.text);glow(cv,'#6ef2a0')}
+}/* verdict, bench-out, in, out, calc and branch beats are drawn on the canvases */
+function record(){const r=S.result,L=SM.LEVELS[LI],rec=SV.lv[L.id]||(SV.lv[L.id]={st:0,code:null,cyc:null,size:null});
+ r.newCyc=rec.cyc==null||r.cyc<rec.cyc;r.newSize=rec.size==null||r.size<rec.size;
+ rec.st=Math.max(rec.st||0,r.stars);if(r.newCyc)rec.cyc=r.cyc;if(r.newSize)rec.size=r.size;rec.code=ta.value;save();hdr();brief();
+ setTimeout(showResult,RM.matches?0:500)}
+function showResult(){const r=S.result;if(!r||!r.pass||S.mode!=='result'||scr!=='play')return;const L=SM.LEVELS[LI],nx=LI+1<SM.LEVELS.length;
+ const s1=r.cyc<=L.par[0],s2=r.size<=L.par[1];
+ $('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Program accepted"><h3 class="gr">Program accepted</h3>
+  <div class="big" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3-r.stars)}</i></div>
+  <dl><dt>Cases passed</dt><dd>5 / 5 ★</dd><dt>Cycles (average)</dt><dd class="${s1?'gd':''}">${r.cyc} <span class="dim">/ par ${L.par[0]}</span>${s1?' ★':''}${r.newCyc&&r.prev?' <span class="ac">best</span>':''}</dd>
+  <dt>Instructions</dt><dd class="${s2?'gd':''}">${r.size} <span class="dim">/ par ${L.par[1]}</span>${s2?' ★':''}${r.newSize&&r.prev?' <span class="ac">best</span>':''}</dd></dl>
+  <p class="dim" style="margin:0 0 10px;font-size:12.5px">${r.stars===3?'Faster and smaller than par. Lovely code.':!s1&&!s2?'It works! Now try for fewer cycles and fewer instructions.':!s1?'Now see if it can run in fewer cycles.':'Now see if it fits in fewer instructions.'}</p>
+  <div class="row"><button class="btn sm" data-o="edit">Keep editing</button><button class="btn sm" data-o="levels">Levels</button>${nx?`<button class="btn sm pri" data-o="next">Next level</button>`:''}</div></div>`;
+ $('#ov').hidden=false;($('#ov [data-o="next"]')||$('#ov [data-o="edit"]')).focus()}
+function closeOv(){$('#ov').hidden=true;S.closeResult();ctl();ta.focus()}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='edit')closeOv();else if(o==='levels'){$('#ov').hidden=true;S.closeResult();go('levels')}else if(o==='next'){$('#ov').hidden=true;openLevel(LI+1)}});
+function drain(now){
+ for(const e of S.ev.splice(0)){const r=S.ff?999:S.rate;
+  anim=r>30||RM.matches?null:{e,t:now,d:Math.min(260,850/r)};if(e.outV!=null)outAnim={t:now,i:S.main.out.length-1};
+  if(e.bad)glow(cv,'#ff5d6c')}
+ while(bi<S.beats.length)onBeat(S.beats[bi++],now)}
+
+/* ---------- drawing ---------- */
+const MONO='ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace',AC1='#c792ea',GR='#6ef2a0',RD='#ff5d6c',GD='#ffcc4d',CY='#4fd6ff',INK='#d6e2ee',DIM='#6f8196',LN='#1f2d3a';
+function sizeCv(c,h){const r=c.getBoundingClientRect(),dpr=Math.min(3,window.devicePixelRatio||1),w=Math.max(260,Math.round(r.width||600));
+ if(c._w!==w||c._d!==dpr||c._h!==h){c._w=w;c._d=dpr;c._h=h;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px'}
+ const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);return [g,w]}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function txt(g,s,x,y,col,size,al,bold){g.fillStyle=col;g.font=`${bold?'700 ':''}${size}px ${MONO}`;g.textAlign=al||'left';g.textBaseline='middle';g.fillText(s,x,y)}
+function cell(g,x,y,w,h,val,stroke,fill,col,size){rr(g,x,y,w,h,4);g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=1.5;g.stroke();if(val!=null&&val!=='')txt(g,String(val),x+w/2,y+h/2+.5,col,size||(String(val).length>4?10:13),'center',true)}
+const ease=p=>1-(1-p)*(1-p);
+function wrap(g,s,w){const out=[];let line='';for(const word of s.split(' ')){const t=line?line+' '+word:word;if(g.measureText(t).width>w&&line){out.push(line);line=word}else line=t}if(line)out.push(line);return out}
+const MH=300;
+function drawMain(now){const [g,W]=sizeCv(cv,MH);g.fillStyle='#05070b';g.fillRect(0,0,W,MH);
+ const q=S.tq;if(S.mode==='test'||(q&&q.end>=0&&(S.mode==='result'||(!S.main&&S.t-q.end<2.2)))){drawSheet(g,W,now);return}
+ const m=S.main,t=S.T[S.caseI],inp=t.inp,exp=t.exp,ip=m?m.ip:0,out=m?m.out:[],st=m?m.st:[];
+ const e=anim&&now-anim.t<anim.d?anim.e:null,p=e?ease((now-anim.t)/anim.d):1;
+ // input tape
+ txt(g,'INPUT',12,13,DIM,10);txt(g,S.caseI?`case ${S.caseI+1}`:'sample case',W-12,13,DIM,10,'right');
+ const cw=38,ch=26,gp=5,y0=22,fit=Math.max(3,Math.floor((W-24+gp)/(cw+gp)));let off=e&&e.inV!=null?(1-p)*(cw+gp):0;
+ for(let i=-1;i<=fit;i++){const k=ip+i;if(k<0||k>=inp.length)continue;if(i<0&&!off)continue;const x=12+i*(cw+gp)+off;if(x>W-12-cw*.5)break;
+  g.globalAlpha=i<0?1-p:1;cell(g,x,y0,cw,ch,inp[k],i===0?AC1:'#2a3a4a','#0d1218',i===0?'#f4e8ff':INK);g.globalAlpha=1}
+ if(ip>=inp.length&&!(e&&e.inV!=null))txt(g,'(tape empty: the next IN ends the program)',12,y0+ch/2,DIM,11);
+ // stack
+ const sw=Math.min(104,Math.max(80,Math.floor(W*.24))),sx=12,sb=228,sh=15.2,N=SM.STACK;
+ txt(g,'STACK',sx,64,DIM,10);txt(g,`${st.length}/${N}`,sx+sw,64,st.length>=N-1?RD:DIM,10,'right');
+ for(let i=0;i<N;i++){const y=sb-(i+1)*sh;rr(g,sx,y+1,sw,sh-2,3);g.strokeStyle='#141d27';g.lineWidth=1;g.stroke()}
+ const pushed=e?e.push.length:0;
+ for(let i=0;i<st.length;i++){let y=sb-(i+1)*sh,a=1;const fresh=i>=st.length-pushed;if(fresh&&p<1){y-=(1-p)*14;a=.3+.7*p}
+  g.globalAlpha=a;const top=i===st.length-1;rr(g,sx,y+1,sw,sh-2,3);g.fillStyle=top?'#2b1d3b':'#121a23';g.fill();g.strokeStyle=top?AC1:'#33465a';g.lineWidth=top?1.5:1;g.stroke();
+  txt(g,String(st[i]),sx+sw/2,y+sh/2+.5,top?'#f4e8ff':INK,12,'center',top);g.globalAlpha=1}
+ if(e&&p<1&&e.pop.length&&e.op!=='SWAP')e.pop.slice().reverse().forEach((v,j)=>{const y=sb-(st.length-pushed+j+1)*sh-p*16;g.globalAlpha=(1-p)*.8;txt(g,String(v),sx+sw/2,y+sh/2,RD,12,'center',true);g.globalAlpha=1});
+ if(!st.length)txt(g,'empty',sx+sw/2,sb-sh/2,'#2f3f50',11,'center');
+ // CPU box
+ const bx=sx+sw+14,bw=W-12-bx,by=58,bh=172;rr(g,bx,by,bw,bh,8);g.fillStyle='#0a0f15';g.fill();g.strokeStyle=S.mode==='run'?AC1:LN;g.lineWidth=1.5;g.stroke();
+ const P=m?m.prog:S.P.prog,pc=m?m.pc:0;
+ txt(g,'PC',bx+12,by+16,DIM,10);txt(g,String(pc).padStart(2,'0'),bx+32,by+16,AC1,13,'left',true);
+ txt(g,'CYCLES',bx+bw-12-50,by+16,DIM,10,'right');txt(g,String(m?m.cyc:0),bx+bw-12,by+16,INK,13,'right',true);
+ const st8=S.mode==='run'?(S.ff?'FAST-FORWARD':`RUNNING ${S.rate}/s`):!m?'READY':m.done?(m.ok?'FINISHED':'STOPPED'):'PAUSED';
+ const sc=!m?DIM:m.done?(m.ok?GR:RD):S.mode==='run'?AC1:GD;
+ txt(g,st8,bx+12,by+36,sc,11,'left',true);
+ const last=e||(anim&&anim.e)||null;
+ if(last){const op=last.op+(last.arg!=null?' '+last.arg:'');const pulse=e?1+.12*(1-p):1;g.save();g.translate(bx+12,by+64);g.scale(pulse,pulse);txt(g,op,0,0,'#f4e8ff',20,'left',true);g.restore();
+  let fx='';if(last.inV!=null)fx=`read ${last.inV} from the tape`;else if(last.outV!=null)fx=`wrote ${last.outV} ${last.bad?'✗':'✓'}`;else if(last.calc)fx=`${last.calc[0]} ${{ADD:'+',SUB:'−',MUL:'×'}[last.op]} ${last.calc[1]} = ${last.calc[2]}`;
+  else if(last.op==='JZ'||last.op==='JNEG')fx=`${last.test} ${last.op==='JZ'?(last.jump?'is 0':'is not 0'):(last.jump?'is below 0':'is not below 0')}: ${last.jump?'jump':'carry on'}`;else if(last.op==='JMP')fx=`jump to ${last.arg}`;
+  else if(last.op==='PUSH')fx=`pushed ${last.arg}`;else if(last.op==='DUP')fx='copied the top';else if(last.op==='SWAP')fx='swapped the top two';else if(last.op==='OVER')fx='copied the second';else if(last.op==='POP')fx=`dropped ${last.pop[0]}`;else if(last.eof)fx='no input left';
+  txt(g,fx,bx+12,by+88,last.bad?RD:last.calc?GD:last.jump?CY:INK,12)}
+ else txt(g,m?'':'Step or Run to start',bx+12,by+64,DIM,13);
+ if(m&&m.done&&!m.ok){g.font=`12px ${MONO}`;const ls=wrap(g,'Stopped: '+m.msg,bw-24).slice(0,3);ls.forEach((l,i)=>txt(g,l,bx+12,by+116+i*16,RD,12))}
+ else if(m&&m.done){txt(g,`Output matches in ${m.cyc} cycles ✓`,bx+12,by+116,GR,12)}
+ else{const I=P[pc];txt(g,'next',bx+12,by+118,DIM,10);txt(g,I?`line ${I.ln+1}: ${I.op}${I.arg!=null?' '+I.arg:''}`:'(end of program)',bx+48,by+118,I?INK:DIM,12)}
+ // little CPU heartbeat: lit when the CPU is working
+ const lit=S.mode==='run'?.5+.5*Math.sin(now/80):m&&!m.done?.35:.12;g.fillStyle=`rgba(199,146,234,${RM.matches?.6:lit})`;g.beginPath();g.arc(bx+bw-14,by+36,4,0,6.283);g.fill();
+ txt(g,`${P.length} instruction${P.length===1?'':'s'}`,bx+12,by+bh-14,DIM,10);
+ // output tape
+ txt(g,'OUTPUT',12,244,DIM,10);txt(g,`${out.length} / ${exp.length}`,W-12,244,out.length&&out.length===exp.length&&m&&m.ok?GR:DIM,10,'right');
+ const oy=252,oh=24,fitO=Math.max(3,Math.floor((W-24+gp)/(cw+gp)));let s0=Math.max(0,Math.min(out.length-fitO+2,Math.max(exp.length,out.length)-fitO));
+ for(let i=0;i<fitO;i++){const k=s0+i;if(k>=Math.max(exp.length,out.length))break;const x=12+i*(cw+gp);
+  if(k<out.length){const ok=k<exp.length&&out[k]===exp[k];let sc2=1;if(outAnim&&outAnim.i===k&&!RM.matches){const a=(now-outAnim.t)/260;if(a<1)sc2=.6+.4*ease(a)}
+   g.save();g.translate(x+cw/2,oy+oh/2);g.scale(sc2,sc2);cell(g,-cw/2,-oh/2,cw,oh,out[k],ok?GR:RD,ok?'#0e2219':'#2a0e13',ok?'#c9ffe0':'#ffd0d5');g.restore()}
+  else{g.setLineDash([3,3]);rr(g,x,oy,cw,oh,4);g.strokeStyle='#2a3a4a';g.lineWidth=1;g.stroke();g.setLineDash([])}
+  txt(g,k<exp.length?String(exp[k]):'—',x+cw/2,oy+oh+12,k<out.length?(k<exp.length&&out[k]===exp[k]?'#4a8a68':RD):DIM,11,'center')}
+ if(s0>0)txt(g,'…',6,oy+oh/2,DIM,12,'center')}
+function drawSheet(g,W,now){const q=S.tq;txt(g,S.mode==='test'?'TESTING':'TEST RESULTS',12,16,AC1,12,'left',true);
+ const pass=q.res.filter(r=>r.ok).length;txt(g,`${pass} / ${SM.NTEST} passed`,W-12,16,q.i===SM.NTEST?(pass===SM.NTEST?GR:RD):DIM,12,'right',true);
+ for(let i=0;i<SM.NTEST;i++){const y=34+i*50,r=q.res[i],cur=i===q.i&&S.mode==='test';rr(g,12,y,W-24,42,6);g.fillStyle=r?(r.ok?'#0d1d16':'#220d12'):'#0b1016';g.fill();
+  g.strokeStyle=r?(r.ok?GR:RD):cur?AC1:LN;g.lineWidth=1.5;g.stroke();
+  txt(g,`Case ${i+1}`,24,y+15,INK,13,'left',true);txt(g,i?'hidden':'sample',24,y+31,DIM,10);
+  if(r){txt(g,r.ok?'✓ pass':'✗ fail',W-24,y+15,r.ok?GR:RD,13,'right',true);g.font=`11px ${MONO}`;txt(g,r.ok?`${r.cyc} cycles`:(wrap(g,r.msg,W-140)[0]||''),W-24,y+31,r.ok?DIM:'#ff9aa5',11,'right')}
+  else if(cur){const n=Math.floor(now/120)%4;txt(g,'running'+'.'.repeat(n),W-24,y+21,AC1,12,'right')}
+  else txt(g,'waiting',W-24,y+21,DIM,11,'right')}}
+const BH=70;
+function drawBench(now){const [g,W]=sizeCv(bc,BH);g.fillStyle='#05070b';g.fillRect(0,0,W,BH);const B=S.B,k=B.k,t=S.T[k],hid=k>0&&!S.revealed.has(k),m=B.m;
+ const lw=64,rw=W<420?62:84;
+ txt(g,`CASE ${k+1}/${SM.NTEST}`,10,14,AC1,11,'left',true);txt(g,k?(hid?'hidden':'revealed'):'sample',10,30,DIM,10);
+ for(let i=0;i<SM.NTEST;i++){const v=B.res[i];g.fillStyle=v===null?'#24313f':v?GR:RD;g.beginPath();g.arc(14+i*10,50,3.5,0,6.283);g.fill();if(i===k){g.strokeStyle=AC1;g.lineWidth=1.2;g.beginPath();g.arc(14+i*10,50,6,0,6.283);g.stroke()}}
+ const x0=lw+8,x1=W-rw-8,cw=hid?14:22,gp=3,fit=Math.max(2,Math.floor((x1-x0-22+gp)/(cw+gp)));
+ txt(g,'IN',x0,17,DIM,9);txt(g,'OUT',x0,49,DIM,9);
+ const ip=m?m.ip:0;for(let i=0;i<fit;i++){const j=ip+i;if(j>=t.inp.length)break;const x=x0+22+i*(cw+gp);cell(g,x,8,cw,18,hid?'':t.inp[j],i?'#2a3a4a':AC1,'#0d1218',INK,10)}
+ const out=m?m.out:[],n=Math.max(t.exp.length,out.length),s0=Math.max(0,Math.min(out.length-fit+1,n-fit));
+ for(let i=0;i<fit;i++){const j=s0+i;if(j>=n)break;const x=x0+22+i*(cw+gp);
+  if(j<out.length){const ok=j<t.exp.length&&out[j]===t.exp[j];cell(g,x,40,cw,18,hid?'':out[j],ok?GR:RD,ok?'#0e2219':'#2a0e13',ok?'#c9ffe0':'#ffd0d5',10)}
+  else{g.setLineDash([2,3]);rr(g,x,40,cw,18,3);g.strokeStyle='#26323e';g.lineWidth=1;g.stroke();g.setLineDash([])}}
+ // verdict
+ const rx=W-rw-4;
+ if(S.mode==='run'||S.mode==='test'){g.fillStyle='rgba(5,7,11,.75)';g.fillRect(0,0,W,BH);txt(g,S.mode==='run'?'paused while the CPU runs':'paused while testing',W/2,BH/2,DIM,11,'center');return}
+ if(B.wait>0){txt(g,'assembling…',rx+rw/2,BH/2,CY,11,'center');return}
+ if(B.hold>0&&B.last){const ok=B.last.ok;rr(g,rx,16,rw-4,38,6);g.fillStyle=ok?'#0e2219':'#2a0e13';g.fill();g.strokeStyle=ok?GR:RD;g.lineWidth=1.5;g.stroke();
+  txt(g,ok?'PASS':'FAIL',rx+(rw-4)/2,29,ok?GR:RD,12,'center',true);txt(g,ok?`${B.last.cyc} cyc`:short(B.last.end),rx+(rw-4)/2,44,ok?DIM:'#ff9aa5',9,'center')}
+ else{txt(g,'RUNNING',rx+(rw-4)/2,26,AC1,10,'center',true);txt(g,`${m?m.cyc:0} cyc`,rx+(rw-4)/2,42,DIM,10,'center');
+  const pr=B.dur?Math.min(1,B.el/B.dur):0;g.fillStyle='#1b2430';g.fillRect(rx+6,54,rw-16,3);g.fillStyle=AC1;g.fillRect(rx+6,54,(rw-16)*pr,3)}}
+const short=end=>({wrong:'wrong value',extra:'too many',short:'too few',under:'stack empty',over:'overflow',big:'too big',slow:'too slow'})[end]||'fail';
+
+/* ---------- loop ---------- */
+function frame(now){const dt=Math.min(.1,(now-(lastNow||now))/1000);lastNow=now;
+ if(scr==='play'&&!document.hidden){const was=S.mode;S.tick(dt);drain(now);drawMain(now);drawBench(now);
+  const k=pcLine()+'/'+crashLine();if(k!==hlKey)hl();if(S.mode!==was)ctl();
+  if(S.stats.runs!==statT[0]||S.stats.tests!==statT[1]||(S.mode!==was&&S.stats.steps!==statT[2])){SV.stats.runs+=S.stats.runs-statT[0];SV.stats.tests+=S.stats.tests-statT[1];SV.stats.steps+=S.stats.steps-statT[2];statT=[S.stats.runs,S.stats.tests,S.stats.steps];save()}}
+ requestAnimationFrame(frame)}
+addEventListener('resize',()=>{cv._w=0;bc._w=0});
+go('levels');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='stackmachine',NAME='Stack Machine',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

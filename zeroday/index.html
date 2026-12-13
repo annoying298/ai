@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['zeroday']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zero Day Desk</title>
+<meta name="claude:search" content="A management game with story choices about running a small security research lab for one year. Hire researchers, point them at routers, a banking app, smart fridges, a car, a hospital pump and a voting kiosk, then decide what to do with every bug: bug bounty, coordinated disclosure, publishing or holding it, while vendors, the public and governments react. Dark terminal look with live progress bars, dilemma cards, a calendar of deadlines and talks, and nine endings to collect.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#ff5d6c;--acs:rgba(255,93,108,.16);--cy:#4fd6ff;--gr:#6ef2a0;--pu:#b99bff;--gd:#ffcc4d;--or:#ff9a3c}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#cf2a3e;--acs:rgba(207,42,62,.10);--cy:#0a7aab;--gr:#16824a;--pu:#6a46c4;--gd:#946800;--or:#b35a00}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap;position:relative;z-index:5}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer;text-align:left}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acs);border-color:var(--ac);color:var(--ink);font-weight:700}
+.btn.on{border-color:var(--ac);color:var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1280px;margin:0 auto;padding:14px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.ac{color:var(--ac)}.gd{color:var(--gd)}.cy{color:var(--cy)}.pu{color:var(--pu)}.or{color:var(--or)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2 small{color:var(--dim);letter-spacing:.04em;text-transform:none;font-weight:400;margin-left:auto}
+/* title */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(28px,6vw,54px);letter-spacing:.22em;font-weight:800;color:var(--ac);text-shadow:0 0 24px var(--acs);margin:0 0 6px;padding-left:.22em}
+.hero p{max-width:680px;margin:8px auto;color:var(--dim)}
+.hero .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 4px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+details.box summary{cursor:pointer;color:var(--ac);font-weight:700}
+details.box ul{margin:10px 0 0;padding-left:20px;color:var(--dim);font-size:14px}details.box li{margin:4px 0}details.box li b{color:var(--ink)}
+.ends{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
+.end{border:1px dashed var(--line);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--dim)}
+.end.got{border-style:solid;border-color:var(--ac);color:var(--ink)}.end b{display:block}
+.kv{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:6px}.kv b{color:var(--ink)}
+/* play */
+.hud{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.hud .st{display:flex;flex-direction:column;min-width:64px}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px}
+.yb{width:150px;height:6px;background:var(--pane2);border-radius:3px;margin-top:5px;overflow:hidden;position:relative}.yb i{display:block;height:100%;background:var(--ac);width:0}
+.reps{display:flex;gap:12px;flex-wrap:wrap}
+.rep{min-width:118px}.rep .rb{height:7px;background:var(--pane2);border-radius:4px;position:relative;margin-top:4px;overflow:hidden}
+.rep .rb::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line)}
+.rep .rb i{position:absolute;top:0;bottom:0;border-radius:4px;transition:all .4s}
+.rep b{font-size:13px}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.grid{display:grid;gap:12px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);grid-template-areas:"desk tg team" "feed tg team" "feed cal bugs";align-items:start}
+#p-desk{grid-area:desk}#p-tg{grid-area:tg}#p-team{grid-area:team}#p-cal{grid-area:cal}#p-bugs{grid-area:bugs}#p-feed{grid-area:feed}
+@media (max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"desk desk" "tg team" "cal bugs" "feed feed"}}
+@media (max-width:720px){#toasts{left:12px;right:12px;max-width:none}.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"desk" "tg" "team" "cal" "bugs" "feed"}main{padding:10px}.hud{gap:10px}.ctl{margin-left:0}}
+/* desk & cards */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{font-size:12px;padding:3px 8px}
+.card{border:1px solid var(--line);border-left:4px solid var(--c,var(--ac));border-radius:10px;padding:12px 14px;background:var(--pane2);animation:cin .35s ease-out}
+@keyframes cin{from{transform:translateY(8px);opacity:.45}to{transform:none;opacity:1}}
+.card .tag{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--c,var(--ac))}
+.card h3{margin:4px 0 4px;font-size:16px;line-height:1.3}
+.card .meta{font-size:12.5px;color:var(--dim)}
+.card p{margin:8px 0;font-size:14px}
+.tmr{height:4px;background:var(--line);border-radius:2px;margin:8px 0 10px;overflow:hidden}.tmr i{display:block;height:100%;background:var(--c,var(--ac));width:100%}
+.opts{display:grid;gap:7px}
+.opt{display:block;width:100%}
+.opt b{font-size:14px}.opt small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px;padding-left:28px}
+.opt .why{color:var(--or)}
+.card details{margin-top:8px;font-size:13px;color:var(--dim)}.card summary{cursor:pointer;color:var(--ink)}
+.empty{color:var(--dim);font-size:14px;padding:16px 4px;text-align:center}
+.empty .rd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gr);margin-right:6px;animation:blk 1.6s infinite}
+@keyframes blk{50%{opacity:.25}}
+/* targets */
+.tgs{display:grid;gap:8px}
+.tg{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--pane2);display:grid;grid-template-columns:34px 1fr;gap:4px 10px}
+.tg.flash{animation:fl .9s ease-out}
+#p-desk.ping{animation:fl 1s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 0 var(--ac)}100%{box-shadow:0 0 0 10px transparent}}
+.tg svg{width:34px;height:34px;color:var(--dim);grid-row:span 2}
+.tg.act svg{color:var(--ac)}
+.tg .nm{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.tg .nm b{font-size:14px}.tg .nm span{font-size:12px;color:var(--dim)}
+.tags{font-size:11.5px;color:var(--dim);display:flex;gap:5px;flex-wrap:wrap}
+.tags span{border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.pg{grid-column:1/-1;height:9px;background:var(--bg);border:1px solid var(--line);border-radius:5px;position:relative;overflow:hidden}
+.pg i{position:absolute;left:0;top:0;bottom:0;background:var(--ac);opacity:.85}
+.pg.on i{background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.18) 6px 12px);background-size:17px 17px;animation:mv 1s linear infinite}
+@keyframes mv{to{background-position:17px 0}}
+.pg s{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.tg .ft{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px}
+.chip{border:1px solid var(--line);border-radius:12px;padding:0 8px;font-size:12px;background:var(--pane)}
+.tg.lock{opacity:.85}.tg.lock .pg{display:none}
+/* team */
+.rs{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:8px;background:var(--pane2)}
+.rs .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rs .h b{font-size:14px}
+.tr{font-size:11.5px;color:var(--pu);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.sks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 4px;font-size:11px;color:var(--dim)}
+.sks span i{display:block;height:5px;background:var(--line);border-radius:3px;margin-top:2px;position:relative;overflow:hidden}
+.sks span i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--cy)}
+.en{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.en i{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden;position:relative}.en i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--gr)}
+.rs .row{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;font-size:13px}
+select{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:4px 6px;max-width:100%}
+.cand{border:1px dashed var(--line);border-radius:9px;padding:8px 10px;margin-bottom:8px}
+h2.sub{margin-top:14px}
+/* calendar, bugs, feed */
+.cal{list-style:none;margin:0;padding:0;font-size:13px}
+.cal li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.cal li:last-child{border:0}
+.cal .w{min-width:58px;color:var(--dim);font-size:12px}
+.cal .in{margin-left:auto;font-size:11.5px;color:var(--dim);white-space:nowrap}
+.cal li.soon .in{color:var(--or);font-weight:700}
+.yr{position:relative;height:16px;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.yr i{position:absolute;bottom:-1px;width:2px;height:8px;background:var(--dim)}
+.yr i.c{background:var(--pu)}.yr i.e{background:var(--gd);height:12px}
+.yr b{position:absolute;bottom:-4px;width:2px;height:16px;background:var(--ac)}
+.bugs{list-style:none;margin:0;padding:0;font-size:13px}
+.bugs li{padding:6px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center}
+.bugs li:last-child{border:0}
+.bugs .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bugs .s{grid-column:2/-1;font-size:11.5px;color:var(--dim)}
+.sv{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 5px;color:#07090d}
+.sv0{background:var(--cy)}.sv1{background:var(--gd)}.sv2{background:var(--or)}.sv3{background:var(--ac)}
+:root[data-mode=light] .sv{color:#fff}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;max-height:420px;overflow:auto}
+.feed li{padding:4px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.feed .w{color:var(--dim);min-width:38px;font-size:11.5px}
+.feed li.note{color:var(--dim)}
+.feed li.new{animation:cin .4s ease-out}
+.k-bad{color:var(--or)}.k-good{color:var(--gr)}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.status{font-size:13px;color:var(--dim);min-height:20px;margin:-4px 0 10px}
+#toasts{position:fixed;right:12px;bottom:12px;z-index:50;display:flex;flex-direction:column-reverse;gap:6px;max-width:min(360px,calc(100vw - 24px));pointer-events:none}
+.toast{background:var(--pane);border:1px solid var(--line);border-left:3px solid var(--c,var(--ac));border-radius:8px;padding:7px 11px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:tin .3s ease-out}
+.toast.out{opacity:0;transition:opacity .4s}
+@keyframes tin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.paused{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;background:var(--pane);border:1px solid var(--gd);color:var(--gd);border-radius:8px;padding:4px 12px;font-size:13px;font-weight:700;letter-spacing:.1em}
+/* end */
+.res{max-width:720px;margin:20px auto;text-align:center}
+.res .eh{font-size:clamp(24px,5vw,40px);color:var(--ac);letter-spacing:.12em;margin:4px 0}
+.res dl{display:grid;grid-template-columns:1fr auto;gap:5px 16px;text-align:left;max-width:420px;margin:14px auto;font-size:14px}.res dt{color:var(--dim)}.res dd{margin:0;text-align:right}
+.res .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>ZERO DAY DESK</h1>
+ <button class="btn sm" id="b-menu" hidden>Menu</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+</header>
+<div id="live" aria-live="polite"></div>
+<div id="toasts" aria-hidden="true"></div>
+<div class="paused" id="pz" hidden>PAUSED</div>
+<main>
+ <section id="s-title">
+  <div class="hero"><div class="logo">ZERO DAY DESK</div>
+   <p>You run a small security research lab for one year. Hire researchers, point them at real-world gadgets, and decide what happens to every bug they find. Vendors, the public and governments all remember what you did.</p>
+   <div class="row" id="t-btns"></div></div>
+  <div class="how">
+   <div class="box"><h2>Research</h2><p><b>Hire</b> researchers and assign each to a target. Their skills (<b>hardware, networks, apps, crypto</b>) decide how fast the progress bar fills. A full bar is a bug.</p></div>
+   <div class="box"><h2>Decide</h2><p>Every bug lands on your desk as a card: <b>bug bounty</b>, <b>coordinated disclosure</b> with a 90-day deadline, <b>publish now</b>, or <b>sit on it</b>. Each one has a cost.</p></div>
+   <div class="box"><h2>Survive the year</h2><p>A week passes every 5 seconds. Pay salaries, watch the <b>calendar</b> for deadlines and conference talks, handle incidents, and reach one of <b>nine endings</b>.</p></div>
+  </div>
+  <details class="box"><summary>Responsible disclosure in one minute</summary><ul>
+   <li><b>Coordinated disclosure:</b> report privately, give the vendor time to fix it (90 days is a common standard), then publish so defenders learn from it.</li>
+   <li><b>Bug bounties</b> pay for valid reports that are in scope. You follow the program's rules, which may limit what you can publish.</li>
+   <li><b>Full disclosure</b> (publishing at once) warns everyone but hands attackers a head start. Most researchers keep it for vendors who refuse to engage.</li>
+   <li><b>CVSS</b> rates severity from 0 to 10. A <b>CVE</b> ID gives each public bug one shared name.</li>
+   <li><b>CERTs</b> (national computer emergency response teams) help when a vendor goes silent, or when regulators must be involved, as with medical devices.</li>
+   <li>Only test what you own or are allowed to test. Never sell bugs to brokers or criminals: this game has no such button on purpose.</li>
+  </ul></details>
+  <div class="box" style="margin-top:12px"><h2>Endings <small id="t-endc"></small></h2><div class="ends" id="t-ends"></div><div class="kv dim" id="t-stats"></div></div>
+ </section>
+
+ <section id="s-play" hidden>
+  <div class="hud" id="hud"></div>
+  <div class="status" id="status"></div>
+  <div class="grid">
+   <section class="box" id="p-desk" aria-label="Desk"></section>
+   <section class="box" id="p-tg" aria-label="Targets"><h2>Targets</h2><div class="tgs" id="tgs"></div></section>
+   <section class="box" id="p-team" aria-label="Team"></section>
+   <section class="box" id="p-cal" aria-label="Calendar"></section>
+   <section class="box" id="p-bugs" aria-label="Bug tracker"></section>
+   <section class="box" id="p-feed" aria-label="Lab log"><h2>Lab log</h2><ul class="feed" id="feed"></ul></section>
+  </div>
+ </section>
+
+ <section id="s-end" hidden><div class="box res" id="res"></div></section>
+</main>
+
+<script id="core">
+/* ---------- rules: no page access, so the whole year can be simulated headless ---------- */
+const ZD=(()=>{
+const WK=5,YEAR=52,CARDW=6,DESKS=5,KEY='zeroday.save.v1',RENT=[2,3],ELECTION=44,LEASE=27;
+const SK=['hw','net','app','cry'],SKN={hw:'Hardware',net:'Networks',app:'Apps',cry:'Crypto'},SKS={hw:'HW',net:'NET',app:'APP',cry:'CRY'};
+const SEV=['Low','Medium','High','Critical'],CV=[[2,3.9],[4,6.9],[7,8.9],[9,10]],SEVW=[.25,.55,1,1.6];
+const REPN={v:'Vendors',p:'Public',g:'Government'};
+const TRAITS={founder:{n:'Founder',d:'That is you. Cheap, but needs rest like anyone.'},
+ owl:{n:'Night owl',d:'30% faster, tires 50% sooner.'},meth:{n:'Methodical',d:'15% slower, but finds more severe bugs.'},
+ fuzz:{n:'Fuzzing fan',d:'25% faster on hardware and network targets.'},writer:{n:'Report writer',d:'Vendors fix their bugs 30% sooner; bounties +25%.'},
+ speaker:{n:'Speaker',d:'Talks on their bugs earn 50% more fame.'},mentor:{n:'Mentor',d:'Teammates on the same target work 15% faster.'},
+ steady:{n:'Steady',d:'Tires half as fast.'}};
+const TRAIT_IDS=['owl','meth','fuzz','writer','speaker','mentor','steady'];
+const TG=[
+ {id:'router',n:'Home routers',short:'routers',v:'Linkwell',w:{hw:.4,net:.6},eff:44,val:40,users:'40M homes',gear:2,bounty:[3,8,18,35],nda:false,ignore:.25,patch:[3,8],legal:.12,sev:[3,4,2.5,.9],
+  info:'Cheap, everywhere and rarely updated. A classic first target.',
+  bugs:['Command injection in the admin page ping tool','Hard-coded support password in the firmware','UPnP lets any website open ports','Stack overflow in the DHCP client','Firmware updates are not signed','Admin page has no CSRF protection','Guest Wi-Fi can reach the admin page'],
+  leads:['unpacked the router firmware','found a crash while fuzzing the admin page','spotted a suspicious hidden URL','got a serial console on the circuit board']},
+ {id:'bank',n:'Banking app',short:'banking app',v:'Northmere Bank',w:{app:.6,cry:.4},eff:58,val:30,users:'8M customers',gear:0,bounty:[5,15,40,80],nda:true,ignore:.08,patch:[2,5],legal:.3,sev:[3.5,4,2,.6],
+  info:'Big bounties, strict rules (NDA). Only ever test with your own account.',
+  bugs:['Changing an account number shows another customer\'s statements','App accepts any TLS certificate on public Wi-Fi','Session token still works after logout','PIN lockout resets when the app restarts','Debug logs contain full card numbers','A deep link opens transfers without logging in again','Password reset codes never expire'],
+  leads:['mapped the app\'s API with a test account','decompiled the app and found a debug flag','noticed odd IDs in transfer requests','found a custom TLS check worth a closer look']},
+ {id:'fridge',n:'Smart fridges',short:'fridges',v:'Frostbyte',w:{hw:.5,net:.3,app:.2},eff:34,val:10,users:'3M kitchens',gear:3,bounty:null,nda:false,ignore:.55,patch:[6,14],legal:.05,sev:[2,4,3,1],
+  info:'Easy to hack, hard to get fixed: no bounty, and the vendor often ignores mail.',
+  bugs:['Telnet is open with a default password','Cloud API returns every owner\'s email address','Firmware downloads over plain HTTP','The door camera stream needs no login','Pairing code is the serial number on the back','Shopping-list sync runs any script it receives'],
+  leads:['found a debug port on the fridge board','captured the fridge talking to its cloud','dumped the flash chip','guessed the cloud API\'s naming scheme']},
+ {id:'car',n:'Car infotainment',short:'head unit',v:'Veloce Motors',w:{hw:.5,net:.3,cry:.2},eff:68,val:35,users:'2M cars',gear:25,bounty:[4,12,30,55],nda:false,ignore:.25,patch:[6,12],legal:.45,sev:[2.5,4,2.5,1],
+  info:'Safety matters and the lawyers are quick. Fixes need over-the-air updates or dealer visits.',
+  bugs:['Bluetooth stack overflow while pairing','Infotainment can send messages onto the car\'s CAN bus','Over-the-air updates skip the signature check','A hidden USB debug shell is still enabled','Companion app unlocks cars with guessable IDs','Hotspot password is derived from the VIN'],
+  leads:['got a scrapyard head unit booting on the bench','unpacked an update package','mapped the CAN gateway','found a hidden engineering menu']},
+ {id:'pump',n:'Hospital infusion pump',short:'infusion pump',v:'Medilyne',w:{hw:.5,net:.3,cry:.2},eff:74,val:60,users:'400k patients',gear:15,need:15,bounty:null,nda:false,ignore:.3,patch:[8,16],legal:.25,sev:[2,4,2.5,1],sens:1,
+  info:'Patients depend on it. Fixes need regulator sign-off, so they are slow. Gear needs Gov 15 or a hospital partner.',
+  bugs:['Drug library updates are accepted without authentication','Dose limits are only enforced in the touchscreen','Hard-coded Telnet login on the network module','Wi-Fi passwords stored in plain text','Maintenance port allows a firmware downgrade'],
+  leads:['read the regulator filings for the pump','got the pump\'s network module talking','dumped the drug library format','found a maintenance mode']},
+ {id:'vote',n:'E-voting kiosk',short:'voting kiosk',v:'CivicBallot',w:{hw:.4,cry:.4,app:.2},eff:70,val:50,users:'12M voters',gear:8,need:25,bounty:null,nda:false,ignore:.45,patch:[6,14],legal:.5,sev:[2,4,3,1.2],sens:1,
+  info:'Needs official permission: Gov 25 or an invitation. The election is in week 44.',
+  bugs:['Every kiosk signs results with one shared key','Admin smart cards can be cloned','The audit log can be edited without a trace','Boot loader does not verify the operating system','USB port autoruns updates from any drive'],
+  leads:['studied the certification report','got a kiosk booting on the bench','extracted the results file format','found where the signing key lives']},
+];
+const TGI={};for(const T of TG)TGI[T.id]=T;
+const CONF=[{w:6,n:'FrostCon'},{w:14,n:'Spring Patch Summit'},{w:22,n:'Harbor Sec'},{w:30,n:'Hack the Coast'},{w:38,n:'Ironclad Conf'},{w:47,n:'Last Call Summit'}];
+const NAMES=['Ana','Bo','Chidi','Dara','Eitan','Femi','Greta','Hiro','Ines','Jun','Kofi','Lena','Mateo','Nadia','Oskar','Priya','Quinn','Rosa','Sami','Tove','Uma','Viktor','Wen','Yara','Zeke','Aiko','Bram','Cyra','Dev','Elif'];
+const ENDS={
+ bust:{n:'Lights Out',d:'The money ran out and the lab closed. Salaries arrive every week; bounties and contracts keep the lights on.'},
+ gold:{n:'The Gold Standard',d:'Vendors, the public and governments all trust you. Labs around the world copy your disclosure policy.'},
+ vendor:{n:'Trusted Partner',d:'Vendors call you first. Quiet, well paid, and your reports get things fixed before anyone hears about them.'},
+ public:{n:'People\'s Champion',d:'People follow your advisories and your talks pack rooms. Vendors grumble; users are safer.'},
+ gov:{n:'National Asset',d:'Regulators and the national CERT bring you the hard cases: hospitals, cars and elections.'},
+ notorious:{n:'Notorious',d:'Everyone knows your name, few trust it. Your surprise disclosures made headlines and enemies.'},
+ outcast:{n:'Burned Bridges',d:'Nobody wants to work with you any more. The lab survives, alone.'},
+ quiet:{n:'Quiet Year',d:'The lab survived, but few bugs got fixed. Next year, get more reports out of the door.'},
+ steady:{n:'Steady Hands',d:'A solid year: bugs found, fixes shipped, no disasters. A respectable lab.'}};
+const TEACH={
+ bounty:'Bug bounty programs pay for valid reports inside their scope. In return you follow their rules, which can include a non-disclosure agreement (NDA) about the details.',
+ private:'With no bounty program you can still email the vendor\'s security contact (often listed in a security.txt file). Without a deadline, some vendors simply never reply.',
+ cvd:'Coordinated vulnerability disclosure: tell the vendor privately and agree a date, commonly 90 days, when the details go public, fixed or not. The deadline gives vendors a reason to act, and most fix in time.',
+ pub:'Full disclosure means publishing at once. It warns defenders and pressures the vendor, but attackers can use the bug before a patch exists. Most researchers keep this for vendors who refuse to engage.',
+ sit:'Holding a bug lets you write a stronger report, but someone else may find it too (a "collision"), or criminals may already be using it. Users stay exposed while you wait.',
+ due:'Publishing at the deadline is standard practice. A good advisory explains the risk and the workarounds, and leaves out a ready-made exploit. Short extensions are common when a fix is nearly ready; a CERT can step in when a vendor stays silent.',
+ extask:'Many disclosure policies grant a short grace period (often 14 days) when the vendor shows a patch is scheduled. Endless extensions leave users exposed.',
+ shady:'Exploit brokers resell bugs to whoever pays, which can include spyware makers and criminals. Ethical researchers refuse; reporting the approach helps authorities track that market.',
+ law:'Legal threats against researchers happen. Safe-harbor promises in disclosure policies protect good-faith research, and digital-rights groups often help researchers who are threatened.',
+ press:'Talk to reporters about the impact and the fix. Never explain how to exploit a bug that is not patched yet.',
+ cfp:'Conference talks share what was learned after a fix, so other developers avoid the same mistakes.',
+ offer:'Paid work keeps a lab alive, but every week on a contract is a week not spent on your own research.'};
+
+/* ---------- small helpers ---------- */
+function rng(g){let t=(g.seed=(g.seed+0x6D2B79F5)|0);t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+const pick=(g,a)=>a[Math.floor(rng(g)*a.length)];
+const r1=x=>Math.round(x*10)/10;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function wpick(g,ws){let s=0;for(const w of ws)s+=w;let x=rng(g)*s;for(let i=0;i<ws.length;i++){x-=ws[i];if(x<0)return i}return ws.length-1}
+function M(g,k){let x=1;for(const m of g.mods)if(m.k===k&&m.u>g.t)x*=m.x;return x}
+function mod(g,k,x,wks){g.mods.push({k,x,u:g.t+wks*WK});g.mods=g.mods.filter(m=>m.u>g.t)}
+const week=g=>Math.min(YEAR,g.wk+1);
+const tier=v=>v>=50?'Trusted':v>=20?'Friendly':v<=-40?'Hostile':v<=-10?'Wary':'Neutral';
+const fmtK=k=>{const a=Math.abs(k),s=k<0?'−':'';return a>=1000?`${s}$${(a/1000).toFixed(2)}M`:`${s}$${Math.round(a)}k`};
+const payM=g=>(1+g.fame/40+Math.max(0,g.rep.v)/100)*M(g,'pay');
+const isNoPub=(g,id)=>(g.noPub[id]||0)>g.t;
+const burn=g=>r1(g.rent+g.res.reduce((a,r)=>a+r.sal,0)-Math.max(0,g.rep.p-10)*.15);
+
+function beat(g,kind,text,x){const e=Object.assign({t:Math.round(g.t*100)/100,kind,text,n:++g.seq,wk:week(g)},x||{});g.beats.push(e);g.feed.push(e);g.lastBeat=g.t;g.quiet=3+rng(g)*1.4;return e}
+function note(g,text,x){g.feed.push(Object.assign({t:Math.round(g.t*100)/100,kind:'note',text,n:++g.seq,wk:week(g),note:1},x||{}))}
+function addRep(g,k,d){if(!d)return;const a=tier(g.rep[k]);g.rep[k]=clamp(Math.round(g.rep[k]+d),-100,100);const b=tier(g.rep[k]);
+ if(a!==b){const lvl=['Hostile','Wary','Neutral','Friendly','Trusted'];const better=lvl.indexOf(b)>lvl.indexOf(a);
+  const what={v:{Friendly:'vendor pentest contracts can now come your way',Trusted:'vendors may offer retainers'},p:{Friendly:'readers start donating, and a hospital may lend you gear',Trusted:'keynote invitations open up'},
+   g:{Friendly:'CERT grants open up, and pump gear needs only Gov 15',Trusted:'the national CERT treats you as a partner'}}[k][b];
+  beat(g,better?'unlock':'warning',`${REPN[k]} now see you as ${b}.${better&&what?' '+what[0].toUpperCase()+what.slice(1)+'.':!better?' Expect a colder reception.':''}`,{good:better?1:0,bad:better?0:1})}}
+
+/* ---------- people ---------- */
+function mkRes(g,q){const sk={};for(const s of SK)sk[s]=clamp(1+Math.floor(rng(g)*(1.6+q*2.4)),1,5);
+ const sp=pick(g,SK);sk[sp]=clamp(sk[sp]+1+(rng(g)<q?1:0),1,5);
+ const used=new Set([...g.res,...g.cand].map(r=>r.n));const free=NAMES.filter(n=>!used.has(n));
+ const n=free.length?pick(g,free):'Alex',tr=pick(g,TRAIT_IDS),sum=SK.reduce((a,s)=>a+sk[s],0);
+ const sal=r1((.2+sum*.16+(tr==='writer'||tr==='mentor'?.3:0))*M(g,'sal'));
+ return {id:++g.uid,n,sk,tr,sal,fee:Math.round(sal*3),en:100,as:null,brk:0,xp:0,bugs:0,prev:null,ct:null,exp:g.t+8*WK}}
+function addCand(g,q){if(g.cand.length>=3)return null;const c=mkRes(g,q==null?clamp(.2+g.fame/70+rng(g)*.45,0,1):q);g.cand.push(c);return c}
+function hire(g,id){const c=g.cand.find(x=>x.id===id);if(!c)return {ok:false,why:'That applicant is gone.'};
+ if(g.res.length>=DESKS)return {ok:false,why:`All ${DESKS} desks are full.`};if(g.money<c.fee)return {ok:false,why:'Not enough money for the signing fee.'};
+ g.money=r1(g.money-c.fee);g.cand=g.cand.filter(x=>x!==c);delete c.exp;g.res.push(c);note(g,`${c.n} joined the lab (${TRAITS[c.tr].n}).`);return {ok:true,r:c}}
+function fire(g,id){const r=g.res.find(x=>x.id===id);if(!r||r.founder)return {ok:false,why:'You cannot fire yourself.'};if(r.ct)return {ok:false,why:'They are on a contract.'};
+ g.money=r1(g.money-r.sal*2);g.res=g.res.filter(x=>x!==r);note(g,`${r.n} left with two weeks' severance.`);return {ok:true}}
+function assign(g,id,tg){const r=g.res.find(x=>x.id===id);if(!r)return {ok:false,why:''};if(r.ct)return {ok:false,why:'On a contract.'};
+ if(tg&&(!TGI[tg]||!g.gear[tg]))return {ok:false,why:'You need test gear for that target first.'};r.as=tg||null;return {ok:true}}
+function canBuy(g,id){const T=TGI[id];if(!T)return {ok:false,why:''};if(g.gear[id])return {ok:false,why:'Owned'};
+ const cost=Math.round(T.gear*M(g,'gear'));
+ if(T.need&&g.rep.g<T.need&&!g.perm[id])return {ok:false,cost,why:id==='pump'?`Needs Gov ${T.need} or a hospital partner`:`Needs Gov ${T.need} or an official invitation`};
+ if(g.money<cost)return {ok:false,cost,why:'Not enough money'};return {ok:true,cost}}
+function buyGear(g,id){const c=canBuy(g,id);if(!c.ok)return c;g.money=r1(g.money-c.cost);g.gear[id]=1;note(g,`Test gear for the ${TGI[id].short} arrived${c.cost?` (−$${c.cost}k)`:''}.`);return c}
+function power(g,r,T){if(r.as!==T.id||r.brk>g.t||r.ct)return 0;let m=0;for(const s in T.w)m+=T.w[s]*r.sk[s];let x=m*4;
+ if(r.tr==='owl')x*=1.3;else if(r.tr==='meth')x*=.85;else if(r.tr==='fuzz'&&(T.w.hw||0)+(T.w.net||0)>=.7)x*=1.25;
+ if(r.en<30)x*=.6;if(g.res.some(o=>o!==r&&o.as===T.id&&o.tr==='mentor'&&o.brk<=g.t&&!o.ct))x*=1.15;return x*M(g,'spd:'+T.id)}
+const effort=(g,T)=>T.eff*Math.pow(1.2,g.tgs[T.id].n)*M(g,'eff:'+T.id);
+function avail(g){const f=g.res.filter(r=>!r.ct&&r.brk<=g.t);if(!f.length)return null;
+ return f.find(r=>!r.as)||f.slice().sort((a,b)=>(TGI[a.as]?power(g,a,TGI[a.as]):0)-(TGI[b.as]?power(g,b,TGI[b.as]):0))[0]}
+
+/* ---------- game ---------- */
+function newGame(seed){seed=(seed>>>0)||1;
+ const g={v:1,seed,t:0,wk:0,done:false,end:null,money:100,rent:RENT[0],rep:{v:0,p:0,g:0},fame:0,impact:0,
+  res:[],cand:[],bugs:[],cards:[],beats:[],feed:[],mods:[],sched:[],inc:[],gear:{router:1},perm:{},noPub:{},tgs:{},used:{},news:[],cool:{},
+  uid:0,seq:0,lastBeat:0,quiet:3,debt:0,warnRun:-99,nextOffer:3*WK,nextCand:3*WK,st:{found:0,fixed:0,talks:0,bounty:0,contracts:0,wild:0,pub:0,cvd:0}};
+ for(const T of TG){g.tgs[T.id]={p:0,n:0,l:0};g.used[T.id]=[]}
+ g.res.push({id:++g.uid,n:'You',sk:{hw:3,net:3,app:2,cry:2},tr:'founder',sal:1.5,en:100,as:'router',brk:0,xp:0,bugs:0,prev:null,ct:null,founder:1});
+ addCand(g,.3);addCand(g,.5);
+ beat(g,'calendar','Week 1. Your lab opens its doors. You start by poking at home routers.');return g}
+
+function found(g,T){const fs=g.res.filter(r=>power(g,r,T)>0);let f=null;
+ if(fs.length){const ws=fs.map(r=>power(g,r,T));f=fs[wpick(g,ws)]}
+ let sev=wpick(g,T.sev);if(f&&f.tr==='meth'&&rng(g)<.4)sev=Math.min(3,sev+1);
+ const u=g.used[T.id],left=T.bugs.filter(x=>!u.includes(x));let title=left.length?pick(g,left):pick(g,T.bugs)+' (variant)';u.push(title);
+ const cv=r1(CV[sev][0]+rng(g)*(CV[sev][1]-CV[sev][0]));
+ const b={id:++g.uid,tg:T.id,sev,cv,title,st:'new',t0:g.t,fid:f?f.id:0,fn:f?f.n:'The team',q:1,talk:0,ext:0,how:'',cve:'',ackAt:0,patchAt:0,due:0,lawAt:0,ignored:0,eng:0,wild:0,dueOpen:0,warned:0,asked:0,cert:0,silAt:0};
+ g.bugs.push(b);g.st.found++;if(f){f.bugs++;f.xp+=20}
+ addCard(g,'bug',{b:b.id},'bug',`${b.fn==='You'?'You':b.fn} found a ${SEV[sev]} bug in the ${T.short}: ${title}.`,{sev})}
+function addCard(g,k,data,kind,text,x){const c=Object.assign({id:++g.uid,k,t0:g.t,exp:g.t+CARDW*WK},data);g.cards.push(c);beat(g,kind,text,Object.assign({card:c.id},x||{}));return c}
+const optional=g=>g.cards.filter(c=>c.k==='offer'||c.k==='press'||c.k==='shady').length;
+const B=(g,id)=>g.bugs.find(b=>b.id===id);
+const LIVE=new Set(['bounty','private','cvd','public']);
+function cve(g,b){if(!b.cve)b.cve='CVE-2027-'+(10000+Math.floor(rng(g)*89999))}
+function patchWks(g,b){const T=TGI[b.tg],f=g.res.find(r=>r.id===b.fid);return (T.patch[0]+rng(g)*(T.patch[1]-T.patch[0]))*M(g,'pat:'+T.id)*(f&&f.tr==='writer'?.7:1)}
+function ignoreP(g,T){return clamp(T.ignore*M(g,'ign:'+T.id)*(1-g.rep.v/120),.02,.9)}
+function engage(g,b,ackIn){b.eng=1;b.ignored=0;b.ackAt=g.t+ackIn*WK;b.patchAt=b.ackAt+patchWks(g,b)*WK}
+function lawRoll(g,b,f){const T=TGI[b.tg];const p=T.legal*f*M(g,'law:'+T.id)*M(g,'law')*clamp(1-g.rep.v/150,.4,1.8);if(!b.lawAt&&rng(g)<p)b.lawAt=g.t+(1+rng(g)*1.5)*WK}
+function bountyPay(g,b){const T=TGI[b.tg],f=g.res.find(r=>r.id===b.fid);return Math.round(T.bounty[b.sev]*b.q*(f&&f.tr==='writer'?1.25:1)*M(g,'bty:'+T.id))}
+function ack(g,b){const T=TGI[b.tg];
+ if(b.st==='bounty'){if(rng(g)<.06){b.st='dead';b.patchAt=0;beat(g,'vendor',`${T.v} marked ${b.title} as a duplicate: someone reported it first. No bounty.`,{bad:1});return}
+  const pay=bountyPay(g,b);g.money=r1(g.money+pay);g.st.bounty+=pay;beat(g,'reward',`${T.v} triaged your report on "${b.title}": $${pay}k bounty paid.`,{good:1});return}
+ if(LIVE.has(b.st))beat(g,'vendor',`${T.v} confirmed "${b.title}" and is working on a fix.`)}
+function patched(g,b){const T=TGI[b.tg],how=b.st;let f=how==='public'?(b.how==='full'?.6:.8):1;if(b.wild)f*=.5;
+ const gain=Math.round(T.val*SEVW[b.sev]*f);g.impact+=gain;g.st.fixed++;b.st='fixed';b.ackAt=0;cve(g,b);
+ let extra='';
+ if(how==='bounty'){addRep(g,'v',1);extra=b.nda?' The NDA keeps the details private.':''}
+ else if(how==='private'){addRep(g,'v',1);addRep(g,'p',1)}
+ else if(how==='cvd'){addRep(g,'p',1+b.sev);addRep(g,'g',1+Math.ceil(b.sev/2));addRep(g,'v',1);g.fame+=1+b.sev;extra=' Joint advisory published.'}
+ beat(g,'patch',`${T.v} shipped a patch for "${b.title}" (${b.cve}). +${gain} impact.${extra}`,{good:1,tg:T.id})}
+function wild(g,b,why){const T=TGI[b.tg],m=T.sens?2:1;b.wild=1;g.st.wild++;let t=`Attackers are exploiting "${b.title}" in the wild.`;
+ if(b.st==='vault'){b.st='public';b.how='wild';cve(g,b);if(rng(g)<.4){addRep(g,'p',-(6+2*b.sev)*m);addRep(g,'g',-(4+b.sev)*m);t+=' Worse: it came out that you knew and sat on it.'}else t+=' You had been sitting on it.'}
+ else if(b.st==='public'&&b.how==='full'){addRep(g,'p',-(3+2*b.sev)*m);addRep(g,'g',-(2+b.sev)*m);t+=' People blame your early publication.'}
+ else if(b.st==='public'){addRep(g,'v',-(1+b.sev));addRep(g,'p',-1);t+=` People blame ${T.v} for missing the deadline.`}
+ else t+=' Criminals found it on their own; your report is now urgent.';
+ b.patchAt=Math.min(b.patchAt||1e9,g.t+(1+rng(g))*WK);if(!b.eng){b.eng=1;b.ignored=0}
+ beat(g,'incident',t+` ${T.v} rushes out an emergency fix.`,{bad:1,tg:T.id})}
+
+/* ---------- cards ---------- */
+function cardView(g,c){const b=c.b?B(g,c.b):null,T=b?TGI[b.tg]:null,o=[];let tag='',title='',meta='',body='',teach='',col='';
+ const sens=T&&T.sens,NP=b&&isNoPub(g,b.tg);
+ if(c.k==='bug'){tag=c.re?'Held bug: decide':'Bug found';title=b.title;col='sev'+b.sev;
+  meta=`${T.n} · ${T.v} · CVSS ${b.cv.toFixed(1)} ${SEV[b.sev]} · found by ${b.fn}`;
+  body=`${T.users} use this. ${T.bounty?`${T.v} runs a bug bounty${T.nda?' with a strict NDA':''}.`:`${T.v} has no bug bounty.`} ${T.legal>=.4?`${T.v} is known for legal threats.`:''}${b.q>1.05?` Holding it has made your write-up ${Math.round((b.q-1)*100)}% stronger.`:''}`;
+  teach=TEACH.bounty+' '+TEACH.cvd;
+  if(T.bounty)o.push({id:'bounty',l:'Report via the bug bounty',h:`+$${bountyPay(g,b)}k when triaged · Vendors ↑ · ${T.nda?'NDA: no talk later':'talk allowed after the fix'}`});
+  else o.push({id:'private',l:'Report privately to the vendor',h:'No bounty program, no payout · Vendors ↑ · they may never reply'});
+  o.push({id:'cvd',l:'Coordinated disclosure, 90-day deadline',h:'Public and Gov ↑ when fixed · fame and a talk · the vendor may stall'});
+  o.push({id:'pub',l:'Publish now (full disclosure)',h:sens?'Fame ↑ · Vendors ↓↓ · Gov and Public ↓↓: people\'s safety is at stake':'Fame ↑↑ · Public ↑ · Vendors ↓↓ · Gov ↓ · users exposed, legal risk',dis:NP,why:NP?'You promised not to publish these early.':''});
+  o.push(c.re?{id:'keep',l:'Keep holding it',h:'Nothing changes yet'}:{id:'sit',l:'Sit on it for now',h:'Write-up gets stronger · risk of a collision or an attack'});}
+ else if(c.k==='due'){tag=b.st==='private'?'Vendor silent':'Deadline reached';title=b.title;col='due';
+  meta=`${T.n} · ${T.v} · CVSS ${b.cv.toFixed(1)} ${SEV[b.sev]}`;
+  body=b.st==='private'?`Eight weeks and no reply from ${T.v}. Users are still exposed.`:`Your 90-day deadline has passed and ${T.v} has not shipped a fix.${b.eng?' They say one is coming.':' They never answered.'}`;teach=TEACH.due;
+  o.push({id:'dpub',l:'Publish the advisory with workarounds',h:'Public ↑ · Vendors ↓ · fame · users learn how to protect themselves'});
+  o.push({id:'ext',l:b.st==='private'?'Set a 30-day deadline now':'Give 30 more days',h:'Vendors ↑ · Public ↓ a little',dis:b.ext>=1,why:b.ext>=1?'You already extended once.':''});
+  o.push({id:'cert',l:`Escalate to the national CERT${b.tg==='pump'?' and health regulator':b.tg==='vote'?' and election authority':''}`,h:'Gov ↑↑ · Vendors ↓ · the vendor is pushed to fix it',dis:b.cert,why:b.cert?'The CERT is already involved.':''});}
+ else if(c.k==='extask'){tag='Extension request';title=b.title;col='due';meta=`${T.v} · deadline in week ${Math.ceil(b.due/WK)}`;
+  body=`${T.v} asks for 14 more days: their patch is in testing.`;teach=TEACH.extask;
+  o.push({id:'grant',l:'Grant 14 days',h:'Vendors ↑ · the patch should land before the new date'});
+  o.push({id:'refuse',l:'Refuse: the deadline stands',h:'Public ↑ a little · Vendors ↓'});}
+ else if(c.k==='shady'){tag='Suspicious offer';title='An exploit broker wants your bug';col='shady';meta=`${T.n} · ${SEV[b.sev]} · ${b.title}`;
+  body=`An anonymous "acquisitions" firm offers $${c.amt}k for exclusive rights to this bug, and asks you to stay quiet. Their buyers are not named. Selling is not an option in this lab.`;teach=TEACH.shady;
+  o.push({id:'decline',l:'Delete the email',h:'Nothing changes'});
+  o.push({id:'cert',l:'Decline and report it to the national CERT',h:`Gov ↑ · ${b.fn==='The team'?'you lose':b.fn+' loses'} a week to statements`});
+  o.push({id:'warn',l:`Decline and warn ${T.v}`,h:b.st==='vault'?'Vendors ↑ · your held bug becomes a private report':'Vendors ↑ · they hurry the fix'});}
+ else if(c.k==='law'){tag='Legal threat';title=`${T.v}'s lawyers send a cease-and-desist`;col='bad';meta=`About: ${b.title}`;
+  body=`They demand you take down everything about this bug and hint at a lawsuit.`;teach=TEACH.law;
+  o.push({id:'lawyer',l:'Hire a lawyer (−$15k)',h:'Usually makes them back off',dis:g.money<15,why:g.money<15?'Not enough money.':''});
+  o.push({id:'clinic',l:'Ask a digital-rights legal clinic',h:'Free · Public ↑ · very likely to work',dis:g.rep.p<15,why:g.rep.p<15?'Needs Public 15: they only know you if the public does.':''});
+  o.push({id:'down',l:'Take the write-up down',h:'Public ↓ · Vendors ↑ · no talk on this bug'});}
+ else if(c.k==='press'){tag='Press inquiry';title=`A reporter from ${c.outlet} calls`;col='press';meta=`About: ${b.title}`;
+  body=b.st==='fixed'?'They want to write about your research now that it is fixed.':'They heard about this bug. It is not fixed yet.';teach=TEACH.press;
+  o.push({id:'int',l:'Give an interview',h:b.st==='fixed'?'Public ↑ · fame ↑':'Public ↑ · fame ↑ · Vendors ↓ (it is not fixed)'});
+  o.push({id:'link',l:'Send them the advisory only',h:'Public ↑ a little',dis:!(b.st==='fixed'||b.st==='public'),why:'No public advisory yet.'});
+  o.push({id:'nc',l:'No comment',h:'Nothing changes'});}
+ else if(c.k==='cfp'){tag='Call for papers';title=`${c.cn} (week ${c.cw}) wants talks`;col='talk';meta=`Best candidate: ${b.title} · ${SEV[b.sev]}`;
+  body=`A talk shares what you learned, earns fame and a fee, and attracts better applicants.${TGI[b.tg].legal>=.4?` ${TGI[b.tg].v} may not like it.`:''}`;teach=TEACH.cfp;
+  o.push({id:'sub',l:'Submit a talk on this bug',h:`Talk in week ${c.cw} · Public ↑ · fame · +$${Math.round((8+g.fame/5)*M(g,'talk'))}k`});
+  o.push({id:'skip',l:'Skip this one',h:'Save it for a later conference'});}
+ else if(c.k==='offer'){const O=c.o;tag='Offer';col='offer';teach=TEACH.offer;title=c.title;body=c.txt;meta=c.meta||'';
+  if(O==='smb'||O==='pentest'){const r=avail(g);const me=r&&r.founder;o.push({id:'acc',l:r?`Accept: ${me?'you work':r.n+' works'} ${c.wks} weeks, +$${c.pay}k`:'Accept',h:r?(r.as&&TGI[r.as]?`${me?'You leave':r.n+' leaves'} the ${TGI[r.as].short} meanwhile`:`${me?'You are':r.n+' is'} free right now`):'',dis:!r,why:r?'':'Nobody is free.'})}
+  else o.push({id:'acc',l:c.acc,h:c.h});
+  o.push({id:'dec',l:'Decline',h:'Nothing changes'});}
+ return {tag,title,meta,body,teach,col,opts:o,left:Math.max(0,c.exp-g.t),total:CARDW*WK}}
+const DEF={bug:'sit',due:'dpub',extask:'grant',shady:'decline',law:'down',press:'nc',offer:'dec',cfp:'skip'};
+function choose(g,cid,oid,auto){const c=g.cards.find(x=>x.id===cid);if(!c)return {ok:false,why:'That card is gone.'};
+ const v=cardView(g,c),op=v.opts.find(x=>x.id===oid);if(!op)return {ok:false,why:''};
+ if(op.dis){if(!auto)return {ok:false,why:op.why||'Not available'};const fb=v.opts.filter(x=>!x.dis).pop();return fb?choose(g,cid,fb.id,true):{ok:false,why:''}}
+ g.cards=g.cards.filter(x=>x!==c);const b=c.b?B(g,c.b):null,T=b?TGI[b.tg]:null,t=g.t,say=auto?(s=>beat(g,'expire','No decision in time: '+s,{bad:1})):(s=>note(g,s));
+ if(c.k==='bug'){if(!b||!(b.st==='new'||b.st==='vault'))return {ok:true};const sens=T.sens?2:1;
+  if(oid==='keep'){b.reopen=0;return {ok:true}}
+  if(oid==='sit'){b.st='vault';say(`You are holding "${b.title}" for now.`);return {ok:true}}
+  cve(g,b);b.reopen=0;
+  if(oid==='bounty'){b.st='bounty';b.how='bounty';b.nda=T.nda;addRep(g,'v',1+b.sev);addRep(g,'g',1);b.eng=1;b.ackAt=t+(.8+rng(g)*1.2)*WK;b.patchAt=b.ackAt+patchWks(g,b)*WK;say(`Reported "${b.title}" to ${T.v}'s bug bounty.`)}
+  else if(oid==='private'){b.st='private';b.how='private';addRep(g,'v',1+b.sev);if(rng(g)<ignoreP(g,T)){b.ignored=1;b.silAt=t+8*WK}else engage(g,b,1+rng(g)*2);say(`Emailed ${T.v}'s security contact about "${b.title}".`)}
+  else if(oid==='cvd'){b.st='cvd';b.how='cvd';g.st.cvd++;b.due=t+90/7*WK;addRep(g,'v',1);addRep(g,'g',1);if(rng(g)<ignoreP(g,T))b.ignored=1;else engage(g,b,.8+rng(g)*1.5);say(`Sent "${b.title}" to ${T.v} with a 90-day deadline (week ${Math.ceil(b.due/WK)}).`)}
+  else if(oid==='pub'){b.st='public';b.how='full';g.st.pub++;g.fame+=2+2*b.sev;addRep(g,'v',-(4+3*b.sev));addRep(g,'g',-(1+b.sev)*sens);addRep(g,'p',T.sens?-(1+b.sev):b.sev);
+   b.eng=1;b.ignored=0;b.patchAt=t+Math.max(1,T.patch[0]*.5+rng(g)*1.5)*WK;lawRoll(g,b,1);say(`Published "${b.title}" (${b.cve}) with full details.`)}
+  return {ok:true}}
+ if(c.k==='due'){if(!b||!(b.st==='cvd'||b.st==='private'))return {ok:true};b.dueOpen=0;b.warned=0;
+  if(oid==='dpub'){b.st='public';b.how='deadline';g.fame+=1+b.sev;addRep(g,'p',2+b.sev);addRep(g,'g',1);addRep(g,'v',-(2+b.sev));b.patchAt=Math.min(b.patchAt||1e9,t+(1+rng(g)*2)*WK);if(!b.eng){b.eng=1;b.ignored=0}lawRoll(g,b,.5);say(`Published the advisory for "${b.title}" (${b.cve}).`)}
+  else if(oid==='ext'){b.ext++;addRep(g,'v',3);addRep(g,'p',-1);if(b.st==='private'){b.st='cvd';b.how='cvd'}b.due=t+30/7*WK;if(b.ignored&&rng(g)<.5)engage(g,b,.5+rng(g)*.5);if(b.eng&&b.patchAt>b.due&&rng(g)<.5)b.patchAt=b.due-.3*WK;say(`New deadline for "${b.title}": week ${Math.ceil(b.due/WK)}.`)}
+  else if(oid==='cert'){b.cert=1;addRep(g,'g',Math.round((3+b.sev)*(T.sens?1.5:1)));addRep(g,'v',-2);b.st='cvd';b.how='cvd';b.due=t+8*WK;
+   if(!b.eng||b.patchAt>b.due){if(rng(g)<.85){b.eng=1;b.ignored=0;b.ackAt=t+WK;b.patchAt=t+(3+rng(g)*4)*WK}}say(`The CERT is now coordinating "${b.title}". New date: week ${Math.ceil(b.due/WK)}.`)}
+  return {ok:true}}
+ if(c.k==='extask'){if(!b||b.st!=='cvd')return {ok:true};
+  if(oid==='grant'){b.due+=2*WK;b.warned=0;if(b.patchAt>b.due)b.patchAt=b.due-.4*WK;addRep(g,'v',3);say(`Granted ${T.v} two more weeks.`)}
+  else {addRep(g,'p',1);addRep(g,'v',-1);say(`Told ${T.v} the deadline stands.`)}return {ok:true}}
+ if(c.k==='shady'){if(oid==='decline'){say('You deleted the broker\'s email.');return {ok:true}}
+  if(oid==='cert'){addRep(g,'g',5);addRep(g,'p',1);const f=g.res.find(r=>r.id===(b&&b.fid))||g.res[0];if(f&&!f.ct)f.brk=Math.max(f.brk,t+WK);say(`Reported the broker to the CERT. ${f?f.n+' spends a week on statements.':''}`);return {ok:true}}
+  if(oid==='warn'&&b){addRep(g,'v',4);if(b.st==='vault'||b.st==='new'){b.st='private';b.how='private';cve(g,b);engage(g,b,.5)}else if(b.eng&&b.patchAt)b.patchAt=Math.max(t+.5*WK,b.patchAt-1.5*WK);say(`Warned ${T.v} that someone is shopping for this bug.`)}
+  return {ok:true}}
+ if(c.k==='law'){if(!b)return {ok:true};
+  if(oid==='lawyer'){g.money=r1(g.money-15);g.sched.push({at:t+2*WK,k:'lawend',b:b.id,p:.75});say('Your lawyer replied to the letter.')}
+  else if(oid==='clinic'){addRep(g,'p',3);g.sched.push({at:t+2*WK,k:'lawend',b:b.id,p:.88});say('A digital-rights clinic took your case for free.')}
+  else {addRep(g,'p',-6);addRep(g,'v',2);b.talk=-1;say(`You took down your write-up on "${b.title}".`)}return {ok:true}}
+ if(c.k==='press'){if(!b)return {ok:true};
+  if(oid==='int'){addRep(g,'p',3);g.fame+=2;if(b.st!=='fixed')addRep(g,'v',-3);say(`Gave ${c.outlet} an interview.`)}
+  else if(oid==='link'){addRep(g,'p',1);say(`Sent ${c.outlet} the advisory.`)}else say(`No comment to ${c.outlet}.`);return {ok:true}}
+ if(c.k==='cfp'){if(oid==='sub'&&b&&b.talk===0){b.talk=1;b.conf=c.cw;say(`Submitted a talk on "${b.title}" to ${c.cn}.`)}else say(`Skipped ${c.cn}.`);return {ok:true}}
+ if(c.k==='offer'){if(oid==='dec'){say(`Declined: ${c.title}.`);g.cool['o:'+c.o]=t+12*WK;return {ok:true}}
+  const O=c.o;
+  if(O==='smb'||O==='pentest'){const r=avail(g);if(!r){g.cards.push(c);return {ok:false,why:'Nobody is free.'}}
+   r.prev=r.as;r.as='contract';r.ct={end:t+c.wks*WK,pay:c.pay,n:c.title,o:O,v:c.v||'',wks:c.wks};say(`${r.founder?'You start':r.n+' starts'} on: ${c.title}.`)}
+  else if(O==='hospital'){g.perm.pump=1;g.gear.pump=1;g.noPub.pump=1e9;addRep(g,'g',2);say('Riverside Hospital lent you an infusion pump. Pump research is open.')}
+  else if(O==='election'){g.perm.vote=1;g.gear.vote=1;g.noPub.vote=1e9;g.money=r1(g.money+15);addRep(g,'g',3);say('You joined the authorised kiosk audit (+$15k).')}
+  else if(O==='keynote'){g.money=r1(g.money+10);g.fame+=5;addRep(g,'p',3);const f=g.res.find(r=>r.founder);if(f&&!f.ct)f.brk=Math.max(f.brk,t+2*WK);say('You accepted the keynote. You are away for two weeks.')}
+  else if(O==='retainer'){g.inc.push({x:6,u:t+8*WK,n:'Linkwell retainer'});g.noPub.router=t+8*WK;addRep(g,'v',3);say('Signed the Linkwell retainer: $6k a week for 8 weeks.')}
+  return {ok:true}}
+ return {ok:true}}
+function reopen(g,bid){const b=B(g,bid);if(!b||b.st!=='vault'||b.reopen)return {ok:false,why:''};b.reopen=1;
+ const c={id:++g.uid,k:'bug',b:b.id,t0:g.t,exp:g.t+CARDW*WK,re:1};g.cards.push(c);return {ok:true,card:c}}
+
+/* ---------- offers and the event director ---------- */
+const OFFERS={
+ smb:{c:g=>true,mk:g=>({wks:3,pay:Math.round(18*payM(g)),title:'Credit union security review',txt:'A local credit union wants a three-week review of its online banking site, before its auditors arrive.'})},
+ pentest:{c:g=>g.rep.v>=20,mk:g=>{const T=pick(g,TG);return {wks:4,pay:Math.round(40*payM(g)),v:T.id,title:`${T.v} pentest`,txt:`${T.v} hires you for a four-week penetration test of an unreleased product. Findings stay private.`}}},
+ hospital:{c:g=>!g.perm.pump&&(g.rep.g>=10||g.rep.p>=15),mk:()=>({title:'Riverside Hospital partnership',txt:'Riverside Hospital offers a retired infusion pump for your research, if every pump finding goes through coordinated disclosure with them and the health regulator.',acc:'Accept the pump',h:'Pump research opens free · no early publishing of pump bugs'})},
+ election:{c:g=>!g.perm.vote&&g.rep.g>=22&&g.wk<40,mk:()=>({title:'Authorised kiosk audit',txt:'The election office invites you into its official kiosk audit with a stipend. Findings must go through coordinated disclosure before the election.',acc:'Join the audit',h:'+$15k · kiosk research opens · no early publishing of kiosk bugs'})},
+ keynote:{c:g=>g.rep.p>=40,mk:()=>({title:'Keynote invitation',txt:'A big conference invites you to give its keynote on why disclosure matters.',acc:'Accept the keynote',h:'+$10k · fame +5 · Public ↑ · you are away for two weeks'})},
+ retainer:{c:g=>g.rep.v>=40&&!isNoPub(g,'router'),mk:()=>({title:'Linkwell retainer',txt:'Linkwell offers to pay you a retainer for early access to your router findings.',acc:'Sign the retainer',h:'+$6k a week for 8 weeks · no early publishing of router bugs meanwhile'})}};
+const NEWS=[
+ {id:'dbl',t:'Northmere Bank runs a double-bounty month.',f:g=>mod(g,'bty:bank',2,4)},
+ {id:'iot',t:'A consumer IoT law passes: smart-device makers must answer security reports. Frostbyte replies more often now.',f:g=>mod(g,'ign:fridge',.4,99)},
+ {id:'safe',t:'Veloce Motors adds a safe-harbor promise for good-faith researchers. Fewer legal threats from them.',f:g=>mod(g,'law:car',.4,99)},
+ {id:'hard',t:'Linkwell ships hardened firmware: router bugs get harder to find.',f:g=>mod(g,'eff:router',1.25,99)},
+ {id:'breach',t:'A huge data breach hits the headlines. Security contracts pay 30% more for 6 weeks.',f:g=>mod(g,'pay',1.3,6)},
+ {id:'cool',t:'The hiring market cools: new applicants ask for lower salaries for 8 weeks.',f:g=>mod(g,'sal',.8,8)},
+ {id:'kit',t:'Criminals share a new exploit kit: attacks on public, unpatched bugs rise for 6 weeks.',f:g=>mod(g,'wild',1.6,6)},
+ {id:'recall',t:'A medical-device recall puts infusion pumps in the news, with detailed specs. Pump research is faster for 10 weeks.',f:g=>mod(g,'spd:pump',1.25,10)},
+ {id:'manual',t:'Election officials publish kiosk manuals ahead of the vote. Kiosk research is faster for 10 weeks.',f:g=>mod(g,'spd:vote',1.25,10)},
+ {id:'fuzz',t:'A free hardware fuzzing toolkit comes out. Hardware targets go 15% faster for 8 weeks.',f:g=>{for(const t of ['router','fridge','car','pump'])mod(g,'spd:'+t,1.15,8)}},
+ {id:'chips',t:'A chip shortage hits: test gear costs 40% more for 8 weeks.',f:g=>mod(g,'gear',1.4,8)},
+ {id:'fine',t:'A regulator fines a bank for ignoring researchers. Northmere now patches faster.',f:g=>mod(g,'pat:bank',.7,99)},
+ {id:'season',t:'Conference season: talk fees double for 10 weeks.',f:g=>mod(g,'talk',2,10)},
+ {id:'carcall',t:'A rival carmaker recalls a million cars over an infotainment bug. Veloce now patches faster.',f:g=>mod(g,'pat:car',.7,99)},
+ {id:'privacy',t:'A privacy scandal elsewhere has everyone talking about security research. Public +3.',f:g=>addRep(g,'p',3)},
+ {id:'guide',t:'The national CERT publishes guidance praising coordinated disclosure. Gov +2.',f:g=>addRep(g,'g',2)},
+ {id:'rival',t:'A rival lab publishes a big write-up on smart fridges: the easy bugs there are gone.',f:g=>mod(g,'eff:fridge',1.3,99)},
+ {id:'sbom',t:'Banks start publishing software bills of materials. Banking-app research is faster for 10 weeks.',f:g=>mod(g,'spd:bank',1.2,10)},
+ {id:'frost',t:'Frostbyte says it is "considering" a bug bounty. It replies to reports a little more often.',f:g=>mod(g,'ign:fridge',.8,99)},
+ {id:'suit',t:'A researcher elsewhere is sued over a talk. Vendors feel bolder about legal threats for 8 weeks.',f:g=>mod(g,'law',1.5,8)}];
+const OUTLETS=['The Daily Byte','Wired Weekly','Patch Notes Radio','The Ledger','Circuit Times'];
+const IDEAS=['has a hunch about the','built a better test rig for the','found an old conference paper on the','got a fuzzer running overnight against the'];
+function offerList(g){return Object.keys(OFFERS).filter(k=>(g.cool['o:'+k]||0)<=g.t&&OFFERS[k].c(g)&&!g.cards.some(c=>c.o===k)&&((k!=='smb'&&k!=='pentest')||avail(g)))}
+function newOffer(g,offs){const o=pick(g,offs),d=OFFERS[o].mk(g);g.cool['o:'+o]=g.t+(o==='smb'?6:10)*WK;g.nextOffer=g.t+(3+rng(g)*3)*WK;addCard(g,'offer',Object.assign({o},d),'offer',`Offer: ${d.title}.`)}
+function newCand(g){const c=addCand(g);if(!c)return;g.nextCand=g.t+(2.5+rng(g)*2.5)*WK;beat(g,'hire',`New applicant: ${c.n} (${TRAITS[c.tr].n}, best at ${SKN[SK.reduce((a,s)=>c.sk[s]>c.sk[a]?s:a,'hw')]}) wants to join for $${c.sal}k a week.`)}
+function director(g){const t=g.t,ev=[];
+ const work=g.res.filter(r=>TGI[r.as]&&r.brk<=t&&!r.ct&&M(g,'spd:'+r.as)<1.19);
+ if(work.length)ev.push(['idea',3]);
+ if(g.cand.length<3)ev.push(['cand',2.4]);
+ const nw=NEWS.filter(n=>!g.news.includes(n.id));if(nw.length)ev.push(['news',2]);
+ const offs=offerList(g);
+ if(offs.length&&optional(g)<2)ev.push(['offer',.8]);
+ const pr=g.bugs.filter(b=>!b.pressed&&(b.st==='fixed'||b.st==='public')&&t-b.t0<20*WK);
+ if(pr.length&&optional(g)<2&&(g.cool.press||0)<=t)ev.push(['press',1]);
+ const sh=g.bugs.filter(b=>b.sev>=2&&['new','vault','bounty','private','cvd','public'].includes(b.st));
+ if(sh.length&&optional(g)<2&&(g.cool.shady||0)<=t)ev.push(['shady',.6]);
+ const own=TG.filter(T=>g.gear[T.id]),busy=own.filter(T=>g.res.some(r=>r.as===T.id&&!r.ct));
+ ev.push(['intel',1.4]);
+ if(!ev.length)return false;const k=ev[wpick(g,ev.map(e=>e[1]))][0];
+ if(k==='idea'){const r=pick(g,work),T=TGI[r.as];mod(g,'spd:'+T.id,1.2,4);beat(g,'team',`${r.n==='You'?'You have':r.n} ${r.n==='You'?IDEAS[Math.floor(rng(g)*4)].replace('has a','a'):IDEAS[Math.floor(rng(g)*4)]} ${T.short}: research there is 20% faster for 4 weeks.`,{tg:T.id})}
+ else if(k==='cand')newCand(g);
+ else if(k==='news'){const n=pick(g,nw);g.news.push(n.id);n.f(g);beat(g,'news',n.t)}
+ else if(k==='offer')newOffer(g,offs);
+ else if(k==='press'){const b=pick(g,pr);b.pressed=1;g.cool.press=t+6*WK;const out=pick(g,OUTLETS);addCard(g,'press',{b:b.id,outlet:out},'press',`${out} wants to talk about "${b.title}".`)}
+ else if(k==='shady'){const b=pick(g,sh);g.cool.shady=t+14*WK;const amt=Math.round([0,0,60,180][b.sev]*(1+rng(g)));addCard(g,'shady',{b:b.id,amt},'offer',`A broker emails an offer for "${b.title}". You will not sell, but how do you respond?`,{bad:1})}
+ else if(k==='intel'){const T=pick(g,busy.length?busy:own),s=g.tgs[T.id],need=effort(g,T),good=rng(g)<.62;
+  const tx=good?pick(g,[`A teardown of the ${T.short} appears online.`,`${T.v} leaks internal docs for the ${T.short} by mistake.`,`A student's thesis on the ${T.short} saves days of work.`,`An old bug report on the ${T.short} points somewhere interesting.`]):
+   pick(g,[`${T.v} pushes an update that breaks your ${T.short} test setup.`,`${T.v} quietly fixes the weakness you were chasing in the ${T.short}.`,`Your ${T.short} test unit dies and needs a rebuild.`]);
+  const d=good?.15+rng(g)*.1:-(.08+rng(g)*.07);s.p=clamp(s.p+need*d,0,need*.97);if(s.p<need/2)s.l=0;
+  beat(g,'target',`${tx} ${good?'+':'−'}${Math.round(Math.abs(d)*100)}% ${T.short} progress.`,{tg:T.id,good:good?1:0,bad:good?0:1})}
+ return true}
+
+/* ---------- calendar ---------- */
+function cfp(g,C){const tb=g.bugs.filter(b=>b.talk===0&&((b.st==='fixed'&&!b.nda)||b.st==='public')).sort((a,b)=>b.sev-a.sev||b.cv-a.cv);
+ if(!tb.length){note(g,`${C.n} opened its call for talks, but you have nothing you can present yet.`);return}
+ addCard(g,'cfp',{b:tb[0].id,cw:C.w,cn:C.n},'calendar',`${C.n} (week ${C.w}) is taking talk submissions.`)}
+function conf(g,C){const ts=g.bugs.filter(b=>b.talk===1&&b.conf===C.w);
+ if(!ts.length){note(g,`${C.n} happened without a talk from you.`);return}
+ for(const b of ts){const T=TGI[b.tg],f=g.res.find(r=>r.id===b.fid),sp=f&&f.tr==='speaker'?1.5:1,fee=Math.round((8+g.fame/5)*M(g,'talk'));
+  b.talk=2;g.st.talks++;g.fame+=Math.round((3+b.sev)*sp*b.q);addRep(g,'p',1+b.sev);g.money=r1(g.money+fee);lawRoll(g,b,.3);
+  beat(g,'talk',`${f?f.n==='You'?'Your':f.n+'\'s':'Your'} talk on "${b.title}" at ${C.n} packed the room. +$${fee}k, fame up.`,{good:1})}}
+function election(g){const vb=g.bugs.filter(b=>b.tg==='vote');
+ const bad=vb.filter(b=>b.st==='public'||(b.wild&&b.st!=='fixed')),good=vb.filter(b=>b.st==='fixed');
+ if(bad.length){addRep(g,'g',-12);addRep(g,'p',-4);beat(g,'calendar','Election day: kiosk flaws are public and unpatched. Officials scramble, trust takes a hit.',{bad:1})}
+ else if(good.length){addRep(g,'g',6+2*good.length);addRep(g,'p',3);beat(g,'calendar',`Election day runs on patched kiosks. Officials thank your lab for ${good.length} fix${good.length>1?'es':''}.`,{good:1})}
+ else beat(g,'calendar','Election day passes without kiosk trouble.')}
+function calendar(g){const W=week(g),out=[];
+ for(const C of CONF){if(C.w-4>=W)out.push({w:C.w-4,k:'cfp',t:`${C.n}: call for talks`});
+  if(C.w>=W){const tk=g.bugs.find(b=>b.talk===1&&b.conf===C.w);out.push({w:C.w,k:'conf',t:`${C.n}${tk?`: your talk on "${tk.title}"`:''}`,hot:!!tk})}}
+ if(ELECTION>=W)out.push({w:ELECTION,k:'elect',t:'Election day',hot:g.bugs.some(b=>b.tg==='vote'&&b.st!=='fixed'&&b.st!=='dead')});
+ if(LEASE>=W)out.push({w:LEASE,k:'lease',t:'Lease renewal: rent +$1k a week'});
+ for(const b of g.bugs)if(b.st==='cvd')out.push({w:Math.ceil(b.due/WK),k:'due',t:`Deadline: ${b.title}`,hot:!b.eng});
+ for(const r of g.res)if(r.ct)out.push({w:Math.ceil(r.ct.end/WK),k:'ct',t:`${r.n} finishes: ${r.ct.n} (+$${r.ct.pay}k)`});
+ for(const i of g.inc)out.push({w:Math.ceil(i.u/WK),k:'ct',t:`${i.n} ends`});
+ out.push({w:YEAR,k:'end',t:'End of the year'});
+ return out.filter(e=>e.w>=W&&e.w<=W+16).sort((a,b)=>a.w-b.w)}
+
+/* ---------- time ---------- */
+function weekly(g){const t=g.t,W=g.wk+1;
+ const cost=g.rent+g.res.reduce((a,r)=>a+r.sal,0),pas=Math.max(0,g.rep.p-10)*.15;let inc=0;for(const i of g.inc)if(i.u>t-.01)inc+=i.x;
+ g.money=r1(g.money-cost+pas+inc);g.inc=g.inc.filter(i=>i.u>t+.01);
+ for(const r of g.res){if(r.brk>t){r.en=Math.min(100,r.en+20);continue}
+  if(TGI[r.as]||r.ct){r.en-=r.tr==='owl'?7.5:r.tr==='steady'?2.5:5;if(r.en<=0){r.en=0;r.brk=t+2*WK;beat(g,'team',`${r.n==='You'?'You are':r.n+' is'} burned out and ${r.n==='You'?'take':'takes'} two weeks off.`,{bad:1})}}
+  else r.en=Math.min(100,r.en+25)}
+ const yr=1+g.wk/YEAR*.6,wm=M(g,'wild')*yr;
+ for(const b of g.bugs){
+  if(b.st==='vault'){b.q=Math.min(1.5,r1(b.q+.08));const rc=[.02,.025,.03,.035][b.sev]*yr,rw=[.01,.02,.03,.045][b.sev]*wm,x=rng(g);
+   if(x<rc){b.st='dead';g.cards=g.cards.filter(c=>c.b!==b.id);beat(g,'incident',`Collision: another researcher reported "${b.title}" first. The bug you held is now worthless.`,{bad:1})}
+   else if(x<rc+rw){g.cards=g.cards.filter(c=>c.b!==b.id);wild(g,b)}}
+  else if(b.st==='public'&&!b.wild){if(rng(g)<[.04,.07,.12,.18][b.sev]*(b.how==='full'?1:.7)*wm)wild(g,b)}
+  else if((b.st==='bounty'||b.st==='private'||b.st==='cvd')&&!b.wild){if(rng(g)<[.004,.008,.012,.018][b.sev]*wm)wild(g,b)}}
+ for(const C of CONF){if(W===C.w-4)cfp(g,C);if(W===C.w)conf(g,C)}
+ if(W===ELECTION)election(g);
+ if(W===LEASE){g.rent=RENT[1];beat(g,'calendar','Lease renewal: rent rises to $3k a week.',{bad:1})}
+ for(const b of g.bugs){if(b.st!=='cvd')continue;const T=TGI[b.tg];
+  if(!b.warned&&b.due>t&&b.due-t<=2*WK){b.warned=1;beat(g,'deadline',`Two weeks until the "${b.title}" deadline. ${b.eng?(b.patchAt&&b.patchAt<=b.due?`${T.v} says a patch is close.`:`${T.v} is behind schedule.`):`${T.v} has not replied at all.`}`,{tg:T.id})}
+  if(b.eng&&!b.asked&&b.patchAt>b.due&&b.due>t&&b.due-t<=2.5*WK&&!g.cards.some(c=>c.b===b.id)){b.asked=1;addCard(g,'extask',{b:b.id},'vendor',`${T.v} asks for more time on "${b.title}".`)}}
+ g.cand=g.cand.filter(c=>{if(c.exp<=t){note(g,`${c.n} took a job elsewhere.`);return false}return true});
+ if(t>=g.nextCand&&g.cand.length<3)newCand(g);
+ if(t>=g.nextOffer&&optional(g)<3){const offs=offerList(g);if(offs.length)newOffer(g,offs)}
+ if(g.rep.g>=20&&(g.cool.grant||0)<=t&&rng(g)<.25){g.cool.grant=t+10*WK;const x=Math.round(20+g.rep.g/2);g.money=r1(g.money+x);beat(g,'reward',`The national CERT awards your lab a $${x}k research grant.`,{good:1})}
+ if(g.rep.p>=20&&(g.cool.crowd||0)<=t&&rng(g)<.25){g.cool.crowd=t+10*WK;const x=Math.round(8+g.rep.p/4);g.money=r1(g.money+x);beat(g,'reward',`Readers chip in $${x}k in donations after your recent advisories.`,{good:1})}
+ if(g.money<0){g.debt++;if(g.debt>=4){finish(g,'bust');return}beat(g,'warning',`Overdrawn by $${Math.round(-g.money)}k. The lab closes if you stay in the red for ${4-g.debt} more week${4-g.debt>1?'s':''}.`,{bad:1})}
+ else{g.debt=0;const bn=burn(g);if(bn>0&&g.money<bn*4&&W-g.warnRun>=6){g.warnRun=W;beat(g,'warning',`Money covers about ${Math.max(1,Math.floor(g.money/bn))} weeks of costs. Find income: bounties, contracts, or fewer salaries.`,{bad:1})}}
+ if(g.wk>=YEAR)finish(g)}
+function step(g,dt){if(g.done)return;g.t+=dt;const t=g.t;
+ for(const T of TG){const s=g.tgs[T.id];let pw=0;for(const r of g.res){const p=power(g,r,T);if(p){pw+=p;r.xp+=p*dt/WK;if(r.xp>=xpNeed(r))lvl(g,r,T)}}
+  if(!pw)continue;s.p+=pw*dt/WK;const need=effort(g,T);
+  if(s.l<1&&s.p>=need/2){s.l=1;leadBeat(g,T)}
+  if(s.p>=need){s.p=0;s.l=0;s.n++;found(g,T)}}
+ for(const r of g.res){if(r.brk&&r.brk<=t){r.brk=0;beat(g,'team',`${r.n==='You'?'You are':r.n+' is'} back at the desk.`)}
+  if(r.ct&&t>=r.ct.end){const c=r.ct;g.money=r1(g.money+c.pay);g.st.contracts++;r.ct=null;r.as=r.prev&&g.gear[r.prev]?r.prev:null;r.prev=null;if(c.o==='pentest')addRep(g,'v',2);
+   beat(g,'reward',`${r.n==='You'?'You':r.n} finished "${c.n}": +$${c.pay}k.${r.as?` Back on the ${TGI[r.as].short}.`:' Now on the bench.'}`,{good:1})}}
+ for(const b of g.bugs){
+  if(b.ackAt&&t>=b.ackAt){b.ackAt=0;ack(g,b)}
+  if(b.patchAt&&t>=b.patchAt&&LIVE.has(b.st)){b.patchAt=0;patched(g,b)}
+  if(b.st==='cvd'&&!b.dueOpen&&t>=b.due){b.dueOpen=1;g.cards=g.cards.filter(c=>!(c.b===b.id&&c.k==='extask'));addCard(g,'due',{b:b.id},'deadline',`Deadline day for "${b.title}": ${TGI[b.tg].v} has no fix out.`,{bad:1})}
+  if(b.st==='private'&&b.ignored&&!b.dueOpen&&b.silAt&&t>=b.silAt){b.dueOpen=1;addCard(g,'due',{b:b.id},'deadline',`Eight weeks of silence from ${TGI[b.tg].v} about "${b.title}".`,{bad:1})}
+  if(b.lawAt&&t>=b.lawAt){b.lawAt=0;if(b.talk!==-1)addCard(g,'law',{b:b.id},'incident',`${TGI[b.tg].v}'s lawyers threaten to sue over "${b.title}".`,{bad:1})}}
+ if(g.sched.length){const due=g.sched.filter(s=>s.at<=t);g.sched=g.sched.filter(s=>s.at>t);
+  for(const s of due)if(s.k==='lawend'){const b=B(g,s.b),T=b&&TGI[b.tg];if(!b)continue;
+   if(rng(g)<s.p)beat(g,'incident',`${T.v} dropped its legal threat. Your write-up stays up.`,{good:1});else{g.money=r1(g.money-10);addRep(g,'v',2);beat(g,'incident',`${T.v} would not back down: you settled for $10k and kept the write-up up.`,{bad:1})}}}
+ for(const c of g.cards.slice())if(t>=c.exp&&g.cards.includes(c))choose(g,c.id,c.re?'keep':DEF[c.k],true);
+ while(!g.done&&Math.floor(t/WK+1e-9)>g.wk){g.wk++;weekly(g)}
+ if(!g.done&&t-g.lastBeat>=g.quiet)director(g)}
+function leadBeat(g,T){const r=g.res.filter(x=>power(g,x,T)>0);const who=r.length?pick(g,r).n:'The team';beat(g,'lead',`${who==='You'?'You':who} ${pick(g,T.leads)}. The ${T.short} bar is half full.`,{tg:T.id})}
+const xpNeed=r=>40+8*SK.reduce((a,s)=>a+r.sk[s],0);
+function lvl(g,r,T){r.xp-=xpNeed(r);const ss=Object.keys(T.w).filter(s=>r.sk[s]<5);if(!ss.length)return;const s=ss[wpick(g,ss.map(x=>T.w[x]))];r.sk[s]++;r.sal=r1(r.sal+.1);
+ beat(g,'levelup',`${r.n==='You'?'You':r.n} levelled up: ${SKN[s]} ${r.sk[s]}.${r.founder?'':' Salary +$0.1k.'}`,{good:1})}
+function finish(g,why){if(g.done)return;g.done=true;g.end=ending(g,why);beat(g,'ending',`The year is over: ${ENDS[g.end].n}.`)}
+function ending(g,why){if(why==='bust')return 'bust';const v=g.rep.v,p=g.rep.p,G=g.rep.g;
+ if(v>=40&&p>=40&&G>=40)return 'gold';if(g.fame>=25&&v<=-25)return 'notorious';if(v+p+G<=-60)return 'outcast';
+ const top=Math.max(v,p,G);if(top>=40)return top===v?'vendor':top===p?'public':'gov';if(g.st.fixed<3)return 'quiet';return 'steady'}
+const score=g=>Math.max(0,Math.round(g.impact+g.fame*2));
+
+/* ---------- saving ---------- */
+const newSave=()=>({v:1,stats:{runs:0,best:0,found:0,fixed:0,talks:0,ends:{},last:''},set:{ap:true,spd:1},run:null});
+const num=(x,d)=>typeof x==='number'&&isFinite(x)?x:d;
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ const st=s.stats&&typeof s.stats==='object'?s.stats:{};for(const k of ['runs','best','found','fixed','talks'])d.stats[k]=Math.max(0,num(st[k],0));
+ if(st.ends&&typeof st.ends==='object')for(const k in ENDS)if(num(st.ends[k],0)>0)d.stats.ends[k]=st.ends[k];
+ d.stats.last=typeof st.last==='string'&&ENDS[st.last]?st.last:'';
+ const se=s.set&&typeof s.set==='object'?s.set:{};d.set.ap=se.ap!==false;d.set.spd=[1,2,4].includes(se.spd)?se.spd:1;
+ d.run=fixRun(s.run);return d}
+function fixRun(r){try{if(!r||typeof r!=='object'||r.done)return null;
+ for(const k of ['t','money','seed','wk','fame','impact','uid','seq'])if(typeof r[k]!=='number'||!isFinite(r[k]))return null;
+ for(const k of ['res','cand','bugs','cards','feed','mods','sched','inc'])if(!Array.isArray(r[k]))return null;
+ if(!r.rep||typeof r.rep!=='object')return null;for(const k of ['v','p','g'])if(typeof r.rep[k]!=='number')return null;
+ if(!r.tgs||typeof r.tgs!=='object')return null;for(const T of TG){const s=r.tgs[T.id];if(!s||typeof s.p!=='number'||typeof s.n!=='number')return null;s.l=num(s.l,0)}
+ if(!r.res.length)return null;
+ for(const x of r.res.concat(r.cand)){if(!x||typeof x.id!=='number'||typeof x.n!=='string'||!x.sk)return null;for(const s of SK)if(typeof x.sk[s]!=='number')return null;
+  if(x.as!=null&&x.as!=='contract'&&!TGI[x.as])x.as=null;if(x.as==='contract'&&!x.ct)x.as=null;x.en=num(x.en,100);x.brk=num(x.brk,0);x.xp=num(x.xp,0);x.sal=num(x.sal,2);if(!TRAITS[x.tr])x.tr='steady'}
+ r.bugs=r.bugs.filter(b=>b&&TGI[b.tg]&&[0,1,2,3].includes(b.sev)&&typeof b.title==='string');
+ r.cards=r.cards.filter(c=>c&&DEF[c.k]&&typeof c.exp==='number'&&(!c.b||r.bugs.some(b=>b.id===c.b)));
+ r.mods=r.mods.filter(m=>m&&typeof m.k==='string'&&typeof m.x==='number');r.sched=r.sched.filter(s=>s&&typeof s.at==='number');
+ r.feed=r.feed.filter(e=>e&&typeof e.text==='string').slice(-80);r.beats=Array.isArray(r.beats)?r.beats.slice(-80):[];
+ for(const k of ['gear','perm','noPub','used','cool','st'])if(!r[k]||typeof r[k]!=='object'||Array.isArray(r[k]))r[k]={};
+ r.gear.router=1;for(const T of TG)if(!Array.isArray(r.used[T.id]))r.used[T.id]=[];if(!Array.isArray(r.news))r.news=[];
+ for(const k of ['found','fixed','talks','bounty','contracts','wild','pub','cvd'])r.st[k]=num(r.st[k],0);
+ r.rent=num(r.rent,RENT[0]);r.nextOffer=num(r.nextOffer,r.t);r.nextCand=num(r.nextCand,r.t);r.lastBeat=num(r.lastBeat,r.t);r.quiet=num(r.quiet,3);r.debt=num(r.debt,0);r.warnRun=num(r.warnRun,-99);r.done=false;r.end=null;r.v=1;
+ return r}catch(e){return null}}
+function record(s,g){const t=s.stats,sc=score(g);t.runs++;t.best=Math.max(t.best,sc);t.found+=g.st.found;t.fixed+=g.st.fixed;t.talks+=g.st.talks;t.ends[g.end]=(t.ends[g.end]||0)+1;t.last=g.end;s.run=null;return sc}
+
+return {WK,YEAR,CARDW,DESKS,KEY,SK,SKN,SKS,SEV,REPN,TRAITS,TG,TGI,CONF,ENDS,TEACH,ELECTION,
+ newGame,step,choose,cardView,reopen,hire,fire,assign,buyGear,canBuy,power,effort,avail,calendar,ending,score,tier,fmtK,burn,week,isNoPub,
+ newSave,fix,fixRun,record,M}})();
+if(typeof module!=='undefined')module.exports=ZD;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=ZD.fix(JSON.parse(localStorage.getItem(ZD.KEY)))}catch(e){S=ZD.newSave()}
+let G=null,scr='title',paused=false,autoP=false,seen=0,active=0,last=0,acc=0,dirty=true,saveT=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function save(){try{if(G&&!G.done){G.beats=G.beats.slice(-60);G.feed=G.feed.slice(-80);S.run=G}localStorage.setItem(ZD.KEY,JSON.stringify(S))}catch(e){}}
+const live=m=>{$('#live').textContent=m};
+
+/* ---------- icons ---------- */
+const IC={router:'<rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 13 5 5M17 13l2-8"/><circle cx="7" cy="16" r=".9" fill="currentColor"/><circle cx="10" cy="16" r=".9" fill="currentColor"/>',
+ bank:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M12 7v8M14 8.5c-.6-.8-3.8-1-3.8.8s3.8 1 3.8 2.9-3.2 1.7-4 .8"/>',
+ fridge:'<rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M6 9.5h12M9 5v2.5M9 12v4"/>',
+ car:'<path d="M3 15l2-5c.4-1 1-1.5 2-1.5h10c1 0 1.6.5 2 1.5l2 5v3H3z"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><rect x="9" y="10.5" width="6" height="3" rx=".5"/>',
+ pump:'<rect x="4" y="9" width="12" height="12" rx="1.5"/><rect x="6.5" y="11.5" width="7" height="4"/><path d="M19 3v9c0 3-3 3-3 6"/><path d="M19 3c-1 1.5-1.6 2.4-1.6 3a1.6 1.6 0 0 0 3.2 0c0-.6-.6-1.5-1.6-3z"/>',
+ vote:'<rect x="5" y="3" width="14" height="12" rx="1.5"/><path d="M9 9l2 2 4-4M8 15v6M16 15v6M6 21h12"/>'};
+const icon=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[id]}</svg>`;
+
+/* ---------- screens ---------- */
+function go(id){scr=id;for(const s of ['title','play','end'])$('#s-'+s).hidden=s!==id;$('#b-menu').hidden=id!=='play';$('#pz').hidden=true;
+ if(id==='title')drawTitle();if(id==='play'){dirty=true;paint()}window.scrollTo(0,0)}
+function drawTitle(){const r=S.run,st=S.stats;
+ $('#t-btns').innerHTML=(r?`<button class="btn pri" id="t-cont"><kbd>Enter</kbd>Continue the year (week ${ZD.week(r)})</button><button class="btn" id="t-new"><kbd>N</kbd>Start over</button>`:
+  `<button class="btn pri" id="t-new"><kbd>Enter</kbd>Open the lab</button>`);
+ const got=Object.keys(st.ends).length;$('#t-endc').textContent=`${got} of ${Object.keys(ZD.ENDS).length} found`;
+ $('#t-ends').innerHTML=Object.entries(ZD.ENDS).map(([k,e])=>st.ends[k]?`<div class="end got"><b>${esc(e.n)}</b>×${st.ends[k]}</div>`:`<div class="end"><b>???</b>not found yet</div>`).join('');
+ $('#t-stats').innerHTML=st.runs?`<span>Years run <b>${st.runs}</b></span><span>Best score <b>${st.best}</b></span><span>Bugs found <b>${st.found}</b></span><span>Fixes shipped <b>${st.fixed}</b></span><span>Talks <b>${st.talks}</b></span>`:'<span>No years completed yet.</span>';
+ const f=$('#t-cont')||$('#t-new');f&&f.focus({preventScroll:true})}
+$('#t-btns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='t-cont')resume();else if(b.id==='t-new'){if(S.run&&!confirm('Abandon the year in progress?'))return;start()}});
+function start(){G=ZD.newGame((Math.random()*2**32)>>>0);S.run=G;seen=0;active=0;paused=false;autoP=false;save();go('play')}
+function resume(){G=S.run;seen=G.seq;active=0;paused=true;autoP=false;go('play');setStatus('Paused. Press P or Space to resume.')}
+$('#b-menu').onclick=()=>{save();go('title')};
+
+/* ---------- HUD ---------- */
+function setStatus(m){$('#status').textContent=m||''}
+function repBar(k,col){const v=G.rep[k],w=Math.abs(v)/2;return `<div class="rep st"><small>${ZD.REPN[k]}</small><b style="color:${col}">${v>0?'+':''}${v} · ${ZD.tier(v)}</b>
+ <div class="rb" role="meter" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${v}" aria-label="${ZD.REPN[k]} reputation"><i style="background:${col};left:${v>=0?50:50-w}%;width:${w}%"></i></div></div>`}
+function hudHtml(){const W=ZD.week(G),bn=ZD.burn(G);
+ return `<div class="st"><small>Week</small><b>${W} / ${ZD.YEAR}</b><span class="yb"><i data-yb></i></span></div>
+ <div class="st"><small>Funds</small><b class="${G.money<0?'ac':G.money<bn*4?'or':'gd'}">${ZD.fmtK(G.money)}</b><span class="dim" style="font-size:11px">${bn>0?'−':'+'}$${Math.abs(bn).toFixed(1)}k / wk</span></div>
+ <div class="st"><small>Impact</small><b class="gr">${G.impact}</b></div><div class="st"><small>Fame</small><b class="pu">${G.fame}</b></div>
+ <div class="reps">${repBar('v','var(--cy)')}${repBar('p','var(--gr)')}${repBar('g','var(--pu)')}</div>
+ <div class="ctl"><button class="btn sm" data-c="pause" data-fid="c-p"><kbd>P</kbd>${paused?'Resume':'Pause'}</button><button class="btn sm" data-c="spd" data-fid="c-s" title="Game speed"><kbd>F</kbd>${S.set.spd}×</button>
+ <button class="btn sm ${S.set.ap?'on':''}" data-c="ap" data-fid="c-a" aria-pressed="${S.set.ap}" title="Pause automatically when a new decision arrives"><kbd>A</kbd>Auto-pause</button></div>`}
+$('#hud').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+ if(c==='pause')togglePause();else if(c==='spd'){S.set.spd=S.set.spd===1?2:S.set.spd===2?4:1;save()}else if(c==='ap'){S.set.ap=!S.set.ap;save()}dirty=true;paint()});
+function togglePause(){if(!G||G.done)return;paused=!paused;autoP=false;setStatus(paused?'Paused.':'');dirty=true}
+
+/* ---------- desk ---------- */
+const COLS={sev0:'var(--cy)',sev1:'var(--gd)',sev2:'var(--or)',sev3:'var(--ac)',due:'var(--or)',shady:'var(--pu)',bad:'var(--ac)',press:'var(--cy)',talk:'var(--pu)',offer:'var(--gr)'};
+function deskHtml(){const cs=G.cards;if(!cs.find(c=>c.id===active))active=cs.length?cs[0].id:0;
+ let h=`<h2>Desk <small>${cs.length?`${cs.length} decision${cs.length>1?'s':''} waiting`:''}</small></h2>`;
+ if(!cs.length){const nx=ZD.calendar(G)[0];return h+`<div class="empty"><span class="rd"></span>No decisions waiting. Your team is digging.${nx?`<br><span class="dim">Next up: week ${nx.w}, ${esc(nx.t)}</span>`:''}</div>`}
+ if(cs.length>1)h+=`<div class="tabs" role="tablist">${cs.map((c,i)=>{const v=ZD.cardView(G,c);return `<button class="btn tab ${c.id===active?'on':''}" role="tab" aria-selected="${c.id===active}" data-tab="${c.id}" data-fid="tab${c.id}" style="--c:${COLS[v.col]||'var(--ac)'}">${i===0?'<kbd>N</kbd>':''}${esc(v.tag)}</button>`}).join('')}</div>`;
+ const c=cs.find(x=>x.id===active),v=ZD.cardView(G,c);
+ return h+`<article class="card" style="--c:${COLS[v.col]||'var(--ac)'}" data-card="${c.id}"><div class="tag">${esc(v.tag)}</div><h3>${esc(v.title)}</h3><div class="meta">${esc(v.meta)}</div>
+  <div class="tmr" title="Time left to decide"><i data-ct="${c.id}"></i></div><p>${esc(v.body)}</p>
+  <div class="opts">${v.opts.map((o,i)=>`<button class="btn opt" data-opt="${o.id}" data-fid="o${c.id}${o.id}" ${o.dis?'disabled':''}><kbd>${i+1}</kbd><b>${esc(o.l)}</b><small>${o.dis?`<span class="why">${esc(o.why)}</span>`:esc(o.h)}</small></button>`).join('')}</div>
+  <details><summary>How this works in real life</summary><p>${esc(v.teach)}</p></details></article>`}
+$('#p-desk').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){active=+t.dataset.tab;dirty=true;paint();return}
+ const o=e.target.closest('[data-opt]');if(o&&!o.disabled)decide(o.dataset.opt)});
+function decide(oid){const c=G.cards.find(x=>x.id===active);if(!c)return;const v=ZD.cardView(G,c),op=v.opts.find(o=>o.id===oid);if(!op)return;
+ const r=ZD.choose(G,c.id,oid);if(!r.ok){toast(r.why||'Not possible','var(--or)');return}active=G.cards.length?G.cards[0].id:0;
+ if(autoP&&!G.cards.length){paused=false;autoP=false;setStatus('')}dirty=true;flushFeed();paint();save();
+ const nx=$('#p-desk .opt:not(:disabled)');if(nx&&document.activeElement===document.body)nx.focus({preventScroll:true})}
+
+/* ---------- targets ---------- */
+function tgHtml(){return ZD.TG.map(T=>{const s=G.tgs[T.id],own=!!G.gear[T.id],ws=G.res.filter(r=>r.as===T.id),act=ws.some(r=>ZD.power(G,r,T)>0);
+ const tags=[T.bounty?`bounty $${T.bounty[0]}–${T.bounty[3]}k`:'no bounty',T.nda?'NDA':'',T.patch[1]>=12?'slow fixes':'',T.legal>=.4?'lawyers':'',ZD.isNoPub(G,T.id)?'no early publishing':''].filter(Boolean);
+ let ft;if(own)ft=ws.length?ws.map(r=>`<span class="chip">${esc(r.n)}${r.brk>G.t?' (break)':''}</span>`).join('')+`<span class="dim" style="margin-left:auto">bug #${s.n+1}</span>`:'<span class="dim">Nobody assigned. Use a researcher\'s menu in Team.</span>';
+ else{const c=ZD.canBuy(G,T.id);ft=`<button class="btn sm" data-buy="${T.id}" data-fid="buy${T.id}" ${c.ok?'':'disabled'}>Get test gear${c.cost?` $${c.cost}k`:''}</button><span class="dim">${c.ok?'':esc(c.why)}</span>`}
+ return `<div class="tg ${own?'':'lock'} ${act?'act':''}" data-tg="${T.id}" title="${esc(T.info)}">${icon(T.id)}<div class="nm"><b>${esc(T.n)}</b><span>${esc(T.v)} · ${esc(T.users)}</span></div>
+  <div class="tags">${tags.map(x=>`<span>${x}</span>`).join('')}</div>
+  <div class="pg ${act?'on':''}" role="progressbar" aria-label="${esc(T.n)} research" aria-valuemin="0" aria-valuemax="100"><i data-pg="${T.id}"></i><s style="left:50%"></s></div>
+  <div class="ft">${ft}</div></div>`}).join('')}
+$('#tgs').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const r=ZD.buyGear(G,b.dataset.buy);if(!r.ok)toast(r.why,'var(--or)');else flushFeed();dirty=true;paint();save()});
+
+/* ---------- team ---------- */
+function skills(r){return `<div class="sks">${ZD.SK.map(s=>`<span title="${ZD.SKN[s]} ${r.sk[s]} of 5">${ZD.SKS[s]} ${r.sk[s]}<i style="--w:${r.sk[s]*20}%"></i></span>`).join('')}</div>`}
+function teamHtml(){let h=`<h2>Team <small>${G.res.length}/${ZD.DESKS} desks</small></h2>`;
+ for(const r of G.res){const tr=ZD.TRAITS[r.tr];let row;
+  if(r.ct)row=`<span class="ac">On contract:</span> ${esc(r.ct.n)} <span class="dim">(until week ${Math.ceil(r.ct.end/ZD.WK)})</span>`;
+  else{const opts=`<option value="">Bench (rest)</option>`+ZD.TG.filter(T=>G.gear[T.id]).map(T=>`<option value="${T.id}" ${r.as===T.id?'selected':''}>${esc(T.n)} · ${(ZD.power(G,Object.assign({},r,{as:T.id,brk:0,ct:null}),T)).toFixed(0)}/wk</option>`).join('');
+   row=`<label class="dim" for="as${r.id}">Works on</label><select id="as${r.id}" data-as="${r.id}">${opts}</select>${r.brk>G.t?`<span class="or">on break until week ${Math.ceil(r.brk/ZD.WK)}</span>`:''}`;
+   if(!r.founder)row+=`<button class="btn sm" data-fire="${r.id}" data-fid="f${r.id}" style="margin-left:auto" title="Severance: two weeks of salary">Let go</button>`}
+  h+=`<div class="rs"><div class="h"><b>${esc(r.n)}</b><span class="tr" title="${esc(tr.d)}">${esc(tr.n)}</span><span class="dim" style="font-size:12px;margin-left:auto">$${r.sal}k/wk · ${r.bugs} bug${r.bugs===1?'':'s'}</span></div>
+   ${skills(r)}<div class="en">energy<i style="--w:${r.en}%"></i>${Math.round(r.en)}%</div><div class="row">${row}</div></div>`}
+ h+=`<h2 class="sub">Applicants</h2>`;
+ if(!G.cand.length)h+='<div class="dim" style="font-size:13px">Nobody right now. New applicants arrive every few weeks; fame attracts better ones.</div>';
+ for(const c of G.cand){const tr=ZD.TRAITS[c.tr],full=G.res.length>=ZD.DESKS,poor=G.money<c.fee;
+  h+=`<div class="cand"><div class="h" style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${esc(c.n)}</b><span class="tr" title="${esc(tr.d)}">${esc(tr.n)}</span><span class="dim" style="font-size:12px;margin-left:auto">$${c.sal}k/wk · leaves week ${Math.ceil(c.exp/ZD.WK)}</span></div>
+   ${skills(c)}<div class="dim" style="font-size:12px">${esc(tr.d)}</div><div class="row" style="margin-top:6px"><button class="btn sm" data-hire="${c.id}" data-fid="h${c.id}" ${full||poor?'disabled':''}>Hire · $${c.fee}k fee</button><span class="dim" style="font-size:12px">${full?'No free desk':poor?'Not enough money':''}</span></div></div>`}
+ return h}
+$('#p-team').addEventListener('change',e=>{const s=e.target.closest('[data-as]');if(!s)return;const r=ZD.assign(G,+s.dataset.as,s.value||null);if(!r.ok)toast(r.why,'var(--or)');dirty=true;s.blur();paint();save()});
+$('#p-team').addEventListener('click',e=>{const h=e.target.closest('[data-hire]'),f=e.target.closest('[data-fire]');
+ if(h){const r=ZD.hire(G,+h.dataset.hire);if(!r.ok)toast(r.why,'var(--or)');else{flushFeed();toast(`${r.r.n} joined. Pick a target in their menu.`,'var(--gr)')}}
+ else if(f){const r=G.res.find(x=>x.id===+f.dataset.fire);if(r&&confirm(`Let ${r.n} go? Severance is $${(r.sal*2).toFixed(1)}k.`)){const x=ZD.fire(G,r.id);if(!x.ok)toast(x.why,'var(--or)');flushFeed()}}
+ else return;dirty=true;paint();save()});
+
+/* ---------- calendar, bugs ---------- */
+function calHtml(){const W=ZD.week(G),items=ZD.calendar(G);
+ const marks=ZD.CONF.map(c=>`<i class="c" style="left:${(c.w-1)/ZD.YEAR*100}%" title="${esc(c.n)}"></i>`).join('')+`<i class="e" style="left:${(ZD.ELECTION-1)/ZD.YEAR*100}%" title="Election"></i>`+
+  G.bugs.filter(b=>b.st==='cvd').map(b=>`<i style="left:${Math.min(99,(b.due/ZD.WK)/ZD.YEAR*100)}%;background:var(--or)"></i>`).join('');
+ return `<h2>Calendar <small>next 16 weeks</small></h2><div class="yr" aria-hidden="true">${marks}<b data-yr></b></div>
+ <ul class="cal">${items.map(e=>{const n=e.w-W;return `<li class="${n<=2&&(e.hot||e.k==='due'||e.k==='conf')?'soon':''}"><span class="w">wk ${e.w}</span><span class="${e.k==='due'?'or':e.k==='conf'||e.k==='cfp'?'pu':e.k==='elect'?'gd':''}">${esc(e.t)}</span><span class="in">${n<=0?'this week':n===1?'next week':`in ${n} wks`}</span></li>`}).join('')}</ul>`}
+function bugState(b){const T=ZD.TGI[b.tg],W=ZD.WK;switch(b.st){
+ case'new':return 'On your desk';case'vault':return `Held · write-up +${Math.round((b.q-1)*100)}% · risky`;
+ case'bounty':return b.ackAt?`Bounty: waiting for triage`:`Bounty: ${T.v} is fixing it`;
+ case'private':return b.ignored?`Reported privately · no reply yet`:`Reported · ${T.v} is fixing it`;
+ case'cvd':return `Coordinated · deadline week ${Math.ceil(b.due/W)}${b.eng?'':' · no reply'}`;
+ case'public':return `Public, unpatched${b.wild?' · exploited':''}`;
+ case'fixed':return `Fixed${b.cve?' · '+b.cve:''}${b.talk===2?' · talk given':b.talk===1?' · talk booked':b.nda?' · NDA':''}`;
+ case'dead':return 'Lost (duplicate or collision)';}return b.st}
+function bugsHtml(){const ord={new:0,vault:1,cvd:2,public:3,private:4,bounty:5,fixed:6,dead:7};const bs=G.bugs.slice().sort((a,b)=>ord[a.st]-ord[b.st]||b.t0-a.t0).slice(0,14);
+ return `<h2>Bug tracker <small>${G.st.found} found · ${G.st.fixed} fixed</small></h2>`+(bs.length?`<ul class="bugs">${bs.map(b=>`<li><span class="sv sv${b.sev}" title="CVSS ${b.cv}">${ZD.SEV[b.sev][0]}</span><span class="t" title="${esc(b.title)}">${esc(b.title)}</span>${b.st==='vault'&&!b.reopen?`<button class="btn sm" data-re="${b.id}" data-fid="re${b.id}">Decide</button>`:'<span></span>'}<span class="s">${esc(ZD.TGI[b.tg].short)} · ${esc(bugState(b))}</span></li>`).join('')}</ul>`:'<div class="dim" style="font-size:13px">No bugs yet. Fill a progress bar to find one.</div>')}
+$('#p-bugs').addEventListener('click',e=>{const b=e.target.closest('[data-re]');if(!b)return;const r=ZD.reopen(G,+b.dataset.re);if(r.ok){active=r.card.id;dirty=true;paint()}});
+
+/* ---------- feed and toasts ---------- */
+const KCOL={bug:'var(--ac)',lead:'var(--cy)',levelup:'var(--gr)',vendor:'var(--cy)',reward:'var(--gd)',patch:'var(--gr)',deadline:'var(--or)',talk:'var(--pu)',incident:'var(--ac)',news:'var(--dim)',
+ hire:'var(--gr)',offer:'var(--gd)',press:'var(--cy)',team:'var(--pu)',unlock:'var(--gr)',warning:'var(--or)',calendar:'var(--pu)',expire:'var(--or)',ending:'var(--ac)'};
+function toast(t,col){const d=document.createElement('div');d.className='toast';d.style.setProperty('--c',col||'var(--ac)');d.textContent=t;const box=$('#toasts');box.prepend(d);
+ while(box.children.length>(innerWidth<720?2:4))box.lastChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),450)},3400)}
+function flushFeed(){if(!G)return;const fresh=G.feed.filter(e=>e.n>seen);if(!fresh.length)return;seen=fresh[fresh.length-1].n;let card=false;
+ const ul=$('#feed');for(const e of fresh){const li=document.createElement('li');li.className=(e.note?'note ':'')+'new';
+  li.innerHTML=`<span class="w">wk ${e.wk}</span><span class="${e.bad?'k-bad':e.good?'k-good':''}">${esc(e.text)}</span>`;ul.prepend(li);
+  if(e.note)continue;toast(e.text,KCOL[e.kind]);live(e.text);if(e.card)card=true;
+  if(e.tg){const el=document.querySelector(`.tg[data-tg="${e.tg}"]`);if(el&&!RM.matches){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}}
+ while(ul.children.length>60)ul.lastChild.remove();
+ if(card&&!RM.matches){const d=$('#p-desk');d.classList.remove('ping');void d.offsetWidth;d.classList.add('ping')}
+ if(card&&S.set.ap&&!paused&&!G.done){paused=true;autoP=true;setStatus('Paused for a decision. Pick an option (1–4) and the clock restarts.')}
+ dirty=true}
+
+/* ---------- painting ---------- */
+const prev={};
+function put(id,html){const el=document.getElementById(id);if(prev[id]===html)return;const a=document.activeElement;
+ if(a&&el.contains(a)&&a.tagName==='SELECT')return;const fid=a&&el.contains(a)?a.dataset.fid:null;prev[id]=html;el.innerHTML=html;
+ if(fid){const n=el.querySelector(`[data-fid="${fid}"]`);if(n)n.focus({preventScroll:true})}}
+function paint(){if(!G||scr!=='play')return;if(dirty){dirty=false;put('hud',hudHtml());put('p-desk',deskHtml());put('tgs',tgHtml());put('p-team',teamHtml());put('p-cal',calHtml());put('p-bugs',bugsHtml());}
+ for(const T of ZD.TG){const el=document.querySelector(`[data-pg="${T.id}"]`);if(el){const v=Math.min(100,G.tgs[T.id].p/ZD.effort(G,T)*100);el.style.width=v+'%';el.parentNode.setAttribute('aria-valuenow',Math.round(v))}}
+ for(const el of document.querySelectorAll('[data-ct]')){const c=G.cards.find(x=>x.id===+el.dataset.ct);if(c)el.style.width=Math.max(0,(c.exp-G.t)/(ZD.CARDW*ZD.WK)*100)+'%'}
+ const yp=G.t/(ZD.YEAR*ZD.WK)*100,yb=document.querySelector('[data-yb]'),yr=document.querySelector('[data-yr]');if(yb)yb.style.width=yp+'%';if(yr)yr.style.left=yp+'%';
+ $('#pz').hidden=!paused||G.done}
+
+/* ---------- end screen ---------- */
+function showEnd(){const e=ZD.ENDS[G.end],sc=ZD.record(S,G);save();const st=G.st,got=Object.keys(S.stats.ends).length;
+ $('#res').innerHTML=`<div class="dim" style="letter-spacing:.14em;font-size:12px">${G.end==='bust'?`THE LAB CLOSED IN WEEK ${ZD.week(G)}`:'ONE YEAR LATER'}</div><div class="eh">${esc(e.n)}</div><p class="dim">${esc(e.d)}</p>
+ <dl><dt>Score</dt><dd class="gd"><b>${sc}</b>${sc>=S.stats.best?' · best yet':''}</dd><dt>Impact (fixes shipped)</dt><dd>${G.impact}</dd><dt>Fame</dt><dd>${G.fame}</dd>
+ <dt>Bugs found / fixed</dt><dd>${st.found} / ${st.fixed}</dd><dt>Talks given</dt><dd>${st.talks}</dd><dt>Bounties earned</dt><dd>$${st.bounty}k</dd><dt>Exploited in the wild</dt><dd>${st.wild}</dd>
+ <dt>Vendors / Public / Gov</dt><dd>${G.rep.v} / ${G.rep.p} / ${G.rep.g}</dd><dt>Money left</dt><dd>${ZD.fmtK(G.money)}</dd><dt>Endings found</dt><dd>${got} of ${Object.keys(ZD.ENDS).length}</dd></dl>
+ <div class="row"><button class="btn pri" id="e-again"><kbd>Enter</kbd>Run another year</button><button class="btn" id="e-title">Title screen</button></div>`;
+ go('end');$('#e-again').focus();$('#e-again').onclick=start;$('#e-title').onclick=()=>{G=null;go('title')}}
+
+/* ---------- keys ---------- */
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase(),tag=(e.target.tagName||'');
+ if(scr==='title'){if(k==='enter'&&tag!=='BUTTON'&&tag!=='SUMMARY'){e.preventDefault();S.run?resume():start()}else if(k==='n'&&S.run){if(confirm('Abandon the year in progress?'))start()}return}
+ if(scr==='end'){if(k==='enter'&&tag!=='BUTTON'){e.preventDefault();start()}return}
+ if(scr!=='play'||!G||tag==='SELECT')return;
+ if(k==='p'||k==='escape'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();togglePause();paint()}
+ else if(k==='f'){S.set.spd=S.set.spd===1?2:S.set.spd===2?4:1;save();dirty=true;paint()}
+ else if(k==='a'){S.set.ap=!S.set.ap;save();dirty=true;paint()}
+ else if(k==='n'&&G.cards.length>1){const i=G.cards.findIndex(c=>c.id===active);active=G.cards[(i+1)%G.cards.length].id;dirty=true;paint()}
+ else if(/^[1-4]$/.test(k)){const c=G.cards.find(x=>x.id===active);if(!c)return;const v=ZD.cardView(G,c),o=v.opts[+k-1];if(o){if(o.dis)toast(o.why,'var(--or)');else decide(o.id)}}});
+
+/* ---------- loop ---------- */
+let lastF=0;
+function frame(now,manual){lastF=performance.now();const dt=Math.min(.25,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(!paused&&!G.done){acc+=dt*S.set.spd;let n=0;while(acc>=.05&&n<40&&!G.done){ZD.step(G,.05);acc-=.05;n++}if(n>=40)acc=0}else acc=0;
+  const s0=seen;flushFeed();if(seen!==s0||Math.floor(G.t*2)!==Math.floor((G.t-dt*S.set.spd)*2))dirty=true;paint();
+  if(G.done){showEnd()}else if(now>saveT){saveT=now+2000;save()}}
+ if(!manual)requestAnimationFrame(frame)}
+// some embedded views stop animation frames while still visible: keep the clock going with a timer
+setInterval(()=>{if(!document.hidden&&performance.now()-lastF>400)frame(performance.now(),true)},250);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&scr==='play'&&!G.done){paused=true;autoP=false;setStatus('Paused while the tab was hidden. Press P to resume.');dirty=true;save()}});
+addEventListener('beforeunload',save);
+/* console tricks: funds.add(50), funds.set(500) */
+window.funds={add:n=>{if(!G)return 'Start a year first.';n=+n;if(!isFinite(n))return 'funds.add(number)';G.money+=n;dirty=true;return G.money},set:n=>{if(!G)return 'Start a year first.';n=+n;if(!isFinite(n))return 'funds.set(number)';G.money=n;dirty=true;return G.money},get value(){return G?G.money:0}};
+window.__console=['funds'];
+go('title');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='zeroday',NAME='Zero Day Desk',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

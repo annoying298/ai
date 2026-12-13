@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['validator']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Validator</title>
+<meta name="claude:search" content="A proof-of-stake strategy game. Stake Glint coins on validator nodes spread across regions and client software, earn rewards every 4-second epoch, and ride out outages, client bugs, maintenance windows, slashing and governance votes over a 15-minute season. Dark terminal look with a region grid, live attestation strip and countdowns for upcoming events.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#7fb8ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--k0:#ffb454;--k1:#6ef2a0;--k2:#d39bff;--acbg:#122238;--rdbg:#2a1016;--gdbg:#2a2210}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#1d5fae;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--k0:#a85f00;--k1:#16824a;--k2:#7a3fc0;--acbg:#e3edfb;--rdbg:#fbe6e9;--gdbg:#f8f0d8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer;touch-action:manipulation}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.vc:focus-visible,.rh:focus-visible,.kc:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acbg);border-color:var(--ac);color:var(--ink)}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn.warn{border-color:var(--gd)}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1180px;margin:0 auto;padding:14px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin:0 0 8px}
+/* menu */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(30px,7vw,54px);letter-spacing:.24em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(127,184,255,.35);margin:0 0 6px;padding-left:.24em}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.seasons{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:16px 0}
+.ssn{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:92px}
+.ssn:hover:not(:disabled){border-color:var(--ac)}.ssn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.ssn:disabled{opacity:.45;cursor:not-allowed}
+.ssn .no{font-size:12px;color:var(--dim);letter-spacing:.1em}.ssn .nm{font-weight:700}.ssn .bs{margin-top:auto;font-size:13px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.resume{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+.menuft{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:13px;color:var(--dim)}
+/* play */
+.hud{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:0 0 8px}
+.hud>div{display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px;white-space:nowrap}
+.bar{height:6px;background:var(--pane2);border-radius:3px;margin-top:5px;overflow:hidden;width:150px;position:relative}.bar i{display:block;height:100%;background:var(--ac);width:0}
+.hud .ctl{flex-direction:row;gap:6px;margin-left:auto;align-items:center}
+.stripw{position:relative}
+#strip{display:block;width:100%;height:96px;background:#05070b;border:1px solid var(--line);border-radius:10px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;margin-top:10px;align-items:start}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.regions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rg{background:var(--pane);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:132px;position:relative;overflow:hidden}
+.rg.tgt{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}
+.rg.out{border-color:var(--rd);background:var(--rdbg)}
+.rg.maint{border-color:var(--gd);background:repeating-linear-gradient(135deg,var(--gdbg) 0 10px,var(--pane) 10px 20px)}
+.rg.warn{border-style:dashed;border-color:var(--gd)}
+.rg.locked{opacity:.5}
+.rg.flash{animation:rflash .9s ease-out}
+@keyframes rflash{0%{box-shadow:0 0 0 3px var(--rd)}100%{box-shadow:0 0 0 0 transparent}}
+.rh{all:unset;display:block;padding:8px 10px 6px;cursor:pointer;border-bottom:1px solid var(--line)}
+.rh .t{display:flex;justify-content:space-between;gap:6px;font-weight:700;font-size:14px}
+.rh .m{font-size:11.5px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap}
+.rh .sh{display:block;height:4px;background:var(--pane2);border-radius:2px;margin-top:4px;position:relative;overflow:hidden}.rh .sh i{display:block;height:100%;background:var(--dim)}
+.rh .sh.hi i{background:var(--rd)}
+.badge{font-size:11px;font-weight:700;letter-spacing:.06em;padding:0 5px;border-radius:4px;white-space:nowrap}
+.badge.out{background:var(--rd);color:#fff}.badge.maint,.badge.warn{background:var(--gd);color:#000}.badge.tg{background:var(--ac);color:#000}
+:root[data-mode=light] .badge.tg,:root[data-mode=light] .badge.maint,:root[data-mode=light] .badge.warn{color:#fff}
+.vcs{display:flex;flex-wrap:wrap;gap:5px;padding:7px 8px;align-content:flex-start;flex:1}
+.vc{position:relative;display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 6px 3px 5px;border-radius:5px;border:2px solid var(--line);background:var(--pane2);cursor:pointer;min-width:52px;min-height:28px}
+.vc.k0{border-color:var(--k0)}.vc.k1{border-color:var(--k1)}.vc.k2{border-color:var(--k2)}
+.vc.bk{outline:2px solid currentColor;outline-offset:1px;color:var(--gd)}.vc.bk b{color:var(--ink)}
+.vc.sel{background:var(--acbg);box-shadow:0 0 0 2px var(--ac)}
+.vc.pend,.vc.rst{border-style:dashed}.vc.exit{opacity:.55;border-style:dotted}.vc.sl{border-color:var(--rd);background:var(--rdbg)}
+.vc .d{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.d.ok{background:var(--gr)}.d.prop{background:var(--gd);box-shadow:0 0 6px var(--gd)}.d.off,.d.fork,.d.rst{background:#58606b}.d.bug{background:var(--rd)}.d.slash{background:var(--rd)}
+.vc .n{font-size:10.5px;color:var(--dim)}
+.vc.hit{animation:vhit .6s ease-out}@keyframes vhit{0%{transform:translateY(-3px)}100%{transform:none}}
+.vc.bad{animation:vbad .5s ease-out 2}@keyframes vbad{50%{background:var(--rdbg)}}
+.empty{font-size:12px;color:var(--dim);padding:2px}
+.act{display:flex;flex-direction:column;gap:8px}
+.arow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kcs{display:flex;gap:6px;flex-wrap:wrap}
+.kc{border:2px solid var(--line);background:var(--pane2);border-radius:6px;padding:4px 9px;cursor:pointer;font-size:13px}
+.kc.on{background:var(--acbg)}.kc.k0{border-color:var(--k0)}.kc.k1{border-color:var(--k1)}.kc.k2{border-color:var(--k2)}
+.kc.on{box-shadow:0 0 0 2px var(--ac)}
+.kc kbd{font:inherit;font-size:11px;color:var(--dim);margin-right:4px}
+.vinfo{font-size:13px}
+.hist{letter-spacing:2px}
+.side .box{padding:12px 14px}
+.up{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.up li{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:3px solid var(--line);padding:2px 0 2px 8px}
+.up li.w{border-color:var(--gd)}.up li.r{border-color:var(--rd)}.up li.a{border-color:var(--ac)}.up li.g{border-color:var(--gr)}
+.up .cd{font-weight:700;white-space:nowrap}
+.gov h3{margin:0 0 4px;font-size:14px}
+.gov p{margin:0 0 8px;font-size:12.5px;color:var(--dim)}
+.co{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px;margin:6px 0}
+.tal{height:12px;border-radius:6px;background:var(--rd);position:relative;overflow:hidden;margin:6px 0 2px}
+.tal i{position:absolute;left:0;top:0;bottom:0;background:var(--gr);transition:width .4s}
+.tal u{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.tal.unk{background:var(--pane2)}
+.cl{display:grid;grid-template-columns:72px 1fr 44px;gap:4px 8px;align-items:center;font-size:12.5px}
+.cbar{height:8px;background:var(--pane2);border-radius:4px;position:relative}
+.cbar i{display:block;height:100%;border-radius:4px}
+.cbar u{position:absolute;left:33.3%;top:-3px;bottom:-3px;width:1px;background:var(--rd)}
+.rules{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px}
+.rules dt{color:var(--dim)}.rules dd{margin:0;text-align:right}
+.rules .chg{color:var(--ac);font-weight:700;animation:chg 2.4s ease-out}
+@keyframes chg{0%{background:var(--acbg)}100%{background:transparent}}
+.log{font-size:12.5px;max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.log div{border-left:2px solid var(--line);padding-left:6px}
+.log .t{color:var(--dim);margin-right:6px}
+.log .bad{border-color:var(--rd)}.log .good{border-color:var(--gr)}.log .warn{border-color:var(--gd)}.log .gov{border-color:var(--ac)}
+#status{min-height:21px;font-size:13.5px;text-align:center;color:var(--dim);margin:6px 0 0}
+.toasts{position:fixed;bottom:14px;right:14px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 28px));pointer-events:none}
+.toast{background:var(--pane);border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:8px;padding:9px 12px;font-size:13.5px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tin .25s ease-out}
+.toast.bad{border-left-color:var(--rd)}.toast.good{border-left-color:var(--gr)}.toast.warn{border-left-color:var(--gd)}
+@keyframes tin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.pov{position:fixed;inset:0;background:rgba(3,5,9,.7);display:grid;place-items:center;z-index:40;padding:16px}
+.card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:20px 24px;max-width:460px;width:100%;text-align:center}
+.card h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.card dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;margin:12px 0 16px;font-size:14px}.card dt{color:var(--dim)}.card dd{margin:0;text-align:right}
+.card .big{font-size:30px;margin:4px 0 2px;font-weight:800}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (max-width:980px){.layout{grid-template-columns:1fr}}
+@media (max-width:700px){.regions{grid-template-columns:repeat(2,minmax(0,1fr))}.hud{gap:10px}.hud b{font-size:15px}.bar{width:110px}.hud .ctl{margin-left:0}main{padding:10px}}
+@media (max-width:400px){.vc{min-width:46px;padding:3px 4px}.rh .m{gap:5px}}
+@media (prefers-reduced-motion:reduce){.rg.flash,.vc.hit,.vc.bad,.toast,.rules .chg{animation:none}.tal i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>VALIDATOR</h1>
+ <span class="dim" id="h-ssn"></span>
+ <button class="btn sm" id="b-menu" hidden>Menu</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+</header>
+<main>
+ <section id="s-menu">
+  <div class="hero"><div class="logo">VALIDATOR</div>
+   <p>Run validator nodes on the <b class="ac">Glint</b> proof-of-stake chain. Stake your ◈ coins, keep your nodes online through outages, client bugs and maintenance, vote on the rules, and grow your stake to the season target in 15 minutes.</p></div>
+  <div class="resume" id="resume"></div>
+  <div class="seasons" id="seasons"></div>
+  <div class="how">
+   <div class="box"><h2>Stake</h2><p>Each validator locks <b>32 ◈</b>. Every <b>epoch</b> (4 s) online validators <b>attest</b> to the chain and earn rewards; offline ones lose a little. New validators wait in the <b>activation queue</b>, and exits wait out an <b>unbonding delay</b>.</p></div>
+   <div class="box"><h2>Spread out</h2><p>Regions go down and client software has bugs. If over <b>a third</b> of the whole network is offline at once, finality stalls and the <b>inactivity leak</b> drains offline validators fast. Spread regions and favour <b>minority clients</b>.</p></div>
+   <div class="box"><h2>Govern</h2><p>A <b>proposal</b> arrives every 30 s. Vote: the undecided follow your lead. Watch the countdowns. And never run one key on two machines: a <b>backup</b> that signs twice gets you <b>slashed</b>.</p></div>
+  </div>
+  <div class="menuft" id="menuft"></div>
+ </section>
+
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small>Holdings / target</small><b id="u-worth">0</b><span class="bar"><i id="u-wb"></i></span></div>
+   <div><small>Wallet</small><b id="u-liq" class="gd">0</b></div>
+   <div><small>Staked</small><b id="u-stk">0</b></div>
+   <div><small>Season left</small><b id="u-time">15:00</b><span class="bar"><i id="u-tb"></i></span></div>
+   <div><small>Chain</small><b id="u-fin" class="gr">Finalizing</b></div>
+   <div class="ctl"><button class="btn sm" id="b-spd" title="Game speed"><kbd>F</kbd>1×</button><button class="btn sm" id="b-pause"><kbd>P</kbd>Pause</button></div>
+  </div>
+  <div class="stripw"><canvas id="strip" aria-label="Epoch strip: the latest blocks and how each of your validators attested"></canvas></div>
+  <div id="status" aria-live="polite"></div>
+  <div class="layout">
+   <div class="col">
+    <div class="regions" id="regions"></div>
+    <div class="box act" id="act"></div>
+   </div>
+   <div class="col side">
+    <div class="box"><h2>Coming up</h2><ul class="up" id="up"></ul></div>
+    <div class="box gov" id="gov"></div>
+    <div class="box"><h2>Clients on the network</h2><div class="cl" id="cl"></div><p class="dim" style="font-size:12px;margin:8px 0 0">Bars show each client's share of the whole network, ·N how many of yours run it. Red line: one third. A bug in a client above it stalls finality for everyone.</p></div>
+    <div class="box"><h2>Chain rules</h2><dl class="rules" id="rules"></dl></div>
+    <div class="box"><h2>Log</h2><div class="log" id="log"></div></div>
+   </div>
+  </div>
+ </section>
+
+ <section id="s-end" hidden><div class="hero" style="padding-top:20px"><div class="card" id="endcard" style="margin:0 auto"></div></div></section>
+</main>
+<div class="toasts" id="toasts"></div>
+<div class="pov" id="pov" hidden><div class="card" role="dialog" aria-label="Paused"><h3>Paused</h3><p class="dim">The chain waits for you.</p><div class="row"><button class="btn pri" id="b-resume"><kbd>P</kbd>Resume</button><button class="btn" id="b-quit">Save and quit to menu</button></div></div></div>
+
+<script id="core">
+/* ---------- rules and simulation: no page access, so node can test it ---------- */
+const VD=(()=>{
+const EPOCH=4,SEASON=900,BOND=32,START=160,KEY='validator.save.v1';
+const BASE=.15,PROP=.7,PROPP=.03,MISS=1,DS_FAIL=.25,DS_EPOCH=.002,SLASH_UNB=15,CORR_DELAY=6,VOTE=12,PROP_EVERY=30,CAMP=3,MOVE=.3,LOAN=[32,38,60];
+const REGIONS=[
+ {n:'Fjordland',fee:.010,out:.6,share:.36,d:'Huge cloud region. Reliable, but over a third of the network runs here.'},
+ {n:'Eastbay',fee:.014,out:.8,share:.22,d:'Solid data centres, a bit pricier.'},
+ {n:'Midvale',fee:.008,out:1.2,share:.18,d:'Cheap, on an older power grid.'},
+ {n:'Sunreach',fee:.012,out:1.0,share:.14,d:'Decent links, hot summers.'},
+ {n:'Pinecoast',fee:.006,out:1.6,share:.10,d:'Cheapest, but storms knock it out.'},
+ {n:'Outer Isles',fee:.005,out:.7,share:0,d:'New region with almost nobody else in it.',lock:1}];
+const CLIENTS=[{n:'Kestrel',share:.52,bug:1,d:'The popular one: polished and widely used.'},{n:'Bramble',share:.31,bug:1,d:'A solid second choice.'},{n:'Ferrite',share:.17,bug:1.4,d:'Lean newcomer: a few more bugs, few users.'}];
+const COAL=[{n:'Pool Alliance',w:.36},{n:'Solo Stakers',w:.24},{n:'Core Devs',w:.22}],UND=.18;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),r2=v=>Math.round(v*100)/100,pc=v=>Math.round(v*100)+'%';
+/* proposals: st = stance of [pools, solo, devs], +1 for, -1 against, 0 split. good = how it affects you (used by the test bot) */
+const PROPS=[
+ {id:'rew+',n:'Raise base rewards by 15%',d:'More new coins for every correct attestation.',st:[1,1,-1],good:1,ap:R=>{R.rew=Math.min(1.6,R.rew*1.15)}},
+ {id:'rew-',n:'Cut issuance by 10%',d:'Fewer new coins each epoch. Rewards drop, but every coin is diluted less.',st:[-1,0,1],good:-1,ap:R=>{R.rew=Math.max(.55,R.rew*.9)}},
+ {id:'sl+',n:'Double the slashing penalty',d:'Double-signing costs twice as much. A stronger deterrent.',st:[-1,1,1],good:0,ap:R=>{R.slash=Math.min(4,R.slash*2)}},
+ {id:'sl-',n:'Halve the slashing penalty',d:'Cheaper mistakes, but a weaker deterrent.',st:[1,0,-1],good:0,ap:R=>{R.slash=Math.max(.25,R.slash/2)}},
+ {id:'unb-',n:'Shorten unbonding to 3 epochs',d:'Exited coins come back sooner. Less time to catch misbehaviour before stake leaves.',st:[1,0,-1],good:1,ok:R=>R.unbond>3,ap:R=>{R.unbond=3}},
+ {id:'unb+',n:'Lengthen unbonding to 10 epochs',d:'Exits take longer, so a cheater can be slashed before running off with the stake.',st:[-1,0,1],good:-1,ok:R=>R.unbond<10,ap:R=>{R.unbond=10}},
+ {id:'que',n:'Faster activation queue',d:'New validators start attesting after 1 epoch instead of 2.',st:[1,1,0],good:1,ok:R=>R.queue>1,ap:R=>{R.queue=1}},
+ {id:'isle',n:'Open a new region: Outer Isles',d:'Cheap hosting with almost no other validators, so it barely affects network-wide risk.',st:[0,1,1],good:1,ok:R=>!R.isles,ap:(R,g)=>{R.isles=true;g.rsh[0]-=.05;g.rsh[5]+=.05}},
+ {id:'min',n:'Client diversity bonus',d:'+10% rewards for validators on any client with under 25% of the network.',st:[-1,1,1],good:1,ok:R=>!R.minor,ap:R=>{R.minor=.1}},
+ {id:'lk+',n:'Stronger inactivity leak',d:'While finality is stalled, offline validators lose stake 50% faster.',st:[-1,-1,1],good:-1,ap:R=>{R.leak=Math.min(3,R.leak*1.5)}},
+ {id:'pr+',n:'Bigger block proposal rewards',d:'+50% reward when one of your validators proposes a block.',st:[1,0,0],good:1,ap:R=>{R.prop=Math.min(3,R.prop*1.5)}},
+ {id:'levy',n:'Hosting levy for client teams',d:'Hosting fees go up 50%. The money funds client testing, so bugs get rarer.',st:[-1,0,1],good:0,ap:R=>{R.fee=Math.min(3,R.fee*1.5);R.bug=Math.max(.3,R.bug*.7)}},
+ {id:'aud',n:'Fund client audits from the treasury',d:'Client bugs become 25% rarer. Costs you nothing.',st:[0,1,1],good:1,ok:R=>R.bug>.4,ap:R=>{R.bug=Math.max(.3,R.bug*.75)}},
+ {id:'reb',n:'Outreach: move operators off the biggest client',d:'The largest client hands 8% of the network to the smallest one.',st:[-1,1,1],good:1,ap:(R,g)=>{const a=imax(g.csh),b=imin(g.csh);g.csh[a]-=.08;g.csh[b]+=.08}},
+];
+const imax=a=>a.reduce((m,v,i)=>v>a[m]?i:m,0),imin=a=>a.reduce((m,v,i)=>v<a[m]?i:m,0);
+const cfg=s=>({target:Math.round(START*(1.6+.06*(s-1))),inc:1+.12*(s-1),rew:Math.max(.75,1-.025*(s-1)),hostile:Math.min(.3,.05*(s-1))});
+
+function rnd(g){let a=g.rs=(g.rs+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+function beat(g,kind,text,x){const b={t:Math.round(g.t*100)/100,kind,text};if(x)Object.assign(b,x);g.beats.push(b);g.q.push(b);if(g.q.length>200)g.q.shift();return b}
+
+function newGame(seed,season){season=clamp(season|0||1,1,99);const C=cfg(season);seed=(seed>>>0)||1;
+ const g={v:1,season,seed,rs:seed,t:0,epoch:0,nextE:EPOCH,over:false,res:null,liquid:START,target:C.target,C,
+  R:{rew:C.rew,slash:1,unbond:6,queue:2,leak:1,prop:1,minor:0,fee:1,bug:1,isles:false},
+  rsh:REGIONS.map(r=>r.share),csh:CLIENTS.map(c=>c.share),vs:[],nid:1,ag:[],vote:null,nextProp:24,propN:0,lastP:[],
+  down:REGIONS.map(()=>null),bug:CLIENTS.map(()=>0),fork:0,upd:0,loan:null,leak:0,leakOn:false,slashed:[],rival:[],
+  strip:[],beats:[],q:[],ms:0,st:{earned:0,pen:0,fees:0,props:0,slashed:0,votes:0,won:0,att:0,miss:0,launched:0}};
+ g.ag=agenda(g);return g}
+
+/* the season's schedule: times are fixed by the seed, details (which region, which client) are decided when each one is announced or starts */
+function agenda(g){const A=[],C=g.C,r=()=>rnd(g);
+ [[290,'Ashgrove'],[640,'Birchfall']].forEach(([t,n])=>A.push({k:'fork',t:t+Math.round(r()*30),lead:60,name:n}));
+ for(let t=55+r()*30;t<SEASON-30;t+=75+r()*40/C.inc)A.push({k:'maint',t:Math.round(t),lead:28,dur:12});
+ for(let t=28+r()*20;t<SEASON-15;t+=(30+r()*45)/C.inc)A.push({k:'out',t:Math.round(t),lead:r()<.5?10:0,dur:12+Math.floor(r()*4)*4});
+ for(let t=70+r()*40;t<SEASON-15;t+=(50+r()*55)/C.inc)A.push({k:'bug',t:Math.round(t),lead:r()<.45?8:0,dur:12+Math.floor(r()*4)*4});
+ for(let t=105+r()*30;t<SEASON-60;t+=110+r()*50)A.push({k:'loan',t:Math.round(t),lead:0,dur:40});
+ for(let t=42+r()*20;t<SEASON-10;t+=55+r()*30)A.push({k:'shift',t:Math.round(t),lead:0});
+ for(let t=150+r()*60;t<SEASON-20;t+=140+r()*80)A.push({k:'rslash',t:Math.round(t),lead:0});
+ for(let t=38+r()*30;t<SEASON-30;t+=70+r()*40)A.push({k:'sync',t:Math.round(t),lead:0,dur:32});
+ A.sort((a,b)=>a.t-b.t);A.forEach((e,i)=>{e.id=i;e.ph=0});return A}
+
+const unlocked=(g,r)=>r<5||g.R.isles;
+function wpick(g,ws){const s=ws.reduce((a,b)=>a+b,0);if(s<=0)return -1;let x=rnd(g)*s;for(let i=0;i<ws.length;i++){x-=ws[i];if(x<0)return i}return ws.length-1}
+function pickRegion(g,avoidMaint){return wpick(g,REGIONS.map((R,i)=>unlocked(g,i)&&!g.down[i]&&!busy(g,i)?(avoidMaint?1:R.out):0))}
+const busy=(g,r)=>g.ag.some(e=>(e.k==='maint'||e.k==='out')&&e.ph===1&&e.r===r);
+function detail(g,e){if(e.ready)return true;e.ready=true;
+ if(e.k==='maint'||e.k==='out'){e.r=pickRegion(g,e.k==='maint');if(e.r<0)return false}
+ if(e.k==='bug'){e.c=wpick(g,CLIENTS.map((c,i)=>g.bug[i]?0:c.bug));if(e.c<0)return false;e.real=e.lead?rnd(g)<.75:true}
+ if(e.k==='out'&&e.lead)e.real=rnd(g)<.75;else if(e.k==='out')e.real=true;
+ return true}
+const RN=i=>REGIONS[i].n,CN=i=>CLIENTS[i].n;
+function announce(g,e){e.ph=1;if(!detail(g,e)){e.ph=3;return}
+ if(e.k==='maint')beat(g,'warn',`Maintenance window announced: ${RN(e.r)} goes dark in ${e.lead} s for ${e.dur} s.`,{r:e.r});
+ else if(e.k==='fork')beat(g,'warn',`Network upgrade "${e.name}" in ${e.lead} s. Update your clients before it, or your nodes end up on the old chain.`);
+ else if(e.k==='out')beat(g,'warn',`Storm warning for ${RN(e.r)}: outage likely in about ${e.lead} s.`,{r:e.r});
+ else if(e.k==='bug')beat(g,'warn',`${CN(e.c)} developers are looking into crash reports. A bug may hit soon.`,{c:e.c})}
+function start(g,e){if(!detail(g,e)){e.ph=3;return}e.ph=2;e.t1=g.t+(e.dur||0);
+ if(e.k==='maint'){if(g.down[e.r]){e.ph=3;return}g.down[e.r]={k:'maint',until:e.t1};beat(g,'maint',`Maintenance in ${RN(e.r)}: its data centres are offline for ${e.dur} s.`,{r:e.r})}
+ else if(e.k==='out'){if(!e.real){e.ph=3;beat(g,'calm',`The storm passes ${RN(e.r)} without an outage.`,{r:e.r});return}
+  if(g.down[e.r]){e.ph=3;return}g.down[e.r]={k:'out',until:e.t1};
+  beat(g,'out',`Outage! ${RN(e.r)} lost power${g.rsh[e.r]>1/3?`. That is ${pc(g.rsh[e.r])} of the network: finality will stall`:''}.`,{r:e.r})}
+ else if(e.k==='bug'){if(!e.real){e.ph=3;beat(g,'calm',`False alarm: ${CN(e.c)} crash reports traced to one operator's bad disk.`,{c:e.c});return}
+  g.bug[e.c]=e.t1;const sh=g.csh[e.c];
+  beat(g,'bug',`Client bug in ${CN(e.c)}! Its nodes attest to the wrong head. ${sh>1/3?`It runs ${pc(sh)} of the network, so finality stalls and the leak starts.`:`Only ${pc(sh)} of the network runs it, so the chain keeps finalizing.`}`,{c:e.c})}
+ else if(e.k==='fork'){g.fork++;const n=live(g).length;
+  beat(g,'fork',g.upd>=g.fork?`Upgrade "${e.name}" is live. Your clients were ready.`:`Upgrade "${e.name}" is live${n?' and your nodes missed it: they follow the old chain until you update':''}.`)}
+ else if(e.k==='loan'){g.loan={st:'open',until:e.t1,amt:LOAN[0],ret:LOAN[1],back:0};beat(g,'loan',`Lending desk: deposit ${LOAN[0]} ◈ within ${e.dur} s and get ${LOAN[1]} ◈ back after ${LOAN[2]} s.`)}
+ else if(e.k==='shift'){shift(g);e.ph=3}
+ else if(e.k==='rslash'){const n=20+Math.floor(rnd(g)*100);g.rival.push({t:g.t,n});
+  beat(g,'news',`A big staking pool was slashed: ${n} validators at once. Slashing penalties are correlated, so anyone slashed in the next 8 epochs pays extra.`);e.ph=3}
+ else if(e.k==='sync'){const a=g.vs.filter(v=>v.s==='act');if(!a.length){e.ph=3;return}const v=a[Math.floor(rnd(g)*a.length)];v.sync=g.epoch+8;e.v=v.id;
+  beat(g,'sync',`${v.nm} joined the sync committee for 8 epochs: extra rewards while it stays online.`,{v:v.id})}}
+function end(g,e){e.ph=3;
+ if(e.k==='maint'||e.k==='out'){if(g.down[e.r]&&g.down[e.r].until===e.t1){g.down[e.r]=null;beat(g,'recover',`${RN(e.r)} is back online.`,{r:e.r})}}
+ else if(e.k==='bug'){g.bug[e.c]=0;beat(g,'patch',`${CN(e.c)} patch released: its nodes attest correctly again.`,{c:e.c})}
+ else if(e.k==='loan'){if(g.loan&&g.loan.st==='open'){g.loan=null;beat(g,'loan','The lending desk offer expired.')}}
+ else if(e.k==='sync'){const v=byId(g,e.v);if(v&&v.s!=='gone')beat(g,'sync',`${v.nm} finished its sync committee duty.`,{v:v.id})}}
+function shift(g){const cs=g.csh,x=rnd(g);let a,b;
+ if(g.R.minor||x<.35){a=imax(cs);b=imin(cs)}else if(x<.6){a=imin(cs);b=imax(cs)}else{a=Math.floor(rnd(g)*3);b=(a+1+Math.floor(rnd(g)*2))%3}
+ if(cs[a]<.11){a=imax(cs);b=imin(cs)}
+ const was=cs.map(x=>x>1/3),m=Math.min(cs[a]-.08,.02+rnd(g)*.04);cs[a]-=m;cs[b]+=m;
+ const cross=cs.map((x,i)=>x>1/3&&!was[i]?`${CN(i)} is now above one third: a bug there would stall finality.`:!(x>1/3)&&was[i]?`${CN(i)} dropped below one third.`:'').filter(Boolean).join(' ');
+ beat(g,'shift',`Operators move from ${CN(a)} to ${CN(b)}. ${CN(a)} ${pc(cs[a])}, ${CN(b)} ${pc(cs[b])}. ${cross}`.trim())}
+
+/* governance */
+function openVote(g){let pool=PROPS.filter(p=>(!p.ok||p.ok(g.R))&&!g.lastP.includes(p.id));
+ if(rnd(g)<g.C.hostile){const bad=pool.filter(p=>p.good<0);if(bad.length)pool=bad}
+ const p=pool[Math.floor(rnd(g)*pool.length)];g.lastP=[p.id,...g.lastP].slice(0,3);g.propN++;
+ const w=COAL.map((c,i)=>c.w*(.85+rnd(g)*.3)*(i===0?1+g.C.hostile:1)),f=p.st.map(s=>s>0?.62+rnd(g)*.2:s<0?.18+rnd(g)*.2:.38+rnd(g)*.24);
+ g.vote={id:p.id,n:g.propN,t0:g.t,end:g.t+VOTE,w,f,shown:0,my:0,camp:0,done:false,pass:null,pct:0};
+ beat(g,'gov',`Proposal #${g.propN}: ${p.n}. Voting closes in ${VOTE} s.`);g.nextProp+=PROP_EVERY}
+const prop=id=>PROPS.find(p=>p.id===id);
+function tally(g,known){const v=g.vote;if(!v)return 0;let yes=0,tot=UND;v.w.forEach((w,i)=>{tot+=w;yes+=w*(known&&i>=v.shown?.5:v.f[i])});
+ yes+=UND*(v.my>0?.85:v.my<0?.15:.5);yes+=v.camp*.05*tot*(v.my>0?1:-1);return clamp(yes/tot,0,1)}
+function voteStep(g){const v=g.vote;if(!v||v.done)return;
+ while(v.shown<3&&g.t>=v.t0+2.5+v.shown*3){const i=v.shown++,f=v.f[i],p=prop(v.id);
+  beat(g,'sway',`${COAL[i].n} ${f>.6?'backs':f<.4?'opposes':'is split on'} "${p.n}" (${pc(f)} yes).`)}
+ if(g.t>=v.end){v.done=true;v.pct=tally(g);v.pass=v.pct>.5;const p=prop(v.id);if(v.pass)p.ap(g.R,g);
+  if(v.my){g.st.votes++;if((v.my>0)===v.pass)g.st.won++}
+  beat(g,'vote',`${v.pass?'Passed':'Rejected'} with ${pc(v.pct)} yes: ${p.n}.${v.pass?' The rule changes now.':''}`,{pass:v.pass})}}
+
+/* validators */
+const byId=(g,id)=>g.vs.find(v=>v.id===id)||null;
+const live=g=>g.vs.filter(v=>v.s!=='gone');
+const worth=g=>g.liquid+g.vs.reduce((a,v)=>a+(v.s==='gone'?0:v.stake),0)+(g.loan&&g.loan.st==='lent'?g.loan.amt:0);
+const staked=g=>g.vs.reduce((a,v)=>a+(v.s==='gone'?0:v.stake),0);
+function launch(g,r,c){if(g.over)return {ok:false,why:'The season is over'};
+ if(!(r>=0&&r<REGIONS.length)||!unlocked(g,r))return {ok:false,why:'That region is not open yet'};
+ if(!(c>=0&&c<CLIENTS.length))return {ok:false,why:'Pick a client'};
+ if(g.liquid<BOND-1e-9)return {ok:false,why:`You need ${BOND} ◈ in your wallet to launch a validator`};
+ if(live(g).length>=40)return {ok:false,why:'40 validators is the limit for one operator here'};
+ g.liquid-=BOND;const v={id:g.nid,nm:'V'+g.nid,r,c,s:'pend',until:g.epoch+g.R.queue,stake:BOND,bk:false,hist:[],wd:!!g.down[r],sync:0,earn:0};g.nid++;g.vs.push(v);g.st.launched++;
+ beat(g,'action',`${v.nm} deposited ${BOND} ◈: ${CN(c)} in ${RN(r)}. It joins the activation queue for ${g.R.queue} epoch${g.R.queue>1?'s':''}.`,{v:v.id});return {ok:true,v}}
+function move(g,id,r){const v=byId(g,id);if(!v||v.s!=='act')return {ok:false,why:'Only an active validator can move'};
+ if(v.r===r)return {ok:false,why:`${v.nm} is already in ${RN(r)}`};if(!unlocked(g,r))return {ok:false,why:'That region is not open yet'};
+ v.r=r;v.s='rst';v.until=g.epoch+1;v.wd=!!g.down[r];payFee(g,v,MOVE);
+ beat(g,'action',`${v.nm} is migrating to ${RN(r)} (offline for 1 epoch, ${MOVE} ◈).`,{v:v.id});return {ok:true}}
+function swap(g,id,c){const v=byId(g,id);if(!v||v.s!=='act')return {ok:false,why:'Only an active validator can switch client'};
+ if(v.c===c)return {ok:false,why:`${v.nm} already runs ${CN(c)}`};v.c=c;v.s='rst';v.until=g.epoch+1;
+ beat(g,'action',`${v.nm} is switching to ${CN(c)} (offline for 1 epoch).`,{v:v.id});return {ok:true}}
+function setBackup(g,id,on){const v=byId(g,id);if(!v||!['act','pend','rst'].includes(v.s))return {ok:false,why:'Not possible for this validator'};
+ v.bk=!!on;v.wd=!!g.down[v.r];beat(g,'action',on?`${v.nm} now has a hot backup running the same key. Outages are covered, but a failover can double-sign.`:`${v.nm} backup switched off. One machine, one key.`,{v:v.id});return {ok:true}}
+function exitV(g,id){const v=byId(g,id);if(!v||!['act','pend','rst'].includes(v.s))return {ok:false,why:'Not possible for this validator'};
+ v.s='exit';v.bk=false;v.until=g.epoch+g.R.unbond;beat(g,'action',`${v.nm} is exiting. Its ${r2(v.stake)} ◈ unbonds over ${g.R.unbond} epochs, earning nothing meanwhile.`,{v:v.id});return {ok:true}}
+function vote(g,ch){const v=g.vote;if(!v||v.done)return {ok:false,why:'No vote is open'};v.my=ch>0?1:-1;
+ beat(g,'action',`You voted ${v.my>0?'YES':'NO'} on proposal #${v.n}. The undecided lean your way.`);return {ok:true}}
+function campaign(g){const v=g.vote;if(!v||v.done)return {ok:false,why:'No vote is open'};if(!v.my)return {ok:false,why:'Vote first, then campaign for your side'};
+ if(v.camp>=2)return {ok:false,why:'You already campaigned twice on this one'};if(g.liquid<CAMP)return {ok:false,why:`Campaigning costs ${CAMP} ◈`};
+ g.liquid-=CAMP;g.st.fees+=CAMP;v.camp++;beat(g,'action',`You fund a campaign for ${v.my>0?'YES':'NO'}: +5% to your side.`);return {ok:true}}
+function forkDue(g){return g.ag.find(e=>e.k==='fork'&&e.ph===1)||null}
+function update(g){const due=forkDue(g);
+ if(g.upd<g.fork){g.upd=g.fork;let n=0;for(const v of g.vs)if(v.s==='act'){v.s='rst';v.until=g.epoch+1;n++}
+  beat(g,'action',`Clients updated to the new rules. ${n} node${n===1?'':'s'} restart for 1 epoch and rejoin the right chain.`);return {ok:true}}
+ if(due&&g.upd<=g.fork){g.upd=g.fork+1;beat(g,'action',`Clients updated ahead of "${due.name}". Your nodes are ready.`);return {ok:true}}
+ return {ok:false,why:'Your clients are up to date'}}
+function needUpdate(g){return g.upd<g.fork||(!!forkDue(g)&&g.upd<=g.fork)}
+function acceptLoan(g){const L=g.loan;if(!L||L.st!=='open')return {ok:false,why:'No lending offer is open'};if(g.liquid<L.amt-1e-9)return {ok:false,why:`You need ${L.amt} ◈ in your wallet`};
+ g.liquid-=L.amt;L.st='lent';L.back=g.t+LOAN[2];beat(g,'action',`Deposited ${L.amt} ◈ at the lending desk. ${L.ret} ◈ comes back in ${LOAN[2]} s.`);return {ok:true}}
+function payFee(g,v,x){g.st.fees+=x;if(g.liquid>=x)g.liquid-=x;else{v.stake-=x-g.liquid;g.liquid=0}}
+function slash(g,v,fo){const pen=Math.min(v.stake,v.stake/BOND*g.R.slash);v.stake-=pen;g.st.pen+=pen;v.s='sl';v.bk=false;v.se=g.epoch;v.corr=g.epoch+CORR_DELAY;v.until=g.epoch+SLASH_UNB;g.slashed.push(g.epoch);g.st.slashed++;
+ beat(g,'slash',`${v.nm} SLASHED: ${fo?'during a failover ':''}its main machine and its backup both signed with the same key. −${r2(pen)} ◈ now, a correlation penalty in ${CORR_DELAY} epochs, then a forced exit.`,{v:v.id})}
+function offFrac(g){let o=0,b=0;g.down.forEach((d,i)=>{if(d)o+=g.rsh[i]});g.bug.forEach((x,i)=>{if(x)b+=g.csh[i]});return clamp(o+b-o*b,0,1)}
+
+function epochTick(g){const e=++g.epoch,R=g.R,cells=[],back=[];let gain=0,loss=0,fee=0,ok=0,n=0,props=0;
+ const off=offFrac(g);
+ if(off>1/3){g.leak++;if(!g.leakOn){g.leakOn=true;beat(g,'leak',`Finality stalled: ${pc(off)} of the network is offline or buggy. Inactivity leak: nobody earns attestation rewards, and offline validators lose more every epoch until it ends.`)}}
+ else{g.leak=Math.max(0,g.leak-2);if(g.leakOn){g.leakOn=false;beat(g,'final','Finality restored: over two thirds of the network is attesting again.')}}
+ for(const v of g.vs){if(v.s==='gone')continue;const sc=v.stake/BOND;
+  if(v.s==='pend'||v.s==='rst')v.wd=!!g.down[v.r];
+  if(v.s==='pend'){cells.push({v:v.id,c:v.c,res:'pend'});if(e>=v.until){v.s='act';beat(g,'activate',`${v.nm} is active and attesting in ${RN(v.r)}.`,{v:v.id})}continue}
+  if(v.s==='exit'){cells.push({v:v.id,c:v.c,res:'exit'});if(e>=v.until){g.liquid+=v.stake;beat(g,'exit',`${v.nm} finished unbonding: ${r2(v.stake)} ◈ back in your wallet.`,{v:v.id});v.s='gone'}continue}
+  if(v.s==='sl'){cells.push({v:v.id,c:v.c,res:'slash'});
+   if(e===v.corr){const k=g.slashed.filter(x=>Math.abs(x-v.se)<=8).length+g.rival.filter(x=>x.t>=(v.se-8)*EPOCH&&x.t<=(v.se+8)*EPOCH).reduce((a,x)=>a+x.n,0)/20;
+    const p=Math.min(v.stake,v.stake*Math.min(.6,.04*k*R.slash));v.stake-=p;g.st.pen+=p;
+    beat(g,'slash',`Correlation penalty for ${v.nm}: ${Math.round(k*10)/10} validators' worth slashed around the same time, so it loses ${r2(p)} ◈ more.`,{v:v.id})}
+   if(e>=v.until){g.liquid+=v.stake;beat(g,'exit',`${v.nm} served its slashing exit: ${r2(v.stake)} ◈ back in your wallet.`,{v:v.id});v.s='gone'}continue}
+  const f=REGIONS[v.r].fee*R.fee*(v.bk?2:1);fee+=f;payFee(g,v,f);
+  const base=BASE*R.rew*sc*(1+(R.minor&&g.csh[v.c]<.25?R.minor:0));n++;
+  let res;
+  if(v.s==='rst'){res='rst';if(e>=v.until){v.s='act';back.push(v.nm)}}
+  else{const d=!!g.down[v.r],fo=v.bk&&d!==v.wd;v.wd=d;
+   if(v.bk&&rnd(g)<(fo?DS_FAIL:DS_EPOCH)){slash(g,v,fo);cells.push({v:v.id,c:v.c,res:'slash'});continue}
+   res=d&&!v.bk?'off':g.upd<g.fork?'fork':g.bug[v.c]?'bug':'ok'}
+  if(res==='ok'){let x=g.leakOn?0:base;ok++;g.st.att++;if(v.sync>=e)x+=base*.3;
+   if(rnd(g)<PROPP){const pr=PROP*R.prop*sc;x+=pr;props++;g.st.props++;res='prop';beat(g,'propose',`${v.nm} proposed block ${e*32+Math.floor(rnd(g)*32)}: +${r2(pr)} ◈.`,{v:v.id})}
+   gain+=x;v.earn+=x}
+  else{const p=Math.min(v.stake,base*MISS*(g.leakOn?1+.8*g.leak*R.leak:1));v.stake-=p;loss+=p;g.st.miss++;v.earn-=p}
+  v.hist.push(res);if(v.hist.length>8)v.hist.shift();cells.push({v:v.id,c:v.c,res});
+  if(v.stake<16&&v.s!=='gone'){v.s='exit';v.bk=false;v.until=e+R.unbond;beat(g,'exit',`${v.nm} fell below 16 ◈ and was ejected. It unbonds over ${R.unbond} epochs.`,{v:v.id})}}
+ g.liquid+=gain;g.st.earned+=gain;g.st.pen+=loss;
+ if(back.length)beat(g,'done',`${back.length>3?back.length+' validators':back.join(', ')} back online and attesting from the next epoch.`);
+ if(g.loan&&g.loan.st==='lent'&&g.t>=g.loan.back){g.liquid+=g.loan.ret;beat(g,'loan',`The lending desk paid back ${g.loan.ret} ◈.`);g.loan=null}
+ const net=gain-loss-fee;g.strip.push({e,cells,net,leak:g.leakOn,off});if(g.strip.length>30)g.strip.shift();
+ const miss=n-ok;
+ beat(g,'epoch',n?`Epoch ${e}: ${ok}/${n} attested${props?`, ${props} block${props>1?'s':''} proposed`:''}${miss?`, ${miss} missed`:''}. ${net>=0?'+':'−'}${r2(Math.abs(net))} ◈`:`Epoch ${e} finalized by the network. You have no validators attesting yet.`,{net,e});
+ const span=g.target-START,pr=(worth(g)-START)/span;
+ while(g.ms<4&&pr>=(g.ms+1)/4){g.ms++;beat(g,'milestone',g.ms<4?`${g.ms*25}% of the way to the season target.`:`Season target reached: ${r2(worth(g))} ◈! Keep going for a high score.`)}}
+
+function step(g,dt){if(g.over)return;g.t=Math.min(SEASON,g.t+dt);const t=g.t;
+ for(const e of g.ag){if(e.ph===3||e.t-e.lead>t)continue;
+  if(e.ph===0&&e.lead&&t>=e.t-e.lead&&t<e.t)announce(g,e);
+  if(e.ph<2&&t>=e.t)start(g,e);
+  if(e.ph===2&&e.dur&&t>=e.t1)end(g,e)}
+ if(!g.vote||g.vote.done){if(t>=g.nextProp&&t<SEASON-VOTE)openVote(g)}else voteStep(g);
+ if(g.loan&&g.loan.st==='open'&&t>=g.loan.until&&!g.ag.some(e=>e.k==='loan'&&e.ph===2)){g.loan=null}
+ while(t>=g.nextE-1e-9){epochTick(g);g.nextE+=EPOCH}
+ if(t>=SEASON)finish(g)}
+function finish(g){if(g.over)return g.res;g.over=true;if(g.loan&&g.loan.st==='lent'){g.liquid+=g.loan.ret;g.loan=null}
+ const score=r2(worth(g));g.res={score,target:g.target,pass:score>=g.target,season:g.season,props:g.st.props,slashed:g.st.slashed,earned:r2(g.st.earned),pen:r2(g.st.pen),fees:r2(g.st.fees),votes:g.st.votes,won:g.st.won,att:g.st.att,miss:g.st.miss,launched:g.st.launched,liq:r2(g.liquid)};
+ beat(g,'end',g.res.pass?`Season ${g.season} complete: ${score} ◈, target ${g.target}.`:`Season ${g.season} over: ${score} ◈, short of the ${g.target} target.`);return g.res}
+
+/* saving */
+const newSave=()=>({v:1,unlocked:1,stats:{runs:0,clears:0,top:0,best:0,props:0,slashed:0,votes:0},hs:{},set:{spd:1},run:null});
+const num=(x,d)=>typeof x==='number'&&isFinite(x)?x:d;
+function okRun(r){try{if(!r||typeof r!=='object'||r.v!==1||r.over)return false;
+ if(!(num(r.t,-1)>=0&&r.t<SEASON)||!isFinite(r.liquid)||!isFinite(r.rs)||!isFinite(r.epoch)||!isFinite(r.nextE))return false;
+ if(!Array.isArray(r.vs)||!Array.isArray(r.ag)||!Array.isArray(r.down)||!Array.isArray(r.bug)||!Array.isArray(r.csh)||!Array.isArray(r.rsh)||!r.R||typeof r.R!=='object'||!r.C||!r.st)return false;
+ if(r.down.length!==REGIONS.length||r.bug.length!==CLIENTS.length||r.csh.length!==CLIENTS.length||r.rsh.length!==REGIONS.length)return false;
+ for(const v of r.vs)if(!v||!isFinite(v.stake)||!(v.r>=0&&v.r<REGIONS.length)||!(v.c>=0&&v.c<CLIENTS.length)||!['pend','act','rst','exit','sl','gone'].includes(v.s)||!Array.isArray(v.hist))return false;
+ for(const e of r.ag)if(!e||typeof e.k!=='string'||!isFinite(e.t))return false;
+ if(r.vote&&(!prop(r.vote.id)||!Array.isArray(r.vote.w)||!Array.isArray(r.vote.f)))return false;
+ return true}catch(e){return false}}
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ const st=s.stats&&typeof s.stats==='object'?s.stats:{};for(const k in d.stats)d.stats[k]=Math.max(0,num(st[k],0));
+ d.unlocked=clamp(Math.floor(num(s.unlocked,1)),1,99);
+ if(s.hs&&typeof s.hs==='object'&&!Array.isArray(s.hs))for(const k in s.hs){const n=+k;if(n>=1&&n<=99&&isFinite(s.hs[k]))d.hs[n]=s.hs[k]}
+ const set=s.set&&typeof s.set==='object'?s.set:{};d.set.spd=[1,2,3].includes(set.spd)?set.spd:1;
+ if(okRun(s.run)){d.run=s.run;d.run.q=[];if(!Array.isArray(d.run.beats))d.run.beats=[];if(!Array.isArray(d.run.strip))d.run.strip=[]}
+ return d}
+function record(S,res){const t=S.stats;t.runs++;t.props+=res.props;t.slashed+=res.slashed;t.votes+=res.votes;t.best=Math.max(t.best,res.score);
+ if(res.pass){t.clears++;t.top=Math.max(t.top,res.season);S.unlocked=Math.max(S.unlocked,res.season+1)}
+ const prev=S.hs[res.season]||0,isBest=res.score>prev;if(isBest)S.hs[res.season]=res.score;S.run=null;return isBest}
+function packRun(g){const o=Object.assign({},g);o.beats=g.beats.slice(-40);o.q=[];return o}
+
+return {EPOCH,SEASON,BOND,START,KEY,REGIONS,CLIENTS,COAL,UND,PROPS,CAMP,MOVE,LOAN,BASE,cfg,newGame,step,finish,launch,move,swap,setBackup,exitV,vote,campaign,update,needUpdate,forkDue,acceptLoan,
+ worth,staked,live,byId,unlocked,tally,prop,offFrac,newSave,fix,record,packRun,okRun,r2,pc}})();
+if(typeof module!=='undefined')module.exports=VD;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=VD.fix(JSON.parse(localStorage.getItem(VD.KEY)))}catch(e){S=VD.newSave()}
+const save=()=>{try{if(G&&!G.over&&scr==='play')S.run=VD.packRun(G);localStorage.setItem(VD.KEY,JSON.stringify(S))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const R2=VD.r2,fx=n=>(Math.round(n*100)/100).toFixed(2),f1=n=>(Math.round(n*10)/10).toFixed(1);
+const KCOL=['#ffb454','#6ef2a0','#d39bff'];
+let G=null,scr='menu',paused=false,tgtR=1,tgtC=1,selV=0,last=0,acc=0,idle=0,hintT=0,saveT=0,floats=[],strip=null;
+
+
+/* ---------- screens ---------- */
+function go(id){scr=id;for(const s of ['menu','play','end'])$('#s-'+s).hidden=s!==id;$('#b-menu').hidden=id!=='play';$('#pov').hidden=true;
+ $('#h-ssn').textContent=id==='play'&&G?`Season ${G.season}`:'';if(id==='menu')drawMenu()}
+function drawMenu(){const sz=Math.max(S.unlocked,1)+1,out=[];
+ for(let s=1;s<=Math.min(sz,99);s++){const C=VD.cfg(s),ok=s<=S.unlocked,b=S.hs[s];
+  out.push(`<button class="ssn" data-s="${s}" ${ok?'':'disabled'} aria-label="Season ${s}${ok?`, target ${C.target}`:', locked'}"><span class="no">SEASON ${s}</span><span class="nm">Target ${C.target} ◈</span>
+   <span class="dim" style="font-size:12px">${s===1?'Learn the ropes':`${Math.round((C.inc-1)*100)}% more incidents, rewards ×${C.rew.toFixed(2)}`}</span>
+   <span class="bs">${ok?(b?`Best <b class="${b>=C.target?'gr':'gd'}">${f1(b)}</b>`:'<span class="dim">Not played</span>'):'<span class="dim">Clear the season before</span>'}</span></button>`)}
+ $('#seasons').innerHTML=out.join('');
+ const r=S.run;$('#resume').innerHTML=r?`<button class="btn pri" id="b-res"><kbd>Enter</kbd>Resume season ${r.season} (${clock(VD.SEASON-r.t)} left)</button><button class="btn" id="b-drop">Abandon it</button>`:'';
+ const t=S.stats;$('#menuft').innerHTML=`<span>Seasons played <b>${t.runs}</b></span><span>Cleared <b>${t.clears}</b></span><span>Highest season cleared <b>${t.top||'none'}</b></span><span>Best holdings <b>${f1(t.best)}</b></span><span>Blocks proposed <b>${t.props}</b></span><span>Times slashed <b>${t.slashed}</b></span>`;
+}
+$('#seasons').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b&&!b.disabled)startSeason(+b.dataset.s)});
+$('#resume').addEventListener('click',e=>{if(e.target.closest('#b-res'))resume();else if(e.target.closest('#b-drop')){if(confirm('Abandon the season in progress? It will not count.')){S.run=null;save();drawMenu()}}});
+$('#b-menu').onclick=()=>quit();
+$('#b-quit').onclick=()=>quit();
+function quit(){save();G=null;paused=false;go('menu')}
+function startSeason(s){if(scr==='menu'&&S.run&&!confirm('Start a new season? The season in progress will be abandoned.'))return;S.run=null;G=VD.newGame((Date.now()^(Math.random()*1e9))>>>0,s);begin();say(`Season ${s}: grow from ${VD.START} ◈ to ${G.target} ◈. Pick a region and a client, then press L to launch your first validator.`);save()}
+function resume(){const r=S.run;if(!r)return;G=r;G.q=[];begin();setPause(true)}
+function begin(){paused=false;selV=0;tgtR=1;tgtC=pickMinClient();floats=[];$('#log').innerHTML='';for(const b of G.beats.slice(-25))logLine(b);sigs={};go('play');render(true)}
+const pickMinClient=()=>G.csh.indexOf(Math.min(...G.csh));
+
+/* ---------- pause ---------- */
+function setPause(p){if(!G||G.over)return;paused=p;$('#pov').hidden=!p;$('#b-pause').innerHTML=`<kbd>P</kbd>${p?'Resume':'Pause'}`;if(p){save();$('#b-resume').focus()}}
+$('#b-pause').onclick=()=>setPause(!paused);$('#b-resume').onclick=()=>setPause(false);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scr==='play'&&G&&!G.over)setPause(true)});
+$('#b-spd').onclick=()=>speed();
+function speed(){S.set.spd=S.set.spd===1?2:S.set.spd===2?3:1;save();$('#b-spd').innerHTML=`<kbd>F</kbd>${S.set.spd}×`}
+
+/* ---------- actions ---------- */
+function res(r,okMsg){if(!r.ok)say(r.why,true);else if(okMsg)say(okMsg);idle=0;render(true);return r.ok}
+function doLaunch(){const r=VD.launch(G,tgtR,tgtC);if(r.ok){selV=r.v.id}res(r)}
+function selVal(){return selV?VD.byId(G,selV):null}
+function doMove(){const v=selVal();if(!v){say('Select a validator first',true);return}res(VD.move(G,v.id,tgtR))}
+function doSwap(){const v=selVal();if(!v){say('Select a validator first',true);return}res(VD.swap(G,v.id,tgtC))}
+function doBackup(){const v=selVal();if(!v){say('Select a validator first',true);return}res(VD.setBackup(G,v.id,!v.bk))}
+function doExit(){const v=selVal();if(!v){say('Select a validator first',true);return}res(VD.exitV(G,v.id))}
+function cycleV(d){const L=VD.live(G);if(!L.length)return;let i=L.findIndex(v=>v.id===selV);i=(i+d+L.length)%L.length;selV=L[i].id;render(true);const b=$(`.vc[data-v="${selV}"]`);b&&b.focus()}
+function nextRegion(){let r=tgtR;for(let i=0;i<6;i++){r=(r+1)%6;if(VD.unlocked(G,r))break}tgtR=r;render(true)}
+document.addEventListener('click',e=>{if(scr!=='play'||!G)return;const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.v){selV=+b.dataset.v;render(true);return}
+ if(b.dataset.r!=null){const r=+b.dataset.r;if(!VD.unlocked(G,r)){say('Outer Isles opens only if a governance proposal adds it.',true);return}tgtR=r;render(true);return}
+ if(b.dataset.c!=null){tgtC=+b.dataset.c;render(true);return}
+ const a=b.dataset.a;if(!a)return;
+ ({launch:doLaunch,move:doMove,swap:doSwap,bk:doBackup,exit:doExit,yes:()=>res(VD.vote(G,1)),no:()=>res(VD.vote(G,-1)),camp:()=>res(VD.campaign(G)),upd:()=>res(VD.update(G)),loan:()=>res(VD.acceptLoan(G))}[a]||(()=>{}))()});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(scr==='menu'){if(k==='enter'&&S.run&&document.activeElement===document.body){e.preventDefault();resume()}return}
+ if(scr==='end'){return}
+ if(scr!=='play'||!G)return;
+ if(k==='p'||k==='escape'){e.preventDefault();setPause(!paused);return}
+ if(paused||G.over)return;
+ const m={l:doLaunch,m:doMove,s:doSwap,b:doBackup,x:doExit,y:()=>res(VD.vote(G,1)),n:()=>res(VD.vote(G,-1)),c:()=>res(VD.campaign(G)),u:()=>res(VD.update(G)),a:()=>res(VD.acceptLoan(G)),f:speed,r:nextRegion,'[':()=>cycleV(-1),']':()=>cycleV(1)};
+ if(['1','2','3'].includes(k)){tgtC=+k-1;render(true);idle=0;e.preventDefault();return}
+ if(m[k]){e.preventDefault();m[k]()}});
+
+/* ---------- messages ---------- */
+let sayT=0;function say(m,bad){const s=$('#status');s.textContent=m;s.className=bad?'rd':'';sayT=performance.now()+4000}
+const KCLS={slash:'bad',out:'bad',bug:'bad',leak:'bad',exit:'',maint:'warn',warn:'warn',fork:'warn',gov:'gov',sway:'gov',vote:'gov',propose:'good',activate:'good',milestone:'good',recover:'good',patch:'good',final:'good',calm:'good',loan:'gov',sync:'good',news:'warn',shift:'',action:'',epoch:'',done:'good',end:'gov'};
+const TOAST={slash:1,out:1,bug:1,leak:1,final:1,maint:1,fork:1,vote:1,milestone:1,gov:1,loan:1,news:1,warn:1,patch:1,recover:1};
+function logLine(b){if(b.kind==='epoch')return;const d=document.createElement('div');d.className=KCLS[b.kind]||'';
+ d.innerHTML=`<span class="t">${clock(b.t)}</span>${esc(b.text)}`;const L=$('#log');L.prepend(d);while(L.children.length>60)L.lastChild.remove()}
+function toast(text,cls){const T=$('#toasts');while(T.children.length>=3)T.firstChild.remove();const d=document.createElement('div');d.className='toast '+(cls||'');d.textContent=text;T.appendChild(d);setTimeout(()=>d.remove(),4200)}
+function clock(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function handle(b){logLine(b);
+ const cls=KCLS[b.kind]||'';if(TOAST[b.kind])toast(b.text,cls);
+ if(b.kind!=='epoch'&&b.kind!=='action'){const s=$('#status');s.textContent=b.text;s.className=cls==='bad'?'rd':'';sayT=performance.now()+4000}
+ if(b.kind==='epoch')addBlock(b);
+ if(b.r!=null)flashRegion(b.r);if(b.v!=null&&(b.kind==='propose'||b.kind==='activate'||b.kind==='slash'))flashV(b.v,b.kind==='slash')}
+let pendR=[];function flashRegion(r){pendR.push(r)}
+let pendFlash=[];function flashV(id,bad){pendFlash.push([id,bad])}
+
+/* ---------- rendering (only rebuilt when something changed, focus is kept) ---------- */
+let sigs={};
+function keepFocus(el,html){const a=document.activeElement,key=a&&el.contains(a)?(a.dataset.v?`[data-v="${a.dataset.v}"]`:a.dataset.r!=null?`[data-r="${a.dataset.r}"]`:a.dataset.c!=null?`[data-c="${a.dataset.c}"]`:a.dataset.a?`[data-a="${a.dataset.a}"]`:null):null;
+ el.innerHTML=html;if(key){const n=el.querySelector(key);if(n&&!n.disabled)n.focus()}}
+function part(id,sig,fn){if(sigs[id]===sig)return;sigs[id]=sig;keepFocus($(id),fn())}
+const RES_TXT={ok:'attested',prop:'proposed a block',off:'offline',bug:'wrong vote (client bug)',fork:'on the old chain',rst:'restarting',slash:'slashed',pend:'queued',exit:'unbonding'};
+function render(force){if(!G)return;if(force)sigs={};const t=G.t,R=G.R;
+ // regions
+ const ann=G.ag.filter(e=>e.ph===1&&(e.k==='maint'||e.k==='out')&&e.r!=null);
+ part('#regions',JSON.stringify([tgtR,selV,G.down.some(Boolean)?Math.ceil(t):0,G.down,R.isles,G.rsh,ann.map(e=>[e.r,e.k,Math.ceil(e.t-t)]),G.vs.map(v=>[v.id,v.r,v.c,v.s,v.bk,v.hist[v.hist.length-1],v.s==='pend'||v.s==='exit'||v.s==='sl'?v.until-G.epoch:0])]),()=>VD.REGIONS.map((rg,i)=>{
+  const ok=VD.unlocked(G,i),d=G.down[i],w=ann.find(e=>e.r===i),vs=G.vs.filter(v=>v.r===i&&v.s!=='gone'),sh=G.rsh[i];
+  const badge=d?`<span class="badge ${d.k}">${d.k==='out'?'OUTAGE':'MAINTENANCE'} ${Math.ceil(d.until-t)}s</span>`:w?`<span class="badge warn">${w.k==='maint'?'MAINT':'STORM?'} in ${Math.ceil(w.t-t)}s</span>`:i===tgtR?'<span class="badge tg">TARGET</span>':'';
+  return `<div class="rg ${i===tgtR?'tgt':''} ${d?d.k:''} ${w&&!d?'warn':''} ${ok?'':'locked'}" data-rg="${i}"><button class="rh" data-r="${i}" aria-pressed="${i===tgtR}" aria-label="${esc(rg.n)}: ${ok?`fee ${rg.fee} per epoch, ${Math.round(sh*100)}% of the network${d?', '+(d.k==='out'?'outage':'maintenance'):''}. Set as target region`:'locked'}" title="${esc(rg.d)}">
+   <span class="t"><span>${esc(rg.n)}</span>${badge}</span>
+   <span class="m">${ok?`<span>fee ${rg.fee.toFixed(3)}</span><span>${rg.out<=.7?'reliable':rg.out<=1?'average':rg.out<=1.3?'shaky':'stormy'}</span><span>net ${Math.round(sh*100)}%</span>`:'<span>opens by vote</span>'}</span>
+   <span class="sh ${sh>1/3?'hi':''}"><i style="width:${Math.min(100,sh*250)}%"></i></span></button>
+   <div class="vcs">${vs.length?vs.map(chip).join(''):`<span class="empty">${ok?'no validators':''}</span>`}</div></div>`}).join(''));
+ for(const r of pendR.splice(0)){const el=$(`.rg[data-rg="${r}"]`);if(el&&!RM.matches){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}
+ for(const [id,bad] of pendFlash.splice(0)){const el=$(`.vc[data-v="${id}"]`);if(el&&!RM.matches){el.classList.remove('hit','bad');void el.offsetWidth;el.classList.add(bad?'bad':'hit')}}
+ // action panel
+ const v=selVal(),sel=v&&v.s!=='gone'?v:null;if(!sel)selV=0;const due=VD.forkDue(G);
+ part('#act',JSON.stringify([tgtR,tgtC,G.liquid>=VD.BOND,sel&&[sel.id,sel.s,sel.r,sel.c,sel.bk,R2(sel.stake),sel.hist.join(),sel.until-G.epoch,R2(sel.earn)],G.csh.map(x=>Math.round(x*100)),R.isles,R.queue,R.unbond]),()=>{
+  const ks=VD.CLIENTS.map((c,i)=>`<button class="kc k${i} ${i===tgtC?'on':''}" data-c="${i}" aria-pressed="${i===tgtC}" title="${esc(c.d)}"><kbd>${i+1}</kbd>${c.n} <span class="dim">${Math.round(G.csh[i]*100)}%</span></button>`).join('');
+  let h=`<div class="arow"><span class="dim" style="font-size:12.5px">Client</span><div class="kcs">${ks}</div></div>
+   <div class="arow"><button class="btn pri" data-a="launch" ${G.liquid>=VD.BOND?'':'disabled'}><kbd>L</kbd>Launch in ${esc(VD.REGIONS[tgtR].n)} on ${VD.CLIENTS[tgtC].n} · 32 ◈</button>
+   <span class="dim" style="font-size:12.5px">Target region: click a region name, or <kbd style="font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 4px">R</kbd> to cycle. Activation queue: ${R.queue} epoch${R.queue>1?'s':''}.</span></div>`;
+  if(sel){const st={pend:`in the activation queue, ${sel.until-G.epoch} epoch(s) to go`,act:'active',rst:'restarting',exit:`unbonding, ${sel.until-G.epoch} epoch(s) left`,sl:`slashed, forced exit in ${sel.until-G.epoch} epoch(s)`}[sel.s];
+   const hist=sel.hist.map(r=>`<span class="${r==='ok'?'gr':r==='prop'?'gd':r==='bug'?'rd':'dim'}" title="${RES_TXT[r]}">${r==='prop'?'★':r==='ok'?'●':'○'}</span>`).join('');
+   const can=sel.s==='act',canB=['act','pend','rst'].includes(sel.s);
+   h+=`<div class="vinfo"><b class="ac">${sel.nm}</b> · <span style="color:${KCOL[sel.c]}">${VD.CLIENTS[sel.c].n}</span> · ${esc(VD.REGIONS[sel.r].n)} · stake <b>${fx(sel.stake)}</b> · ${st}${sel.bk?' · <span class="gd">hot backup ON</span>':''} · net ${sel.earn>=0?'+':''}${fx(sel.earn)}<br><span class="dim">Last epochs:</span> <span class="hist">${hist||'<span class="dim">none yet</span>'}</span></div>
+   <div class="arow"><button class="btn" data-a="move" ${can&&sel.r!==tgtR?'':'disabled'}><kbd>M</kbd>Move to ${esc(VD.REGIONS[tgtR].n)}</button>
+   <button class="btn" data-a="swap" ${can&&sel.c!==tgtC?'':'disabled'}><kbd>S</kbd>Switch to ${VD.CLIENTS[tgtC].n}</button>
+   <button class="btn ${sel.bk?'on':'warn'}" data-a="bk" ${canB?'':'disabled'} title="A second machine with the same key keeps attesting during outages, but if both sign, you are slashed"><kbd>B</kbd>Backup: ${sel.bk?'on':'off'}</button>
+   <button class="btn" data-a="exit" ${canB?'':'disabled'}><kbd>X</kbd>Exit (${R.unbond} epochs)</button></div>`}
+  else h+=`<div class="vinfo dim">Select a validator to move it, switch its client, add a backup or exit. <kbd style="font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 4px">[</kbd> <kbd style="font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 4px">]</kbd> cycle.</div>`;
+  return h});
+ // upcoming
+ const items=[];
+ if(G.vote&&!G.vote.done)items.push(['a',`Vote on proposal #${G.vote.n} closes`,G.vote.end-t]);else if(G.nextProp<VD.SEASON-12)items.push(['a','Next proposal',G.nextProp-t]);
+ for(const e of G.ag){if(e.ph===1){if(e.k==='maint')items.push(['w',`Maintenance · ${VD.REGIONS[e.r].n} · ${e.dur}s`,e.t-t]);else if(e.k==='out')items.push(['w',`Storm warning · ${VD.REGIONS[e.r].n}`,e.t-t]);
+   else if(e.k==='bug')items.push(['w',`${VD.CLIENTS[e.c].n} crash reports`,e.t-t]);else if(e.k==='fork')items.push(['w',`Network upgrade "${e.name}"`,e.t-t,G.upd>G.fork?'<span class="gr">ready</span>':'<button class="btn sm warn" data-a="upd"><kbd>U</kbd>Update clients</button>'])}
+  if(e.ph===2&&e.dur){if(e.k==='bug')items.push(['r',`${VD.CLIENTS[e.c].n} bug · patch due`,e.t1-t]);else if(e.k==='sync'){const sv=VD.byId(G,e.v);if(sv)items.push(['g',`${sv.nm} on sync committee`,e.t1-t])}}}
+ G.down.forEach((d,i)=>{if(d)items.push(['r',`${d.k==='out'?'Outage':'Maintenance'} · ${VD.REGIONS[i].n}`,d.until-t])});
+ if(G.upd<G.fork)items.push(['r','Your nodes are on the old chain',0,'<button class="btn sm warn" data-a="upd"><kbd>U</kbd>Update now</button>']);
+ if(G.loan&&G.loan.st==='open')items.push(['g',`Lending desk: ${G.loan.amt} → ${G.loan.ret} ◈`,G.loan.until-t,`<button class="btn sm" data-a="loan" ${G.liquid>=G.loan.amt?'':'disabled'}><kbd>A</kbd>Deposit</button>`]);
+ if(G.loan&&G.loan.st==='lent')items.push(['g',`Lending desk repays ${G.loan.ret} ◈`,G.loan.back-t]);
+ items.push(['', 'Season ends',VD.SEASON-t]);
+ items.sort((a,b)=>(a[2]||0)-(b[2]||0));
+ part('#up',JSON.stringify(items.map(x=>[x[0],x[1],Math.ceil(x[2]),x[3]||'',G.liquid>=VD.BOND])),()=>items.map(([c,txt,s,btn])=>`<li class="${c}"><span>${esc(txt)}</span><span class="cd">${s>0?(s>=60?clock(s):Math.ceil(s)+' s'):''}</span>${btn?`<span style="flex-basis:100%">${btn}</span>`:''}</li>`).join(''));
+ // governance
+ const V=G.vote;
+ part('#gov',JSON.stringify(V?[V.n,V.shown,V.my,V.camp,V.done,Math.ceil(V.end-t),G.liquid>=VD.CAMP,Math.round(VD.tally(G,true)*100)]:[Math.ceil(G.nextProp-t)]),()=>{
+  if(!V)return `<h2>Governance</h2><p class="dim" style="font-size:13px;margin:0">The first proposal arrives in ${Math.max(0,Math.ceil(G.nextProp-t))} s. Validators vote with their stake; coalitions sway the rest.</p>`;
+  const p=VD.prop(V.id),tl=V.done?V.pct:VD.tally(G,true),unk=!V.done&&V.shown<3;
+  return `<h2>Governance · proposal #${V.n}</h2><h3>${esc(p.n)}</h3><p>${esc(p.d)}</p>
+   <div class="co">${VD.COAL.map((c,i)=>`<span>${c.n} <span class="dim">${Math.round(V.w[i]*100)}%</span></span><span>${i<V.shown||V.done?`<b class="${V.f[i]>.6?'gr':V.f[i]<.4?'rd':'gd'}">${V.f[i]>.6?'for':V.f[i]<.4?'against':'split'} ${Math.round(V.f[i]*100)}%</b>`:'<span class="dim">deciding…</span>'}</span>`).join('')}
+   <span>Undecided <span class="dim">${Math.round(VD.UND*100)}%</span></span><span>${V.my?`<b class="${V.my>0?'gr':'rd'}">follow you</b>`:'<span class="dim">waiting for you</span>'}</span></div>
+   <div class="tal ${unk?'':''}" role="img" aria-label="${Math.round(tl*100)}% yes"><i style="width:${tl*100}%"></i><u></u></div>
+   <div class="dim" style="font-size:12px;display:flex;justify-content:space-between"><span>${Math.round(tl*100)}% yes${unk?' (projected)':''}</span><span>${V.done?(V.pass?'<b class="gr">PASSED</b>':'<b class="rd">REJECTED</b>'):`${Math.ceil(V.end-t)} s left`}</span></div>
+   ${V.done?`<p style="margin:8px 0 0">Next proposal in ${Math.max(0,Math.ceil(G.nextProp-t))} s.</p>`:`<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn ${V.my>0?'on':''}" data-a="yes"><kbd>Y</kbd>Yes</button><button class="btn ${V.my<0?'on':''}" data-a="no"><kbd>N</kbd>No</button><button class="btn" data-a="camp" ${V.my&&V.camp<2&&G.liquid>=VD.CAMP?'':'disabled'} title="Spend ${VD.CAMP} ◈ to win 5% more votes for your side"><kbd>C</kbd>Campaign −${VD.CAMP} ◈</button></div>`}`});
+ // clients
+ const mine=VD.CLIENTS.map((c,i)=>G.vs.filter(v=>v.c===i&&v.s!=='gone').length);
+ part('#cl',JSON.stringify([G.csh.map(x=>Math.round(x*1000)),mine,G.bug.map(Boolean)]),()=>VD.CLIENTS.map((c,i)=>`<span style="color:${'var(--k'+i+')'};font-weight:700" title="${esc(c.d)}">${c.n}${G.bug[i]?' <span class="badge out">BUG</span>':''}</span><span class="cbar" title="${Math.round(G.csh[i]*100)}% of the network"><i style="width:${G.csh[i]*100}%;background:var(--k${i})"></i><u></u></span><span class="dim">${Math.round(G.csh[i]*100)}% ·${mine[i]}</span>`).join(''));
+ // rules
+ const rows=[['Base reward',`${fx(VD.BASE*R.rew)} ◈/epoch`,'rew'],['Slashing penalty',`×${R.slash}`,'slash'],['Unbonding delay',`${R.unbond} epochs`,'unbond'],['Activation queue',`${R.queue} epoch${R.queue>1?'s':''}`,'queue'],['Inactivity leak',`×${f1(R.leak)}`,'leak'],['Block proposal bonus',`×${f1(R.prop)}`,'prop'],['Hosting fees',`×${f1(R.fee)}`,'fee'],['Client bug rate',`×${fx(R.bug)}`,'bug'],['Minority client bonus',R.minor?'+10%':'none','minor'],['Outer Isles',R.isles?'open':'closed','isles']];
+ const rsig=JSON.stringify(rows.map(r=>r[1]));if(sigs['#rules']!==rsig){const old=prevRules;prevRules=Object.fromEntries(rows.map(r=>[r[2],r[1]]));sigs['#rules']=rsig;
+  $('#rules').innerHTML=rows.map(([n,val,k])=>`<dt>${n}</dt><dd class="${old&&old[k]!==val?'chg':''}">${val}</dd>`).join('')}}
+let prevRules=null;
+function chip(v){const last=v.hist[v.hist.length-1]||'',left=Math.max(0,v.until-G.epoch);
+ const tag=v.s==='pend'?'⏳'+left:v.s==='rst'?'↻':v.s==='exit'?'⇥'+left:v.s==='sl'?'✕'+left:v.sync>=G.epoch?'sync':'';
+ const dot=v.s==='act'||v.s==='rst'?`<i class="d ${v.s==='rst'?'rst':last}"></i>`:'';
+ const st={pend:'in the activation queue',act:'active',rst:'restarting',exit:'unbonding',sl:'slashed'}[v.s];
+ const lab=`${v.nm}, ${VD.CLIENTS[v.c].n}, ${st}${last&&v.s==='act'?', last epoch '+RES_TXT[last]:''}${v.bk?', hot backup on':''}, stake ${fx(v.stake)}`;
+ return `<button class="vc k${v.c} ${v.s} ${v.bk?'bk':''} ${v.id===selV?'sel':''}" data-v="${v.id}" aria-pressed="${v.id===selV}" aria-label="${esc(lab)}" title="${esc(lab)}"><b>${v.nm}</b>${dot}<span class="n">${tag}</span></button>`}
+
+/* ---------- HUD ---------- */
+function hud(){const w=VD.worth(G),t=G.t;$('#u-worth').innerHTML=`${f1(w)} <span class="dim">/ ${G.target}</span>`;$('#u-wb').style.width=Math.min(100,Math.max(0,(w-VD.START)/(G.target-VD.START))*100)+'%';
+ $('#u-wb').style.background=w>=G.target?'var(--gr)':'var(--ac)';$('#u-liq').textContent=fx(G.liquid)+' ◈';$('#u-stk').textContent=fx(VD.staked(G))+' ◈';
+ $('#u-time').textContent=clock(VD.SEASON-t);$('#u-tb').style.width=(t/VD.SEASON*100)+'%';
+ const fin=$('#u-fin');if(G.leakOn){fin.textContent='Leaking!';fin.className='rd'}else{const o=VD.offFrac(G);fin.textContent=o>0?`Finalizing · ${Math.round(o*100)}% down`:'Finalizing';fin.className=o>.2?'gd':'gr'}}
+
+/* ---------- epoch strip (a dark screen in both themes) ---------- */
+const cv=$('#strip'),cx=cv.getContext('2d');
+function addBlock(b){const s=G.strip[G.strip.length-1];if(!s)return;s.born=performance.now();if(Math.abs(b.net)>=.005)floats.push({t:performance.now(),txt:(b.net>=0?'+':'−')+fx(Math.abs(b.net)),good:b.net>=0})}
+function drawStrip(now){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.max(200,r.width),H=96;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#05070b';cx.fillRect(0,0,W,H);
+ const BW=64,GAP=8,right=W-128,prog=G?Math.max(0,Math.min(1,1-(G.nextE-G.t)/VD.EPOCH)):0;
+ // next block filling up with slots
+ const nx=right+18;cx.strokeStyle='#2c4258';cx.setLineDash([4,4]);cx.strokeRect(nx,12,BW,H-30);cx.setLineDash([]);
+ const slots=Math.floor(prog*32);cx.fillStyle='#7fb8ff';for(let i=0;i<32;i++){const x=nx+4+(i%8)*7.3,y=16+Math.floor(i/8)*7;cx.globalAlpha=i<slots?.8:.12;cx.fillRect(x,y,5,5)}cx.globalAlpha=1;
+ cx.fillStyle='#7d8fa3';cx.font='11px ui-monospace,monospace';cx.textAlign='center';cx.fillText(G?`epoch ${G.epoch+1}`:'',nx+BW/2,H-6);
+ cx.fillStyle=G&&G.leakOn?'#ff5d6c':'#6ef2a0';cx.beginPath();cx.arc(nx+BW+14,20,5,0,6.283);cx.fill();
+ if(!G)return;const list=G.strip,nb=list[list.length-1],age=nb&&nb.born?(now-nb.born)/450:1,slide=RM.matches?0:Math.max(0,1-age)*(BW+GAP);let x=right;
+ for(let i=list.length-1;i>=0&&x+slide>-BW;i--){const s=list[i];
+  const bx=x-BW+slide,by=12,bh=H-30;
+  cx.fillStyle=s.leak?'#2a1016':'#0d1620';cx.strokeStyle=s.leak?'#ff5d6c':'#2c4258';cx.lineWidth=1;cx.fillRect(bx,by,BW,bh);cx.strokeRect(bx+.5,by+.5,BW-1,bh-1);
+  const n=s.cells.length,cols=n>24?8:n>12?6:4,sz=Math.max(4,Math.min(11,(BW-8)/cols-2));
+  s.cells.forEach((c,j)=>{const cxp=bx+4+(j%cols)*(sz+2),cyp=by+4+Math.floor(j/cols)*(sz+2);if(cyp+sz>by+bh-2)return;
+   const col={ok:'#6ef2a0',prop:'#ffcc4d',off:'#3c4652',fork:'#3c4652',rst:'#3c4652',bug:'#ff5d6c',slash:'#ff3d9a',pend:'#1f2d3a',exit:'#1f2d3a'}[c.res]||'#3c4652';
+   cx.fillStyle=col;cx.fillRect(cxp,cyp,sz,sz);if(c.res==='ok'||c.res==='prop'){cx.fillStyle=KCOL[c.c];cx.fillRect(cxp,cyp+sz-2,sz,2)}});
+  if(!n){cx.fillStyle='#1f2d3a';cx.fillRect(bx+8,by+bh/2-2,BW-16,4)}
+  cx.fillStyle=s.net>0?'#6ef2a0':s.net<0?'#ff5d6c':'#7d8fa3';cx.font='11px ui-monospace,monospace';cx.textAlign='center';cx.fillText(s.cells.length?(s.net>=0?'+':'−')+fx(Math.abs(s.net)):'#'+s.e,bx+BW/2,H-6);
+  if(i===list.length-1&&age<1&&!RM.matches){cx.strokeStyle='#7fb8ff';cx.globalAlpha=1-age;cx.lineWidth=2;cx.strokeRect(bx-1,by-1,BW+2,bh+2);cx.globalAlpha=1}
+  x-=BW+GAP}
+ floats=floats.filter(f=>now-f.t<1400);for(const f of floats){const a=(now-f.t)/1400;cx.globalAlpha=1-a;cx.fillStyle=f.good?'#6ef2a0':'#ff5d6c';cx.font='bold 14px ui-monospace,monospace';cx.textAlign='center';cx.fillText(f.txt,right-BW/2,RM.matches?40:44-a*30)}cx.globalAlpha=1}
+
+/* ---------- results ---------- */
+function results(){const r=G.res,isBest=VD.record(S,r);save();const C=VD.cfg(r.season+1);
+ $('#endcard').innerHTML=`<h3 class="${r.pass?'gr':'rd'}">${r.pass?`Season ${r.season} cleared`:'Target missed'}</h3>
+  <div class="big ${r.pass?'gr':'gd'}">${f1(r.score)} ◈</div><div class="dim">target ${r.target} ◈${isBest?' · <b class="gd">new best for this season</b>':` · best ${f1(S.hs[r.season]||0)}`}</div>
+  <dl><dt>Rewards earned</dt><dd class="gr">+${fx(r.earned)}</dd><dt>Penalties</dt><dd class="rd">−${fx(r.pen)}</dd><dt>Fees and campaigns</dt><dd>−${fx(r.fees)}</dd>
+  <dt>Attestations</dt><dd>${r.att} good, ${r.miss} missed</dd><dt>Blocks proposed</dt><dd>${r.props}</dd><dt>Times slashed</dt><dd class="${r.slashed?'rd':''}">${r.slashed}</dd>
+  <dt>Votes cast / on the winning side</dt><dd>${r.votes} / ${r.won}</dd><dt>Validators launched</dt><dd>${r.launched}</dd></dl>
+  <p class="dim" style="font-size:13px">${r.pass?`Season ${r.season+1} raises the target to ${C.target} ◈ with more incidents.`:tip(r)}</p>
+  <div class="row">${r.pass?`<button class="btn pri" data-e="next"><kbd>Enter</kbd>Season ${r.season+1}</button>`:''}<button class="btn ${r.pass?'':'pri'}" data-e="retry">${r.pass?'':'<kbd>Enter</kbd>'}Retry season ${r.season}</button><button class="btn" data-e="menu">Menu</button></div>`;
+ go('end');const f=$('#endcard .pri');f&&f.focus()}
+function tip(r){if(r.launched===0||r.liq>=VD.BOND*2)return 'Tip: coins sitting in your wallet earn nothing. Press L to launch a validator whenever you have 32 ◈.';if(r.slashed)return 'Tip: hot backups with the same key are what got you slashed. One key, one machine.';
+ if(r.miss>r.att*.12)return 'Tip: lots of missed attestations. Move nodes away from announced maintenance and storms, and keep clients updated before upgrades.';return 'Tip: launch a new validator as soon as you have 32 ◈, and vote on every proposal.'}
+$('#endcard').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;const s=G?G.season:1,a=b.dataset.e;
+ if(a==='next')startSeason(s+1);else if(a==='retry')startSeason(s);else go('menu')});
+addEventListener('keydown',e=>{if(scr==='end'&&e.key==='Enter'&&document.activeElement===document.body){const b=$('#endcard .pri');if(b){e.preventDefault();b.click()}}});
+
+/* ---------- loop ---------- */
+let lastTick=0;
+function tick(now){lastTick=now;const dt=Math.min(1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){
+  if(!paused&&!G.over){acc+=dt*S.set.spd;while(acc>=.05){VD.step(G,.05);acc-=.05;if(G.over)break}idle+=dt}else acc=0;
+  for(const b of G.q.splice(0))handle(b);
+  render(false);hud();drawStrip(now);
+  if(sayT&&now>sayT){sayT=0;$('#status').textContent='';}
+  if(!paused&&idle>15&&now>hintT&&G.liquid>=VD.BOND&&!G.over){hintT=now+30000;say('Tip: you have 32 ◈ free. Coins in the wallet earn nothing, so press L to launch another validator.')}
+  if(now>saveT){saveT=now+10000;save()}
+  if(G.over){S.run=null;results()}}}
+function frame(now){tick(now);requestAnimationFrame(frame)}
+// if the page is shown but frames are throttled (a hidden pane, an offscreen frame), keep the chain moving on a timer
+setInterval(()=>{const n=performance.now();if(n-lastTick>300)tick(n)},250);
+addEventListener('beforeunload',save);
+addEventListener('resize',()=>{if(G&&scr==='play')drawStrip(performance.now())});
+
+/* ---------- console cheats ---------- */
+function trick(name,get,put,what){const f=(n,abs)=>{n=+n;if(!isFinite(n))return `${name}.${abs?'set':'add'}(number)`;const err=put(abs?n:get()+n);if(err)return err;toast(`console: ${what} now ${fx(get())}. We saw nothing.`,'warn');render(true);return get()};
+ return {add:n=>f(n,false),set:n=>f(n,true),get value(){return get()}}}
+window.coins=trick('coins',()=>G?G.liquid:0,v=>{if(!G||G.over)return 'No season in progress: start one first.';G.liquid=Math.max(0,v)},'wallet');
+window.__console=['coins'];
+
+$('#b-spd').innerHTML=`<kbd>F</kbd>${S.set.spd}×`;go('menu');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='validator',NAME='Validator',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

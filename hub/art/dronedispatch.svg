@@ -1,0 +1,51 @@
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <radialGradient id="dronedispatch-g" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#161a10"/><stop offset="1" stop-color="#05070a"/></radialGradient>
+  <filter id="dronedispatch-gl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <pattern id="dronedispatch-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="#ff5d6c" fill-opacity=".22"/></pattern>
+ </defs>
+ <rect width="400" height="200" fill="url(#dronedispatch-g)"/>
+ <!-- city blocks -->
+ <g fill="#10161f">
+  <rect x="4" y="4" width="70" height="52" rx="2"/><rect x="82" y="4" width="70" height="52" rx="2"/><rect x="160" y="4" width="70" height="52" rx="2"/><rect x="238" y="4" width="70" height="52" rx="2"/><rect x="316" y="4" width="80" height="52" rx="2"/>
+  <rect x="4" y="64" width="70" height="60" rx="2"/><rect x="82" y="64" width="70" height="60" rx="2"/><rect x="238" y="64" width="70" height="60" rx="2"/><rect x="316" y="64" width="80" height="60" rx="2"/>
+  <rect x="4" y="132" width="70" height="64" rx="2"/><rect x="82" y="132" width="70" height="64" rx="2"/><rect x="160" y="132" width="70" height="64" rx="2"/><rect x="238" y="132" width="70" height="64" rx="2"/><rect x="316" y="132" width="80" height="64" rx="2"/>
+ </g>
+ <rect x="160" y="64" width="70" height="60" rx="2" fill="#0d1d14"/>
+ <g fill="#14261a"><circle cx="175" cy="80" r="5"/><circle cx="214" cy="76" r="6"/><circle cx="190" cy="108" r="5"/><circle cx="220" cy="112" r="4"/></g>
+ <g fill="#161f2b"><rect x="10" y="10" width="22" height="16"/><rect x="40" y="12" width="26" height="22"/><rect x="88" y="34" width="30" height="16"/><rect x="246" y="10" width="20" height="30"/><rect x="274" y="14" width="26" height="14"/><rect x="90" y="140" width="24" height="20"/><rect x="246" y="140" width="34" height="18"/><rect x="324" y="150" width="22" height="26"/><rect x="10" y="150" width="30" height="16"/></g>
+ <g fill="#f5e663" fill-opacity=".22"><rect x="16" y="15" width="2" height="2"/><rect x="50" y="20" width="2" height="2"/><rect x="252" y="20" width="2" height="2"/><rect x="96" y="146" width="2" height="2"/><rect x="330" y="160" width="2" height="2"/></g>
+ <!-- wind zone -->
+ <circle cx="70" cy="96" r="54" fill="#4fd6ff" fill-opacity=".05" stroke="#4fd6ff" stroke-opacity=".35" stroke-dasharray="4 5"/>
+ <g stroke="#4fd6ff" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M40 80h18m-5-4 5 4-5 4"/><path d="M66 100h18m-5-4 5 4-5 4"/><path d="M38 118h18m-5-4 5 4-5 4"/></g>
+ <rect class="flow" x="30" y="90" width="10" height="1.6" fill="#4fd6ff" style="--dx:70px;--dy:0px;animation-delay:0s"/><rect class="flow" x="34" y="108" width="10" height="1.6" fill="#4fd6ff" style="--dx:66px;--dy:0px;animation-delay:1.3s"/>
+ <!-- no-fly zone -->
+ <circle cx="342" cy="52" r="36" fill="url(#dronedispatch-h)"/>
+ <circle class="blink" cx="342" cy="52" r="36" fill="none" stroke="#ff5d6c" stroke-width="2" stroke-dasharray="7 5"/>
+ <text x="342" y="56" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="9" font-weight="700" fill="#ff8a96">NO-FLY</text>
+ <!-- routes -->
+ <g fill="none" stroke="#f5e663" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 5"><path d="M48 160 L196 96"/><path d="M196 96 L290 110 L302 150"/><path d="M196 96 L270 30"/></g>
+ <circle class="flow" cx="48" cy="160" r="2.4" fill="#f5e663" style="--dx:148px;--dy:-64px;animation-delay:0s" filter="url(#dronedispatch-gl)"/>
+ <circle class="flow" cx="196" cy="96" r="2.4" fill="#f5e663" style="--dx:94px;--dy:14px;animation-delay:.7s" filter="url(#dronedispatch-gl)"/>
+ <circle class="flow" cx="290" cy="110" r="2.4" fill="#f5e663" style="--dx:12px;--dy:40px;animation-delay:1.4s" filter="url(#dronedispatch-gl)"/>
+ <circle class="flow" cx="196" cy="96" r="2.4" fill="#ff6b81" style="--dx:74px;--dy:-66px;animation-delay:2.1s" filter="url(#dronedispatch-gl)"/>
+ <!-- shop, hospital, homes, pad -->
+ <g><rect x="36" y="150" width="24" height="20" rx="3" fill="#0d1218" stroke="#ffa94d" stroke-width="2"/><rect x="36" y="150" width="24" height="6" fill="#ffa94d"/></g>
+ <circle class="blink" cx="48" cy="138" r="7" fill="#ffa94d"/><path d="M44 137a4 4 0 0 0 8 0z" fill="#0a0d12"/>
+ <g><rect x="257" y="17" width="26" height="26" rx="3" fill="#2a0d14" stroke="#ff3b5c" stroke-width="2"/><path d="M264 23v14M276 23v14M264 30h12" stroke="#fff" stroke-width="2.6"/></g>
+ <path d="M296 158v-8l6-6 6 6v8z" fill="#24303d"/><path d="M302 136l9 9-9 9-9-9z" fill="none" stroke="#7fb8ff" stroke-width="1.6"/>
+ <text class="rise" x="302" y="140" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="11" font-weight="700" fill="#6ef2a0">+$42</text>
+ <g><circle cx="196" cy="166" r="14" fill="#10202a" stroke="#4fd6ff" stroke-width="2"/><path d="M198 157l-6 10h4l-2 8 6-10h-4z" fill="#4fd6ff"/></g>
+ <!-- the drone -->
+ <ellipse cx="202" cy="110" rx="18" ry="6" fill="#000" fill-opacity=".4"/>
+ <g stroke="#f5e663" stroke-width="2.6" stroke-linecap="round"><path d="M182 76l28 28M210 76l-28 28"/></g>
+ <g fill="none" stroke="#f5e663" stroke-opacity=".55" stroke-width="1.2"><circle cx="182" cy="76" r="8"/><circle cx="210" cy="76" r="8"/><circle cx="182" cy="104" r="8"/><circle cx="210" cy="104" r="8"/></g>
+ <g stroke="#f5e663" stroke-width="1.6"><path d="M175 73l14 6M203 79l14-6M175 107l14-6M203 101l14 6"/></g>
+ <rect x="189" y="83" width="14" height="14" rx="2" fill="#f5e663" filter="url(#dronedispatch-gl)"/>
+ <rect x="193" y="81" width="6" height="3" fill="#ff5d6c"/>
+ <rect x="190" y="99" width="12" height="9" fill="#7fb8ff" stroke="#0a0d12"/><path d="M196 99v9" stroke="#0a0d12"/>
+ <rect x="182" y="116" width="28" height="4" fill="#0a0d12"/><rect x="183" y="117" width="18" height="2" fill="#6ef2a0"/>
+ <!-- second drone, far off -->
+ <g stroke="#f5e663" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".8"><path d="M124 30l12 12M136 30l-12 12"/></g>
+ <rect x="127" y="33" width="6" height="6" fill="#f5e663" fill-opacity=".85"/>
+</svg>

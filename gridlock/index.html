@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['gridlock']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grid Lock</title>
+<meta name="claude:search" content="A real-time smart-city control room game. Over five four-minute days you balance power, water, traffic lights and data across eight districts, send repair crews, prepare for storms, heat waves and stadium nights, and fend off hackers who probe every smart system you install. Dark control-room look with a live animated city map, a day and night cycle and cyan accents.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--or:#ff9a3c;--vi:#b99bff;--bl:#4fa8ff;--prib:#0f2c3a;--prif:#e4f8ff;--bad:#1a0c10}
+:root[data-mode=light]{color-scheme:light;--bg:#eef3f7;--pane:#fff;--pane2:#e7eef4;--line:#c6d3de;--ink:#0f1a24;--dim:#52667a;--ac:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--or:#b35a00;--vi:#6a46c4;--bl:#1f63b8;--prib:#dff3fb;--prif:#06465f;--bad:#fdecef}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.22em;color:var(--ac)}
+.sp{flex:1}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.side button:focus-visible,canvas:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--prib);border-color:var(--ac);color:var(--prif)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.warn{border-color:var(--rd);color:var(--rd)}
+kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:5px}
+main{max-width:1240px;margin:0 auto;padding:14px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}.or{color:var(--or)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+/* title */
+.hero{text-align:center;padding:30px 12px 16px}
+.hero .logo{font-size:clamp(32px,7vw,60px);letter-spacing:.26em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(79,214,255,.4);margin:0 0 6px;padding-left:.26em}
+:root[data-mode=light] .hero .logo{text-shadow:none}
+.hero p{max-width:680px;margin:8px auto;color:var(--dim)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:18px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.hs{max-width:520px;margin:18px auto 0}
+.hs table{width:100%;border-collapse:collapse;font-size:14px}.hs td{padding:3px 6px;border-bottom:1px solid var(--line)}.hs td:last-child{text-align:right}
+/* play */
+.hud{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:0 0 8px}
+.hud>div{display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:16px;white-space:nowrap}
+.hbar{width:140px;height:7px;background:var(--pane2);border:1px solid var(--line);border-radius:4px;margin-top:4px;overflow:hidden}.hbar i{display:block;height:100%;width:0;background:var(--gr);transition:width .3s}
+.hud>.ctl{display:flex;flex-direction:row;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;min-height:26px;margin-bottom:8px}
+.chip{font-size:12.5px;border:1px solid var(--line);border-radius:20px;padding:2px 10px;background:var(--pane)}
+.chip.warn{border-color:var(--gd);color:var(--gd)}.chip.on{border-color:var(--or);color:var(--or)}.chip.hack{border-color:var(--rd);color:var(--rd);background:var(--bad)}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:start}
+@media (max-width:960px){.play{grid-template-columns:minmax(0,1fr)}}
+.wrap{position:relative}
+canvas{display:block;width:100%;aspect-ratio:1000/620;background:#060a10;border:1px solid var(--line);border-radius:10px;touch-action:manipulation;cursor:pointer}
+.toasts{position:absolute;left:10px;right:10px;top:42px;display:flex;flex-direction:column;gap:6px;pointer-events:none;align-items:flex-start}
+.toast{background:rgba(9,14,20,.92);border:1px solid var(--ac);color:#e4f8ff;border-radius:8px;padding:6px 10px;font-size:13px;max-width:min(520px,100%);animation:tin .25s ease-out}
+.toast.hack,.toast.breach,.toast.critical{border-color:#ff5d6c;color:#ffd9dd}.toast.event{border-color:#ff9a3c}.toast.blocked{border-color:#6ef2a0}.toast.advisory{border-color:#ffcc4d}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+.log{margin-top:8px;font-size:13px;background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:6px 10px;height:150px;overflow:hidden}
+.log div{padding:1px 0;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log div:first-child{color:var(--ink)}
+.log i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.log .new{animation:tin .3s ease-out}
+.status{min-height:20px;font-size:13px;color:var(--dim);margin:6px 0 0}.status.bad{color:var(--rd)}.status.shake{animation:shk .3s}
+@keyframes shk{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.side{display:flex;flex-direction:column;gap:10px}
+.side .box{padding:10px 12px}
+.side button{background:var(--pane2);border:1px solid var(--line);border-radius:5px;padding:3px 7px;font-size:12.5px;cursor:pointer}
+.side button:hover:not(:disabled){border-color:var(--ac)}
+.side button:disabled{opacity:.42;cursor:not-allowed}
+.side button.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.side button.go{border-color:var(--ac)}
+.side button.warn{border-color:var(--rd);color:var(--rd)}
+.ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}.ph h2{margin:0}
+.dtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.dtabs button{padding:2px 6px;font-size:12px}
+.srow{display:grid;grid-template-columns:86px 1fr;gap:4px 8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13px}
+.srow .lab{font-weight:700}.srow .lab small{display:block;font-weight:400;color:var(--dim);font-size:11.5px}
+.bar{height:6px;background:var(--pane2);border-radius:3px;overflow:hidden;margin:2px 0 4px}.bar i{display:block;height:100%}
+.segs{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--dim)}
+.tag.ok{border-color:var(--ac);color:var(--ac)}.tag.bad{border-color:var(--or);color:var(--or)}
+.sec{font-size:12.5px;display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.alertbox{border:1px solid var(--rd);background:var(--bad);color:var(--rd);border-radius:6px;padding:6px 8px;font-size:12.5px;margin:4px 0 6px}
+.alertbox b{color:inherit}
+.grow{display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;padding:4px 0;border-top:1px solid var(--line)}
+.grow:first-of-type{border-top:0}
+.inc{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}
+.inc .ic{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:800;color:#061018;flex:none}
+.inc .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inc.esc .tx{color:var(--rd)}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.72);border-radius:10px;padding:16px}
+:root[data-mode=light] .ov{background:rgba(238,243,247,.85)}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:18px 22px;max-width:420px;width:100%;text-align:center}
+.ov h3{margin:0 0 8px;letter-spacing:.1em;text-transform:uppercase;font-size:16px;color:var(--ac)}
+.end{max-width:620px;margin:20px auto;text-align:center}
+.end .big{font-size:40px;font-weight:800;letter-spacing:.1em;color:var(--ac);margin:4px 0}
+dl.kv{display:grid;grid-template-columns:1fr auto;gap:4px 18px;text-align:left;max-width:440px;margin:14px auto}
+dl.kv dt{color:var(--dim)}dl.kv dd{margin:0;text-align:right;font-weight:600}
+@media (max-width:600px){.toast{font-size:11.5px;padding:4px 8px}.toast:nth-child(n+2){display:none}main{padding:8px}.hud{gap:10px}.hud b{font-size:14px}.hbar{width:100px}.hud>.ctl{margin-left:0}}
+@media (prefers-reduced-motion:reduce){.toast,.log .new{animation:none}.hbar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>GRID LOCK</h1>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+</header>
+<main>
+ <section id="s-title">
+  <div class="hero"><p class="logo">GRID LOCK</p>
+   <p>You run the control room of an eight-district city. Keep the <b class="gd">power</b>, <b style="color:var(--bl)">water</b>, <b class="gr">traffic lights</b> and <b style="color:var(--vi)">data</b> flowing through five days of rush hours, evening peaks, storms and stadium nights, while hackers probe every smart system you install.</p>
+   <div class="row" style="margin-top:16px"><button class="btn pri" id="b-start"><kbd>Enter</kbd>Start a 5-day run</button><button class="btn" id="b-resume" hidden><kbd>R</kbd>Resume</button></div>
+  </div>
+  <div class="how">
+   <div class="box"><h2>Balance</h2><p>Demand follows the clock: a <b>morning commute</b>, an <b>evening power peak</b>, a <b>night lull</b>. Start the gas peaker, charge the battery at midday, set pumps lower at night and flip the signal plans with the commute.</p></div>
+   <div class="box"><h2>Respond</h2><p>Faults pop up all over the city. <b>Send crews</b> before they get worse. Storms, heat waves, concerts and weak water mains are <b>announced ahead</b>, so get ready before they hit.</p></div>
+   <div class="box"><h2>Secure</h2><p>Making a system <b>smart</b> automates it, but adds attack surface. When a probe is spotted you have seconds to <b>patch</b>, switch remote access to <b>least privilege</b>, <b>segment</b> the network or <b>isolate</b> the district.</p></div>
+  </div>
+  <div class="box hs" id="hs"></div>
+ </section>
+
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small>Day</small><b id="u-day">1 / 5</b></div>
+   <div><small id="u-ph">Dawn</small><b id="u-clk">05:00</b></div>
+   <div><small>Happiness</small><b id="u-h">72%</b><span class="hbar"><i id="u-hb"></i></span></div>
+   <div><small>Score</small><b id="u-sc" class="ac">0</b></div>
+   <div><small>Budget</small><b id="u-m" class="gd">$0</b></div>
+   <div><small>Power</small><b id="u-pw">0 / 0 MW</b></div>
+   <div><small>Data</small><b id="u-dt">0%</b></div>
+   <div class="ctl"><button class="btn sm" id="b-pause"><kbd>P</kbd>Pause</button><button class="btn sm" id="b-spd"><kbd>F</kbd>1×</button><button class="btn sm" id="b-quit">End run</button></div>
+  </div>
+  <div class="chips" id="chips" aria-label="Upcoming events"></div>
+  <div class="play">
+   <div>
+    <div class="wrap"><canvas id="cv" width="1000" height="620" tabindex="0" aria-label="City map. Click a district to select it, or a fault marker to send a crew."></canvas><div class="toasts" id="toasts" aria-hidden="true"></div><div class="ov" id="ov" hidden></div></div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="log" id="log"></div>
+   </div>
+   <aside class="side" id="side">
+    <div class="box" id="p-dist"></div>
+    <div class="box" id="p-inc"></div>
+    <div class="box" id="p-grid"></div>
+   </aside>
+  </div>
+ </section>
+
+ <section id="s-end" hidden><div class="box end" id="end"></div></section>
+</main>
+
+<script id="core">
+/* ---------- rules and simulation: no page access, so node can test it ---------- */
+const GL=(()=>{
+const DAY=240,DAYS=5,HR=DAY/24,H0=5,TICK=.1,KEY='gridlock.save.v1',VER=1;
+const SYS=['power','water','traffic','data'],SN={power:'Power',water:'Water',traffic:'Traffic lights',data:'Data'},WS={power:.3,water:.25,traffic:.25,data:.2};
+const COST={smart:140,patch:10,lp:60,seg:90,restore:60,crew:200,bb:200,solar:180,bat:220},JOBT={smart:5,patch:6,lp:4,seg:5,restore:10},MAXB={crew:5,bb:3,solar:3,bat:2};
+const BASE_MW=175,SOLAR_MW=90,PEAK_MW=60,PEAK_SPIN=8,PEAK_COST=.8,BAT_RATE=40,BAT_E=1600,CREW_SPD=260,PROBE_MIN=14;
+const PUMP=['Low','Normal','Boost'],PUMPF=[.7,1,1.3],PUMPMW=[1,2,4],PLAN=['Toward centre','Balanced','Away','Event'],PRIO=['Protect','Normal','Shed first'],BATM=['charge','standby','supply'];
+/* demand curves by hour: [hour, multiplier] */
+const PR={
+ res:{p:[[0,.45],[5,.42],[7,.8],[9,.6],[13,.55],[17,.85],[19,1.25],[21,1.1],[23,.65],[24,.45]],w:[[0,.3],[5,.35],[6.5,1.3],[8.5,1.1],[10,.7],[16,.7],[18,1],[20,1.2],[22,.8],[24,.3]],d:[[0,.35],[7,.5],[12,.5],[18,.8],[21,1.2],[23,.9],[24,.35]]},
+ com:{p:[[0,.35],[6,.4],[8,.85],[10,1],[16,1],[18,.8],[20,.55],[23,.4],[24,.35]],w:[[0,.25],[7,.6],[9,.9],[17,.9],[19,.5],[24,.25]],d:[[0,.2],[8,.8],[10,1],[17,1],[19,.4],[24,.2]]},
+ ind:{p:[[0,.6],[6,.9],[8,1],[18,1],[22,.75],[24,.6]],w:[[0,.5],[6,.8],[18,.8],[22,.6],[24,.5]],d:[[0,.4],[8,.8],[18,.8],[24,.4]]},
+ dc:{p:[[0,.88],[12,1],[24,.88]],w:[[0,.7],[12,.9],[24,.7]],d:[[0,.85],[12,1],[24,.85]]},
+ ven:{p:[[0,.15],[17,.25],[19,.45],[22,.3],[24,.15]],w:[[0,.2],[18,.35],[24,.2]],d:[[0,.15],[19,.4],[24,.15]]}};
+const TRV=[[0,.15],[5,.2],[6.5,.6],[8,1.25],[9.5,.75],[12,.6],[15,.7],[17,1.25],[18.5,.9],[21,.45],[24,.15]];
+const DIST=[
+ {id:'HS',n:'Hillside',ty:'res',x:150,y:115,pop:14,pw:28,wt:1,dt:10,el:.8,tv:1},
+ {id:'UN',n:'University',ty:'com',x:440,y:95,pop:10,pw:24,wt:.8,dt:14,el:1,tv:.9},
+ {id:'TP',n:'Tech Park',ty:'dc',x:790,y:120,pop:8,pw:40,wt:.7,dt:30,el:1,tv:.9},
+ {id:'OT',n:'Old Town',ty:'res',x:180,y:330,pop:14,pw:26,wt:1.1,dt:9,el:1,tv:1,old:1},
+ {id:'DT',n:'Downtown',ty:'com',x:500,y:310,pop:16,pw:45,wt:1,dt:18,el:1,tv:1.1},
+ {id:'ST',n:'Stadium',ty:'ven',x:820,y:330,pop:6,pw:30,wt:.6,dt:8,el:1,tv:.8},
+ {id:'RV',n:'Riverside',ty:'res',x:300,y:520,pop:14,pw:30,wt:1.1,dt:11,el:1,tv:1},
+ {id:'HB',n:'Harbor',ty:'ind',x:700,y:520,pop:8,pw:38,wt:.9,dt:6,el:1,tv:1,old:1}];
+const TYN={res:'homes',com:'offices',ind:'port and factories',dc:'data centre',ven:'stadium'};
+const LINKS=[[0,1],[0,3],[1,4],[1,2],[2,5],[2,4],[3,4],[3,6],[4,5],[4,6],[4,7],[6,7],[5,7]];
+const NB=DIST.map((_,i)=>LINKS.filter(l=>l[0]===i||l[1]===i).map(l=>l[0]===i?l[1]:l[0]));
+const ST_=5,TP_=2,DT_=4,NDIST=DIST.length;
+const INCN={power:['Feeder tripped','Transformer fault','Breaker opened'],water:['Leaking main','Pump station fault','Valve stuck'],traffic:['Crash blocking a lane','Signal stuck on red','Broken-down bus'],data:['Fibre cut','Router failure','Cell site offline']};
+const EVT={heat:{n:'Heat wave',lead:40,dur:90,hr:[11,12.5]},storm:{n:'Storm',lead:35,dur:40,hr:[8,20]},stadium:{n:'Stadium concert',lead:45,dur:40,hr:[18,18]},dcspike:{n:'Data-centre surge',lead:30,dur:50,hr:[9.5,19]},burst:{n:'Weak water main',lead:25,dur:0,hr:[1,23]}};
+const PHASES=[[6.5,'Morning commute: traffic heads toward Downtown and showers push water demand up.'],[9.5,'Commute over. Offices and Tech Park are at full load.'],[12,'Midday: solar output peaks. A good time to charge the battery.'],[16,'Evening commute: traffic heads home, away from the centre.'],[17.5,'Evening power peak: lights and cooking while solar fades.'],[21,'Peak over. Streaming keeps the data network busy.'],[0,'Night lull. Demand drops, so lower water pressure. Attackers like quiet nights.']].map(([h,txt])=>({o:((h-H0+24)%24)*HR,txt}));
+const VEC={fw:'an exploit for out-of-date firmware',login:'a stolen vendor remote-access login',lateral:'an attacker moving across from '};
+const FIX={fw:'Patch (U) or isolate (I).',login:'Switch remote access to least privilege, or isolate (I).',lateral:'Segment the network, or isolate (I).'};
+const EFF={power:'Breakers are being opened remotely.',water:'Pumps are forced to full pressure.',traffic:'Signals are forced to flashing red.',data:'Ransomware is locking the district network.'};
+
+const curve=(k,h)=>{for(let i=1;i<k.length;i++)if(h<=k[i][0]){const a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*(h-a[0])/((b[0]-a[0])||1)}return k[k.length-1][1]};
+const hourAt=t=>(H0+(t%DAY)/HR)%24;
+const dayAt=t=>Math.min(DAYS,Math.floor(t/DAY)+1);
+const daylight=h=>h>6&&h<19?Math.sin(Math.PI*(h-6)/13):0;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const fmtH=h=>{const m=Math.floor(h*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const phaseName=h=>h>=5&&h<6.5?'Dawn':h>=6.5&&h<9.5?'Morning commute':h>=9.5&&h<12?'Daytime':h>=12&&h<16?'Midday':h>=16&&h<17.5?'Evening commute':h>=17.5&&h<21?'Evening peak':h>=21?'Evening':'Night lull';
+function rnd(g){let t=(g.rs=(g.rs+0x6D2B79F5)|0);t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+const pick=(g,a)=>a[Math.floor(rnd(g)*a.length)];
+function wpick(g,ws){let s=0;for(const w of ws)s+=w;if(s<=0)return 0;let r=rnd(g)*s;for(let i=0;i<ws.length;i++){r-=ws[i];if(r<0)return i}return ws.length-1}
+function shuffle(g,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd(g)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function beat(g,kind,text,d){g.beats.push({t:Math.round(g.t*100)/100,kind,text,d:d==null?-1:d});g.lastBeat=g.t;g.st.beats++}
+
+function planEvents(g){const ev=[],others=['storm','dcspike','burst'];
+ for(let day=1;day<=DAYS;day++){let list;
+  if(day===1)list=['stadium'];else if(day===2)list=shuffle(g,others).slice(0,2);
+  else if(day===3)list=['heat',...shuffle(g,[...others,'stadium']).slice(0,2)];
+  else if(day===4)list=shuffle(g,['heat','stadium',...others]).slice(0,3);else list=['heat','stadium',...shuffle(g,others).slice(0,2)];
+  for(const ty of list){const E=EVT[ty],h=E.hr[0]+rnd(g)*(E.hr[1]-E.hr[0]),ts=(day-1)*DAY+((h-H0+24)%24)*HR;
+   const d=ty==='stadium'?ST_:ty==='dcspike'?TP_:ty==='burst'?pick(g,[0,3,4,6,7]):-1;
+   ev.push({ty,d,tw:Math.max(4,ts-E.lead),ts,te:ts+E.dur,st:0})}}
+ return ev.sort((a,b)=>a.tw-b.tw)}
+
+function newGame(seed){seed=(seed>>>0)||1;
+ const g={v:VER,seed,rs:seed,t:0,H:72,Ht:72,score:0,money:400,over:false,win:false,why:'',
+  peak:0,pkT:0,pkOut:0,bat:{m:'standby',e:BAT_E*.5},solarN:0,batN:0,bbN:0,thr:false,
+  solar:0,need:0,avail:0,deficit:0,batFlow:0,R:.5,dataLoad:0,capD:100,
+  crews:[0,1,2].map(()=>({x:DIST[DT_].x,y:DIST[DT_].y,job:-1,st:0,wT:0})),
+  inc:[],incN:0,hacks:[],hackN:0,jobs:[],ev:[],cloud:null,nextInc:3,nextAdv:60,nextCloud:30,
+  lastBeat:0,crit:0,critW:0,shortOn:0,shortT:-99,congOn:0,congT:-99,batNote:'',dayH:[],dayHs:0,dayHn:0,
+  D:DIST.map(X=>({prio:X.id==='DT'?0:X.id==='ST'?2:1,pump:1,pumpE:1,plan:1,planE:1,smart:{power:0,water:0,traffic:0,data:0},
+   patched:!X.old,seg:false,lp:false,iso:false,comp:{},taint:false,latT:0,p:.95,wd:1,stress:0,sw:0,jam:0,r:.5,vol:.3,weak:null,
+   sv:{power:1,water:1,traffic:1,data:1},sat:1,bad:{},at:{}})),
+  st:{inc:0,fixed:0,auto:0,esc:0,hacks:0,blocked:0,breach:0,bursts:0,director:0,beats:0,spent:0},beats:[]};
+ g.nextAdv=55+rnd(g)*30;g.nextCloud=28+rnd(g)*20;g.nextInc=2+rnd(g)*3;g.ev=planEvents(g);
+ beat(g,'day','Day 1 of 5 begins at 05:00. Keep the city happy until the fifth night ends.');
+ return g}
+
+const busy=(g,i,k)=>g.jobs.some(j=>j.d===i&&j.k===k);
+const jobOf=(g,i,k)=>g.jobs.find(j=>j.d===i&&j.k===k)||null;
+const evActive=(g,ty)=>g.ev.find(e=>e.ty===ty&&e.st===2)||null;
+const smartCount=d=>SYS.reduce((a,s)=>a+(d.smart[s]?1:0),0);
+function smartOn(g,i,s){const d=g.D[i];return !!d.smart[s]&&!d.iso&&!d.comp[s]&&g.R<=1.05&&!busy(g,i,'patch')&&!busy(g,i,'restore')}
+function surface(g,i){const d=g.D[i];if(d.iso)return {fw:0,login:0};const sm=smartCount(d);return {fw:d.patched?0:.6+.4*sm,login:sm&&!d.lp?.35*sm:0}}
+const peOf=(D,k,wd,ps,leak)=>.9*PUMPF[k]*(.5+.5*ps)*D.el/(.6+.4*wd)-leak;
+function pumpBest(g,i){const d=g.D[i],D=DIST[i];if(d.weak!=null)return 0;let best=1,bd=99;
+ for(let k=0;k<3;k++){const pe=peOf(D,k,d.wd,d.sv.power,0),c=Math.abs(pe-.9)+(pe>1.1?1:0)+(pe<.7?.5:0);if(c<bd){bd=c;best=k}}return best}
+const wantPlan=h=>h>=6.5&&h<9.5?0:h>=16&&h<18.5?2:1;
+
+function sim(g,dt){
+ const t=g.t,h=hourAt(t),day=dayAt(t),mul=1+.07*(day-1),N=NDIST;
+ const heat=evActive(g,'heat'),storm=evActive(g,'storm'),stad=evActive(g,'stadium'),dcs=evActive(g,'dcspike');
+ const cloudF=storm?.25:(g.cloud&&g.cloud.st===2?.4:1);
+ const sev=g.D.map(()=>({power:0,water:0,traffic:0,data:0}));
+ for(const c of g.inc){const v=c.big?3:c.esc?2:1;if(v>sev[c.d][c.sys])sev[c.d][c.sys]=v}
+ /* power demand, with pumps */
+ let need=0;const dem=[],capP=[];
+ for(let i=0;i<N;i++){const D=DIST[i],d=g.D[i],P=PR[D.ty],live=!d.iso;
+  let wd=curve(P.w,h)*D.wt*mul*(heat?1.25:1)*(storm?.85:1);if(stad&&i===ST_)wd+=.5;d.wd=wd;
+  d.pumpE=d.comp.water&&live?2:smartOn(g,i,'water')?pumpBest(g,i):d.pump;
+  let p=curve(P.p,h)*D.pw*mul;if(heat)p*=D.ty==='res'||D.ty==='com'?1.2:1.08;if(stad&&i===ST_)p+=22;if(dcs&&i===TP_)p+=45;
+  p+=PUMPMW[d.pumpE];if(smartOn(g,i,'power'))p*=.88;
+  let cp=1;const sv=sev[i].power;if(sv)cp=sv>=2?.2:.4;if(d.comp.power&&live)cp=Math.min(cp,d.lp?.5:0);
+  dem[i]=p;capP[i]=cp;need+=p*cp}
+ /* supply */
+ g.solar=(SOLAR_MW+30*g.solarN)*daylight(h)*cloudF;
+ if(g.peak===1){g.pkT+=dt;if(g.pkT>=PEAK_SPIN){g.peak=2;beat(g,'done','Gas peaker online: +60 MW.')}}
+ g.pkOut=g.peak===2?PEAK_MW:0;
+ if(g.peak){g.money-=PEAK_COST*dt;g.st.spent+=PEAK_COST*dt;if(g.money<0){g.peak=0;g.pkT=0;beat(g,'alert','Out of budget: the gas peaker shut down.')}}
+ const avail=BASE_MW+g.solar+g.pkOut;let sur=avail-need;
+ const B=g.bat,rate=BAT_RATE+20*g.batN,cap=BAT_E*(1+.5*g.batN);g.batFlow=0;
+ if(B.m==='charge'&&sur>0&&B.e<cap){const c=Math.min(rate,sur,(cap-B.e)/dt);B.e+=c*dt;sur-=c;g.batFlow=-c;if(B.e>=cap-1e-6&&g.batNote!=='full'){g.batNote='full';beat(g,'done','Battery full. Set it to Standby to keep the charge for the evening peak.')}}
+ else if(B.m==='supply'&&sur<0&&B.e>0){const s=Math.min(rate,-sur,B.e/dt);B.e-=s*dt;sur+=s;g.batFlow=s;if(B.e<=1e-6&&g.batNote!=='empty'){g.batNote='empty';beat(g,'alert','Battery empty.')}}
+ if(B.e>1&&B.e<cap-1)g.batNote='';
+ let def=Math.max(0,-sur);g.deficit=def;g.need=need;g.avail=avail;
+ const shed=new Array(N).fill(0);
+ for(const pr of [2,1,0]){if(def<=1e-6)break;let grp=0;for(let i=0;i<N;i++)if(g.D[i].prio===pr)grp+=dem[i]*capP[i];if(grp<=0)continue;
+  const take=Math.min(def,grp),f=take/grp;for(let i=0;i<N;i++)if(g.D[i].prio===pr)shed[i]=f;def-=take}
+ const ps=g.D.map((d,i)=>capP[i]*(1-shed[i]));
+ /* data network */
+ const capD=100+40*g.bbN,dd=[];let tot=0;
+ for(let i=0;i<N;i++){const D=DIST[i];let x=curve(PR[D.ty].d,h)*D.dt*mul;if(stad&&i===ST_)x+=15;if(dcs&&i===TP_)x+=40;dd[i]=x;tot+=x}
+ const R0=tot/capD;tot=0;
+ for(let i=0;i<N;i++){if(R0>.85&&smartOn(g,i,'data'))dd[i]*=.85;if(g.thr)dd[i]*=.75;tot+=dd[i]}
+ const R=tot/capD;g.R=R;g.dataLoad=tot;g.capD=capD;
+ let ds=R<=.9?1:clamp(1-(R-.9)*1.4,.1,1);if(g.thr)ds=Math.min(ds,.88);
+ const want=wantPlan(h);
+ for(let i=0;i<N;i++){const D=DIST[i],d=g.D[i],live=!d.iso,P=ps[i];
+  /* water */
+  const lk=sev[i].water===1?.3:sev[i].water===2?.5:0,pe=peOf(D,d.pumpE,d.wd,P,lk);
+  d.p+=(pe-d.p)*Math.min(1,dt*.6);
+  let ws=clamp((d.p-.4)/.3,0,1);if(sev[i].water===3)ws=0;if(d.comp.water&&live)ws=Math.min(ws,d.lp?.6:.3);
+  if(d.p>1.15)d.stress+=(d.p-1.15)*.2*dt*(smartOn(g,i,'water')?.5:1);else d.stress=Math.max(0,d.stress-.03*dt);
+  if(d.stress>=.5&&!d.sw){d.sw=1;beat(g,'alert',`${D.n}: water pressure too high, the mains are under stress. Lower its pumps.`,i)}
+  if(d.stress<.3)d.sw=0;
+  if(d.stress>=1){d.stress=.25;bigInc(g,i,'stress')}
+  /* traffic */
+  const nearSt=!!stad&&(i===ST_||NB[ST_].includes(i));
+  let vol=curve(TRV,h)*D.tv*(1+.04*(day-1));if(stad){if(i===ST_)vol+=.9;else if(NB[ST_].includes(i))vol+=.35}
+  const sm=smartOn(g,i,'traffic');let pl=sm?(nearSt?3:want):d.plan;d.planE=pl;
+  let m=pl===3?(nearSt?1.35:.85):want!==1?(pl===want?1.25:pl===1?1:.7):(pl===1?1.1:.9);
+  if(d.comp.traffic&&live)m*=d.lp?.7:.4;
+  let cp=m*(sm?1.1:1)*(storm?.8:1)*(P<.5?.6:1);const st=sev[i].traffic;if(st)cp*=st>=2?.4:.6;
+  const r=vol/cp;d.r=r;d.vol=vol;d.jam=clamp(d.jam+(r>.95?.07*(r-.95):-.06)*dt,0,1);
+  /* data */
+  let dsi=ds*(sev[i].data?(sev[i].data>=2?.2:.4):1)*(.4+.6*P);if(d.comp.data&&live)dsi*=d.lp?.5:0;
+  d.sv={power:P,water:ws,traffic:1-d.jam,data:dsi};d.sat=.55*SYS.reduce((a,s)=>a+WS[s]*d.sv[s],0)+.45*Math.min(...SYS.map(s=>d.sv[s]))}
+ /* alerts: a district system going bad or coming back */
+ const BADT={power:'is losing power',water:'has low water pressure',traffic:'is gridlocked',data:'has a crawling network'},GOOD={power:'power is back',water:'water pressure is back to normal',traffic:'traffic is moving again',data:'network speeds are back to normal'};
+ for(let i=0;i<N;i++){const d=g.D[i];for(const s of SYS){const v=d.sv[s],la=d.at[s]==null?-99:d.at[s];
+  if(!d.bad[s]&&v<.55&&!sev[i][s]&&t-la>=6){d.bad[s]=1;d.at[s]=t;beat(g,'alert',`${DIST[i].n} ${BADT[s]}.`,i)}
+  else if(d.bad[s]&&v>=.8&&t-la>=6){d.bad[s]=0;d.at[s]=t;beat(g,'restored',`${DIST[i].n}: ${GOOD[s]}.`,i)}}}
+ if(g.deficit>3&&!g.shortOn&&t-g.shortT>=6){g.shortOn=1;g.shortT=t;const nm=DIST.filter((_,i)=>shed[i]>.05).map(D=>D.n);beat(g,'alert',`Power short by ${Math.round(g.deficit)} MW: rolling blackouts in ${nm.join(', ')||'the city'}.`)}
+ else if(g.shortOn&&g.deficit<=.5&&t-g.shortT>=6){g.shortOn=0;g.shortT=t;beat(g,'restored','Supply covers demand again: the rolling blackouts are over.')}
+ if(R>1&&!g.congOn&&t-g.congT>=6){g.congOn=1;g.congT=t;beat(g,'alert',`Data network at ${Math.round(R*100)}% of capacity. Above 105% smart systems lose their telemetry.`)}
+ else if(g.congOn&&R<.92&&t-g.congT>=6){g.congOn=0;g.congT=t;beat(g,'restored','Data network back under capacity.')}
+ /* happiness, score, budget */
+ let hs=0,pp=0;for(let i=0;i<N;i++){hs+=DIST[i].pop*g.D[i].sat;pp+=DIST[i].pop}
+ g.Ht=100*hs/pp;g.H+=(g.Ht-g.H)*Math.min(1,dt/10);g.score+=g.H*dt/10;g.money+=(.4+1.2*g.H/100)*dt}
+
+function bigInc(g,i,why){if(g.inc.some(c=>c.d===i&&c.big))return;
+ g.inc=g.inc.filter(c=>!(c.d===i&&c.sys==='water'&&!c.big&&c.crew<0));
+ g.inc.push({id:++g.incN,d:i,sys:'water',n:'Burst water main',t0:g.t,esc:0,crew:-1,big:1,auto:0});g.st.bursts++;g.st.inc++;
+ beat(g,'burst',`Water main burst in ${DIST[i].n}${why==='event'?'':' after too much pressure'}! No water there until a crew repairs it.`,i)}
+function escalate(g,c){c.esc=1;g.st.esc++;beat(g,'escalate',`${DIST[c.d].n}: the ${c.n.toLowerCase()} is getting worse after 30 s without a crew.`,c.d)}
+function spawnInc(g){const t=g.t,storm=evActive(g,'storm'),taken=(i,s)=>g.inc.some(c=>c.d===i&&c.sys===s);
+ for(let tries=0;tries<9;tries++){let i=wpick(g,g.D.map((d,j)=>DIST[j].pop*(1+(1-d.sat)*3+d.stress*2))),d=g.D[i];
+  let s=SYS[wpick(g,[1+2*(1-d.sv.power)+(g.deficit>0?.5:0)+(storm?.6:0),1+3*d.stress+(1-d.sv.water),1+2*d.jam+(storm?.6:0),1+(g.R>1?2:0)+(storm?.4:0)])];
+  if(taken(i,s)){if(tries<8)continue;const free=[];for(let j=0;j<NDIST;j++)for(const q of SYS)if(!taken(j,q))free.push([j,q]);
+   if(!free.length){const e=g.inc.find(c=>!c.esc&&!c.big&&c.crew<0&&!c.auto);if(e)escalate(g,e);return}[i,s]=pick(g,free)}
+  const sm=smartOn(g,i,s),c={id:++g.incN,d:i,sys:s,n:pick(g,INCN[s]),t0:t,esc:0,crew:-1,big:0,auto:sm?t+5:0};g.inc.push(c);g.st.inc++;
+  beat(g,'incident',`${DIST[i].n}: ${c.n.toLowerCase()}. ${sm?'Smart '+SN[s].toLowerCase()+' is routing around it.':'Send a crew.'}`,i);return}}
+function resolve(g,c,how){g.inc.splice(g.inc.indexOf(c),1);if(c.crew>=0&&g.crews[c.crew]){g.crews[c.crew].job=-1;g.crews[c.crew].st=0}
+ const n=DIST[c.d].n;if(how==='auto'){g.st.auto++;beat(g,'fixed',`${n}: smart ${SN[c.sys].toLowerCase()} cleared the ${c.n.toLowerCase()} on its own.`,c.d)}
+ else{g.st.fixed++;beat(g,'fixed',c.big?`Crew repaired the burst main in ${n}. Water is flowing again.`:`Crew fixed the ${c.n.toLowerCase()} in ${n}.`,c.d)}}
+function incidents(g,dt){const t=g.t,day=dayAt(t),storm=evActive(g,'storm');
+ if(t>=g.nextInc){spawnInc(g);g.nextInc=t+(4+rnd(g)*5)/((1+.1*(day-1))*(storm?1.4:1))}
+ for(const c of [...g.inc]){if(c.auto&&t>=c.auto){if(smartOn(g,c.d,c.sys)){resolve(g,c,'auto');continue}c.auto=0}
+  if(!c.esc&&!c.big&&c.crew<0&&!c.auto&&t-c.t0>=30)escalate(g,c)}
+ g.crews.forEach((cr,ci)=>{if(cr.job<0)return;const c=g.inc.find(x=>x.id===cr.job);if(!c){cr.job=-1;cr.st=0;return}
+  const D=DIST[c.d],tx=D.x+(ci%3-1)*24,ty=D.y+50;
+  if(cr.st===1){const dx=tx-cr.x,dy=ty-cr.y,L=Math.hypot(dx,dy),mv=CREW_SPD*dt;if(L<=mv){cr.x=tx;cr.y=ty;cr.st=2;cr.wT=t+(c.big?8:4)+(c.esc?3:0)}else{cr.x+=dx/L*mv;cr.y+=dy/L*mv}}
+  else if(cr.st===2&&t>=cr.wT)resolve(g,c,'crew')})}
+
+function startHack(g,i,vec,from,again){const d=g.D[i],day=dayAt(g.t),sm=SYS.filter(s=>d.smart[s]);
+ const sys=vec==='login'?pick(g,sm):sm.length&&rnd(g)<.7?pick(g,sm):pick(g,SYS),T=Math.max(PROBE_MIN,26-3*(day-1));
+ const x={id:++g.hackN,d:i,sys,vec,from,t0:g.t,te:g.t+T,T,w1:0};g.hacks.push(x);g.st.hacks++;
+ beat(g,'hack',`${again?'The attacker is back, the weakness is still there. ':''}Probe on ${DIST[i].n} ${SN[sys].toLowerCase()} controls: ${VEC[vec]}${vec==='lateral'?DIST[from].n:''}. ${T} s to respond. ${FIX[vec]}`,i)}
+function hacks(g,dt){const t=g.t,h=hourAt(t),day=dayAt(t),k=.012*(1+.3*(day-1))*(h<5||h>=22?1.5:1);
+ const opts=[];let S=0;
+ for(let i=0;i<NDIST;i++){const d=g.D[i];if(!d.retryT||t<d.retryT)continue;d.retryT=0;const r=d.retry;d.retry=null;if(!r||d.iso||d.taint||g.hacks.some(x=>x.d===i))continue;
+  const f=r.from>=0?g.D[r.from]:null,weak=r.vec==='fw'?!d.patched:r.vec==='login'?smartCount(d)>0&&!d.lp:!!f&&f.taint&&!f.iso&&!f.seg&&!d.seg;
+  if(weak)startHack(g,i,r.vec,r.from,true)}
+ for(let i=0;i<NDIST;i++){const d=g.D[i];if(d.taint||g.hacks.some(x=>x.d===i))continue;const s=surface(g,i);
+  if(s.fw){opts.push([i,'fw',s.fw]);S+=s.fw}if(s.login){opts.push([i,'login',s.login]);S+=s.login}}
+ if(S>0&&rnd(g)<S*k*dt){const o=opts[wpick(g,opts.map(x=>x[2]))];startHack(g,o[0],o[1],-1)}
+ for(let i=0;i<NDIST;i++){const d=g.D[i];if(!d.taint||d.iso||d.seg||t<d.latT)continue;d.latT=t+20;
+  const c=NB[i].filter(j=>{const e=g.D[j];return !e.seg&&!e.iso&&!e.taint&&!g.hacks.some(x=>x.d===j)});if(c.length)startHack(g,pick(g,c),'lateral',i)}
+ for(const x of [...g.hacks]){const d=g.D[x.d],n=DIST[x.d].n;let why='';
+  if(d.iso){why=`Isolated in time: the attacker lost the connection to ${n}. Fix the weakness before you reconnect.`;d.retry={vec:x.vec,from:x.from}}
+  else if(x.vec==='fw'&&d.patched)why=`Patched in time: the exploit no longer works on ${n}.`;
+  else if(x.vec==='login'&&d.lp)why=`Least privilege: the stolen login can only read data in ${n}, not change anything.`;
+  else if(x.vec==='lateral'){const f=g.D[x.from];if(d.seg||f.seg)why=`Segmentation: the attacker in ${DIST[x.from].n} can't reach ${n}'s network.`;else if(!f.taint||f.iso)why=`The attacker lost their foothold in ${DIST[x.from].n}, so the move into ${n} failed.`}
+  if(why){g.hacks.splice(g.hacks.indexOf(x),1);g.st.blocked++;beat(g,'blocked',why,x.d);continue}
+  const left=x.te-t;
+  if(left<=10&&!x.w1){x.w1=1;beat(g,'hackwarn',`${n}: 10 s until the attacker gets into the ${SN[x.sys].toLowerCase()} controls. ${FIX[x.vec]}`,x.d)}
+  if(left<=0){g.hacks.splice(g.hacks.indexOf(x),1);d.comp[x.sys]=1;d.taint=true;d.latT=t+20;g.st.breach++;
+   beat(g,'breach',`${n} ${SN[x.sys].toLowerCase()} compromised! ${EFF[x.sys]}${d.lp?' Least privilege limits the damage.':''} Isolate it, then restore from backup.`,x.d)}}
+ if(t>=g.nextAdv){g.nextAdv=t+60+rnd(g)*40;const c=shuffle(g,g.D.map((d,i)=>i).filter(i=>g.D[i].patched)).slice(0,day>=3?2:1+(rnd(g)<.5?1:0));
+  if(c.length){for(const i of c)g.D[i].patched=false;
+   beat(g,'advisory',`Vendor advisory: a flaw in ${pick(g,['pump controller','signal controller','substation relay','network switch'])} firmware. Now out of date: ${c.map(i=>DIST[i].n).join(', ')}.`)}}}
+
+function events(g){const t=g.t;
+ for(const e of g.ev){const n=e.d>=0?DIST[e.d].n:'';
+  if(e.st===0&&t>=e.tw){e.st=1;const s=Math.round(e.ts-t);if(e.ty==='burst')g.D[e.d].weak=e.ts;
+   beat(g,'event',{heat:`Forecast: heat wave from ${fmtH(hourAt(e.ts))}, in ${s} s. Air conditioning pushes power demand up 20% and water up 25%. Charge the battery.`,
+    storm:`Storm warning: it arrives in ${s} s. Solar drops to a quarter, roads slow down and faults come faster.`,
+    stadium:`Concert at the Stadium at 18:00, in ${s} s. Set the Stadium and its neighbours to the Event signal plan.`,
+    dcspike:`Tech Park's data centre starts a big training job in ${s} s: +45 MW and +40 data load for 50 s.`,
+    burst:`Pressure sensors: a weak main in ${n}. Get its pressure under 85% within ${s} s or it bursts.`}[e.ty],e.d)}
+  else if(e.st===1&&t>=e.ts){
+   if(e.ty==='burst'){const d=g.D[e.d];d.weak=null;e.st=3;if(d.p>.85)bigInc(g,e.d,'event');else beat(g,'event',`The weak main in ${n} held: pressure was low enough while crews reinforced it.`,e.d)}
+   else{e.st=2;beat(g,'event',{heat:'The heat wave has arrived.',storm:'The storm is here.',stadium:'Concert crowds are heading for the Stadium.',dcspike:'The data-centre job is running.'}[e.ty],e.d)}}
+  else if(e.st===2&&t>=e.te){e.st=3;beat(g,'event',{heat:'The heat wave is over.',storm:'The storm has passed.',stadium:'The concert is over and the Stadium empties.',dcspike:'The data-centre job finished.'}[e.ty],e.d)}}
+ const cl=g.cloud;
+ if(cl){if(cl.st===1&&t>=cl.ts){cl.st=2;beat(g,'cloud','Clouds over the solar farm: solar output down 60%.')}else if(cl.st===2&&t>=cl.te){g.cloud=null;beat(g,'cloud','Clouds clearing: solar output recovering.')}}
+ else if(t>=g.nextCloud){const h=hourAt(t);g.nextCloud=t+25+rnd(g)*35;
+  if(h>=7.5&&h<16.5&&!evActive(g,'storm')&&!g.ev.some(e=>e.ty==='storm'&&e.st===1)){g.cloud={st:1,ts:t+8,te:t+23};beat(g,'cloud','Cloud bank approaching: solar drops 60% in 8 s.')}}}
+
+function jobs(g){const t=g.t;for(const j of [...g.jobs]){if(t<j.te)continue;g.jobs.splice(g.jobs.indexOf(j),1);const d=g.D[j.d],n=DIST[j.d].n;
+ if(j.k==='smart'){d.smart[j.s]=1;beat(g,'done',`Smart ${SN[j.s].toLowerCase()} is live in ${n}. It runs itself, but it is one more thing to keep patched.`,j.d)}
+ else if(j.k==='patch'){d.patched=true;beat(g,'done',`${n} is patched: firmware up to date.`,j.d)}
+ else if(j.k==='lp'){d.lp=true;beat(g,'done',`${n}: remote access now uses named accounts with only the rights each job needs.`,j.d)}
+ else if(j.k==='seg'){d.seg=true;beat(g,'done',`${n}'s control systems now sit on their own network segment.`,j.d)}
+ else if(j.k==='restore'){d.comp={};d.taint=false;d.patched=true;d.iso=false;if(d.retry&&d.retry.vec!=='login')d.retry=null;if(d.retry)d.retryT=t+6;beat(g,'done',`${n} restored from a clean backup, patched and reconnected.`,j.d)}}}
+
+function finish(g,win,why){g.over=true;g.win=win;g.why=why;g.hacks=[];beat(g,'end',why)}
+function step(g,dt){if(g.over)return;dt=dt||TICK;const t0=g.t;g.t+=dt;const t=g.t;
+ if(Math.floor(t/DAY)>Math.floor(t0/DAY)){const avg=g.dayHn?g.dayHs/g.dayHn:g.H;g.dayH.push(Math.round(avg));g.dayHs=0;g.dayHn=0;const nd=Math.floor(t/DAY)+1;
+  if(nd>DAYS){finish(g,true,'You kept the city running for five days.');return}
+  beat(g,'day',`Day ${nd-1} done: average happiness ${Math.round(avg)}%. Day ${nd} of 5: demand rises and attackers get bolder.`)}
+ const a=t0%DAY,b=t%DAY;for(const p of PHASES)if(a<p.o&&b>=p.o)beat(g,'phase',p.txt);
+ events(g);sim(g,dt);incidents(g,dt);hacks(g,dt);jobs(g);
+ g.dayHs+=g.H*dt;g.dayHn+=dt;
+ if(g.H<25){if(!g.crit){g.crit=t;g.critW=0;beat(g,'critical','Happiness under 25%! The council takes over if it stays this low for 20 s.')}
+  else{const left=20-(t-g.crit);if(left<=10&&!g.critW){g.critW=1;beat(g,'critical','10 s until the council takes over. Fix the worst problems first.')}
+   if(left<=0){finish(g,false,'The council took over after 20 s of very unhappy citizens.');return}}}
+ else if(g.crit&&g.H>=28){g.crit=0;beat(g,'restored','Happiness is back above the danger line.')}
+ /* the dispatcher: if nothing has happened for a while, the next fault report arrives now */
+ if(t-g.lastBeat>=4.3){g.st.director++;spawnInc(g)}}
+
+const R_=(ok,msg)=>({ok,msg}),ISOMSG='Isolated: the control room cannot change its settings until you reconnect it.';
+function act(g,k,a,b){if(!g||g.over)return R_(false,'');const d=g.D[a],D=DIST[a],has=x=>g.money>=x;
+ const job=(kind,s)=>{const c=COST[kind];if(busy(g,a,kind)&&kind!=='smart'||kind==='smart'&&g.jobs.some(j=>j.d===a&&j.k==='smart'&&j.s===s))return R_(false,'Already in progress.');
+  if(!has(c))return R_(false,`Not enough budget: needs $${c}.`);g.money-=c;g.st.spent+=c;g.jobs.push({k:kind,d:a,s,t0:g.t,te:g.t+JOBT[kind]});return null};
+ switch(k){
+ case 'prio':if(!d)break;d.prio=b==null?(d.prio+1)%3:clamp(b|0,0,2);return R_(true,`${D.n} power priority: ${PRIO[d.prio]}.`);
+ case 'pump':if(!d)break;if(d.iso)return R_(false,ISOMSG);d.pump=b==null?(d.pump+1)%3:clamp(b|0,0,2);return R_(true,`${D.n} pumps: ${PUMP[d.pump]}${d.smart.water?' (smart water overrides this while online)':''}.`);
+ case 'plan':if(!d)break;if(d.iso)return R_(false,ISOMSG);d.plan=b==null?(d.plan+1)%4:clamp(b|0,0,3);return R_(true,`${D.n} signal plan: ${PLAN[d.plan]}${d.smart.traffic?' (smart signals override this while online)':''}.`);
+ case 'allpump':for(const x of g.D)if(!x.iso)x.pump=clamp(a|0,0,2);return R_(true,`All pumps set to ${PUMP[clamp(a|0,0,2)]}.`);
+ case 'allplan':for(const x of g.D)if(!x.iso)x.plan=clamp(a|0,0,3);return R_(true,`Every corridor set to ${PLAN[clamp(a|0,0,3)]}.`);
+ case 'peaker':if(g.peak){g.peak=0;g.pkT=0;return R_(true,'Gas peaker stopped.')}if(!has(5))return R_(false,'Not enough budget to run the peaker.');g.peak=1;g.pkT=0;return R_(true,'Gas peaker spinning up: online in 8 s. It costs $0.8 a second.');
+ case 'bat':{const m=BATM.includes(a)?a:BATM[(BATM.indexOf(g.bat.m)+1)%3];g.bat.m=m;return R_(true,`Battery: ${m}.`)}
+ case 'thr':g.thr=!g.thr;return R_(true,g.thr?'Throttling bulk downloads and streaming: less load, slightly slower for everyone.':'Throttle off.');
+ case 'smart':{if(!d||!SYS.includes(b))break;if(d.smart[b])return R_(false,'Already smart.');const e=job('smart',b);if(e)return e;return R_(true,`Installing smart ${SN[b].toLowerCase()} in ${D.n}: ready in ${JOBT.smart} s.`)}
+ case 'patch':{if(!d)break;if(d.patched)return R_(false,`${D.n} is already up to date.`);const e=job('patch');if(e)return e;return R_(true,`Patching ${D.n}: ${JOBT.patch} s, smart features pause meanwhile.`)}
+ case 'lp':{if(!d)break;if(d.lp)return R_(false,'Already least privilege.');const e=job('lp');if(e)return e;return R_(true,`Replacing the shared vendor login in ${D.n}: ${JOBT.lp} s.`)}
+ case 'seg':{if(!d)break;if(d.seg)return R_(false,'Already segmented.');const e=job('seg');if(e)return e;return R_(true,`Moving ${D.n}'s controls onto their own segment: ${JOBT.seg} s.`)}
+ case 'restore':{if(!d)break;if(!d.taint)return R_(false,'Nothing to restore.');const e=job('restore');if(e)return e;return R_(true,`Restoring ${D.n} from a clean backup: ${JOBT.restore} s.`)}
+ case 'isolate':if(!d)break;if(d.iso){if(d.taint)return R_(false,'Restore from backup before reconnecting: the attacker may still be inside.');d.iso=false;if(d.retry)d.retryT=g.t+6;return R_(true,`${D.n} reconnected: smart features back online.`)}
+  d.iso=true;return R_(true,`${D.n} isolated: cut off from the network, smart features fall back to manual.`);
+ case 'dispatch':{const c=g.inc.find(x=>x.id===a);if(!c)return R_(false,'');if(c.crew>=0)return R_(false,'A crew is already on it.');
+  let best=-1,bd=1e9;g.crews.forEach((cr,i)=>{if(cr.job>=0)return;const L=Math.hypot(cr.x-DIST[c.d].x,cr.y-DIST[c.d].y);if(L<bd){bd=L;best=i}});
+  if(best<0)return R_(false,'All crews are busy.');const cr=g.crews[best];cr.job=c.id;cr.st=1;c.crew=best;return R_(true,`Crew heading to ${DIST[c.d].n}.`)}
+ case 'buy':{const n={crew:g.crews.length-3,bb:g.bbN,solar:g.solarN,bat:g.batN}[a];if(n==null)break;const lim=a==='crew'?MAXB.crew-3:MAXB[a];if(n>=lim)return R_(false,'Fully upgraded.');
+  if(!has(COST[a]))return R_(false,`Not enough budget: needs $${COST[a]}.`);g.money-=COST[a];g.st.spent+=COST[a];
+  if(a==='crew'){g.crews.push({x:DIST[DT_].x,y:DIST[DT_].y,job:-1,st:0,wT:0});return R_(true,'New repair crew hired.')}
+  if(a==='bb'){g.bbN++;return R_(true,'Backbone upgraded: +40 data capacity.')}if(a==='solar'){g.solarN++;return R_(true,'Solar farm extended: +30 MW at full sun.')}
+  g.batN++;return R_(true,'Battery module added: more storage, +20 MW output.')}}
+ return R_(false,'')}
+
+/* a simple competent player, used by tests and the balance numbers */
+function bot(g,o){if(g.over)return;o=o||{};const t=g.t,h=hourAt(t),day=dayAt(t);
+ const free=()=>g.crews.some(c=>c.job<0);
+ for(const c of [...g.inc].filter(c=>c.crew<0&&!c.auto).sort((a,b)=>(b.big*4+b.esc*2)-(a.big*4+a.esc*2)||a.t0-b.t0)){if(!free())break;act(g,'dispatch',c.id)}
+ for(const x of g.hacks){const left=x.te-t,i=x.d,k=x.vec==='fw'?'patch':x.vec==='login'?'lp':'seg',j=jobOf(g,i,k);
+  if(!j&&left>JOBT[k]+.3&&g.money>=COST[k])act(g,k,i);else if((!j||j.te>x.te-.2)&&!g.D[i].iso)act(g,'isolate',i)}
+ g.D.forEach((d,i)=>{if(d.taint){if(!d.iso)act(g,'isolate',i);if(!busy(g,i,'restore')&&g.money>=COST.restore)act(g,'restore',i)}
+  else if(d.iso&&!g.hacks.some(x=>x.d===i))act(g,'isolate',i)});
+ const spare=g.avail-g.pkOut-g.need,rate=BAT_RATE+20*g.batN,batOk=g.bat.e>BAT_E*.15;
+ const eve=h>=16.5&&h<21;
+ if(!g.peak&&(spare+(batOk&&g.bat.m!=='charge'?rate:0)<1||(spare<0&&!batOk)||(eve&&g.bat.e<BAT_E*.35)))act(g,'peaker');
+ else if(g.peak===2&&spare>4&&!(eve&&g.bat.e<BAT_E*.35))act(g,'peaker');
+ const sur=g.avail-g.need,m=sur>1?'charge':sur<-.5?'supply':(h>=16&&h<22?'supply':'standby');if(g.bat.m!==m)act(g,'bat',m);
+ const stad=g.ev.find(e=>e.ty==='stadium'&&(e.st===1||e.st===2));
+ g.D.forEach((d,i)=>{const want=i===DT_?0:i===ST_&&!stad?2:1;if(d.prio!==want)act(g,'prio',i,want);
+  if(!smartOn(g,i,'water')){const k=pumpBest(g,i);if(d.pump!==k)act(g,'pump',i,k)}
+  if(!smartOn(g,i,'traffic')){const k=evActive(g,'stadium')&&(i===ST_||NB[ST_].includes(i))?3:wantPlan(h);if(d.plan!==k)act(g,'plan',i,k)}});
+ if(!g.thr&&g.R>.97)act(g,'thr');else if(g.thr&&g.R<.66)act(g,'thr');
+ if(o.noBuy)return;
+ const res=g.peak?160:110;if(g.money<res)return;
+ for(let i=0;i<NDIST;i++)if(!g.D[i].patched&&!busy(g,i,'patch')&&g.money>COST.patch+res){act(g,'patch',i);return}
+ for(let i=0;i<NDIST;i++){const d=g.D[i];if(smartCount(d)&&!d.lp&&!busy(g,i,'lp')&&g.money>COST.lp+res){act(g,'lp',i);return}}
+ const order=[[4,'traffic'],[3,'water'],[6,'water'],[0,'water'],[3,'traffic'],[6,'traffic'],[4,'power'],[2,'power'],[0,'traffic'],[2,'data'],[4,'water'],[7,'power'],[1,'traffic'],[5,'traffic'],[6,'power'],[3,'power'],[0,'power'],[7,'traffic'],[1,'water'],[7,'water'],[1,'power']];
+ if(g.R>.95&&g.bbN<MAXB.bb&&g.money>COST.bb+res){act(g,'buy','bb');return}
+ if(g.inc.filter(c=>c.crew<0&&!c.auto).length>=3&&g.crews.length<MAXB.crew&&g.money>COST.crew+res){act(g,'buy','crew');return}
+ for(const [i,s] of order){const d=g.D[i];if(!d.smart[s]&&!g.jobs.some(j=>j.d===i&&j.s===s)&&g.money>COST.smart+res){act(g,'smart',i,s);return}}
+ for(let i=0;i<NDIST;i++){const d=g.D[i];if(smartCount(d)>=2&&!d.seg&&!busy(g,i,'seg')&&g.money>COST.seg+res){act(g,'seg',i);return}}
+ if(g.solarN<MAXB.solar&&g.money>COST.solar+res){act(g,'buy','solar');return}
+ if(g.batN<MAXB.bat&&g.money>COST.bat+res){act(g,'buy','bat');return}}
+
+/* saving */
+const newSave=()=>({v:1,stats:{runs:0,best:0,wins:0,bestDay:0,blocked:0,fixed:0},scores:[],set:{spd:1},run:null});
+const num=(v,a,b,dflt)=>{v=+v;return Number.isFinite(v)?clamp(v,a,b):dflt};
+function validRun(r){try{if(!r||typeof r!=='object'||r.v!==VER||r.over)return false;
+ for(const k of ['t','rs','H','score','money'])if(!Number.isFinite(r[k]))return false;if(r.t<0||r.t>=DAY*DAYS)return false;
+ if(!Array.isArray(r.D)||r.D.length!==NDIST||!r.D.every(d=>d&&typeof d==='object'&&d.smart&&typeof d.smart==='object'&&d.sv&&typeof d.sv==='object'&&d.comp&&typeof d.comp==='object'&&Number.isFinite(d.p)))return false;
+ for(const k of ['crews','inc','hacks','jobs','ev','beats'])if(!Array.isArray(r[k]))return false;
+ if(!r.crews.length||!r.bat||typeof r.bat!=='object'||!Number.isFinite(r.bat.e)||!r.st||typeof r.st!=='object')return false;return true}catch(e){return false}}
+function fix(s){const o=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return o;
+ const st=s.stats&&typeof s.stats==='object'?s.stats:{};for(const k of Object.keys(o.stats))o.stats[k]=Math.floor(num(st[k],0,1e12,0));
+ o.stats.bestDay=Math.min(DAYS,o.stats.bestDay);
+ if(Array.isArray(s.scores))o.scores=s.scores.filter(x=>x&&typeof x==='object'&&Number.isFinite(+x.s)).map(x=>({s:Math.floor(num(x.s,0,1e9,0)),d:Math.floor(num(x.d,0,DAYS,0)),w:x.w===true,at:typeof x.at==='string'?x.at.slice(0,10):''})).sort((a,b)=>b.s-a.s).slice(0,5);
+ const se=s.set&&typeof s.set==='object'?s.set:{};o.set.spd=se.spd===2?2:1;
+ o.run=validRun(s.run)?s.run:null;return o}
+function recordRun(s,g,date){const st=s.stats,sc=Math.round(g.score),days=g.win?DAYS:Math.floor(g.t/DAY);st.runs++;if(sc>st.best)st.best=sc;if(g.win)st.wins++;
+ if(days>st.bestDay)st.bestDay=days;st.blocked+=g.st.blocked;st.fixed+=g.st.fixed+g.st.auto;
+ const e={s:sc,d:days,w:!!g.win,at:date||''};s.scores.push(e);s.scores.sort((a,b)=>b.s-a.s);s.scores=s.scores.slice(0,5);s.run=null;return s.scores.indexOf(e)}
+const rating=sc=>sc>=9000?'Smart-city legend':sc>=7500?'Trusted operator':sc>=5500?'Steady hands':sc>=3000?'Learning the ropes':'Rookie';
+return {DAY,DAYS,HR,H0,TICK,KEY,VER,SYS,SN,COST,JOBT,MAXB,BASE_MW,PEAK_MW,PEAK_SPIN,BAT_E,BAT_RATE,PUMP,PLAN,PRIO,BATM,DIST,LINKS,NB,TYN,EVT,
+ hourAt,dayAt,daylight,fmtH,phaseName,newGame,step,act,bot,busy,jobOf,smartOn,smartCount,surface,pumpBest,wantPlan,evActive,newSave,fix,validRun,recordRun,rating}})();
+if(typeof module!=='undefined')module.exports=GL;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=GL.fix(JSON.parse(localStorage.getItem(GL.KEY)))}catch(e){S=GL.newSave()}
+let G=null,scr='title',sel=4,paused=false,acc=0,last=0,pings=[],logL=[],saveT=0,uiT=0,sayT=0;
+const save=()=>{try{S.run=G&&!G.over&&scr==='play'?G:null;localStorage.setItem(GL.KEY,JSON.stringify(S))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const cv=$('#cv'),c=cv.getContext('2d');
+const SC={power:'#ffcc4d',water:'#4fa8ff',traffic:'#6ef2a0',data:'#b99bff'},SL={power:'P',water:'W',traffic:'T',data:'D'};
+const KC={incident:'#ffcc4d',fixed:'#6ef2a0',escalate:'#ff9a3c',alert:'#ff5d6c',restored:'#6ef2a0',hack:'#ff5d6c',hackwarn:'#ff5d6c',blocked:'#6ef2a0',breach:'#ff4d5e',burst:'#ff5d6c',event:'#ff9a3c',cloud:'#9fb3c8',advisory:'#ffcc4d',done:'#4fd6ff',day:'#4fd6ff',phase:'#4fd6ff',critical:'#ff4d5e',end:'#4fd6ff'};
+const TOAST=new Set(['hack','breach','burst','event','advisory','critical','day','blocked']);
+const ANNOUNCE=new Set(['hack','breach','burst','event','advisory','critical','day','blocked','phase']);
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-title').hidden=id!=='title';$('#s-play').hidden=id!=='play';$('#s-end').hidden=id!=='end';if(id==='title')title()}
+function title(){$('#b-resume').hidden=!S.run;if(S.run)$('#b-resume').innerHTML=`<kbd>R</kbd>Resume day ${GL.dayAt(S.run.t)}, ${GL.fmtH(GL.hourAt(S.run.t))}`;
+ const st=S.stats;$('#hs').innerHTML=`<h2>High scores</h2>`+(S.scores.length?`<table>${S.scores.map((x,i)=>`<tr><td>${i+1}.</td><td>${x.s.toLocaleString()}</td><td class="dim">${x.w?'all 5 days':'day '+(x.d+1)}</td><td class="dim">${esc(x.at)}</td></tr>`).join('')}</table>`:'<p class="dim" style="margin:0">No runs yet. A perfect run scores about 12,000.</p>')+
+ `<p class="dim" style="margin:8px 0 0;font-size:13px">Runs ${st.runs} · Wins ${st.wins} · Hacks blocked ${st.blocked} · Faults fixed ${st.fixed}</p>`}
+function start(resume){if(resume&&S.run){G=S.run;try{GL.step(G,0.0001)}catch(e){G=null;S.run=null;save();title();return}}else G=GL.newGame((Math.random()*2**32)>>>0);
+ sel=4;paused=false;acc=0;pings=[];logL=[];$('#log').innerHTML='';$('#toasts').innerHTML='';$('#ov').hidden=true;go('play');drain();ui(true);save();say(resume?'Welcome back. The city kept its breath while you were away.':'Shift started. Click a district or press 1 to 8 to select it.')}
+$('#b-start').onclick=()=>start(false);$('#b-resume').onclick=()=>start(true);
+function setPause(p){if(!G||G.over)return;paused=p;$('#b-pause').innerHTML=`<kbd>P</kbd>${p?'Resume':'Pause'}`;
+ if(p){$('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Paused"><h3>Paused</h3><p class="dim">The city waits for you.</p><button class="btn pri" id="b-res"><kbd>P</kbd>Resume</button></div>`;$('#ov').hidden=false;$('#b-res').onclick=()=>setPause(false);$('#b-res').focus()}
+ else $('#ov').hidden=true;save()}
+$('#b-pause').onclick=()=>setPause(!paused);
+$('#b-spd').onclick=speed;function speed(){S.set.spd=S.set.spd===1?2:1;$('#b-spd').innerHTML=`<kbd>F</kbd>${S.set.spd}×`;save()}
+$('#b-quit').onclick=()=>{if(G&&!G.over&&confirm('End this run now? Your score so far still counts.')){G.over=true;G.why='You ended the run early.';endRun()}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scr==='play'&&G&&!G.over&&!paused)setPause(true)});
+addEventListener('beforeunload',save);
+function endRun(){const rank=GL.recordRun(S,G,new Date().toISOString().slice(0,10));save();const g=G,sc=Math.round(g.score),days=g.win?5:Math.floor(g.t/GL.DAY);
+ $('#end').innerHTML=`<h2>${g.win?'Five days survived':'Run over'}</h2><p class="dim" style="margin:0">${esc(g.why)}</p><div class="big">${sc.toLocaleString()}</div>
+  <p style="margin:0" class="ac">${GL.rating(sc)}${rank===0?' · new best!':rank>0?` · #${rank+1} on your high scores`:''}</p>
+  <dl class="kv"><dt>Days completed</dt><dd>${days} / 5</dd><dt>Average happiness by day</dt><dd>${g.dayH.length?g.dayH.map(x=>x+'%').join(' · '):'–'}</dd>
+  <dt>Faults fixed by crews</dt><dd>${g.st.fixed}</dd><dt>Faults smart systems fixed</dt><dd>${g.st.auto}</dd><dt>Burst mains</dt><dd>${g.st.bursts}</dd>
+  <dt>Hacks blocked</dt><dd class="gr">${g.st.blocked}</dd><dt>Systems compromised</dt><dd class="${g.st.breach?'rd':''}">${g.st.breach}</dd>
+  <dt>Smart systems installed</dt><dd>${g.D.reduce((a,d)=>a+GL.smartCount(d),0)} / 32</dd></dl>
+  <div class="row"><button class="btn pri" id="b-again"><kbd>Enter</kbd>Play again</button><button class="btn" id="b-title">Title</button></div>`;
+ G=null;go('end');$('#b-again').onclick=()=>start(false);$('#b-title').onclick=()=>go('title');$('#b-again').focus()}
+
+/* ---------- beats: every one goes to the log, a ping on the map, and the important ones to a toast ---------- */
+function drain(){if(!G||!G.beats.length)return;const nb=G.beats.splice(0);logL=logL.map(x=>x.replace('<div class="new">','<div>'));for(const b of nb){const col=KC[b.kind]||'#4fd6ff';
+ logL.unshift(`<div class="new"><i style="background:${col}"></i><span class="dim">${GL.fmtH(GL.hourAt(b.t))}</span> ${esc(b.text)}</div>`);if(logL.length>9)logL.length=9;
+ if(b.d>=0)pings.push({d:b.d,col,t:performance.now()});
+ if(TOAST.has(b.kind)){const el=document.createElement('div');el.className='toast '+b.kind;el.textContent=b.text;const box=$('#toasts');box.prepend(el);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>el.remove(),5200)}
+ if(ANNOUNCE.has(b.kind))say(b.text,true)}
+ $('#log').innerHTML=logL.join('')}
+function say(m,fromBeat,bad){const el=$('#status');el.textContent=m;el.classList.toggle('bad',!!bad);if(bad&&!RM.matches){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}sayT=performance.now()}
+
+/* ---------- side panels ---------- */
+function setHTML(el,h){if(el._h===h)return;const a=document.activeElement,key=a&&el.contains(a)?a.dataset.a:null;el.innerHTML=h;el._h=h;if(key){const b=el.querySelector(`[data-a="${key}"]`);if(b)b.focus()}}
+const pct=v=>Math.round(v*100)+'%',barc=v=>v>=.8?'var(--gr)':v>=.55?'var(--gd)':'var(--rd)';
+function btn(a,label,o){o=o||{};return `<button data-a="${a}"${o.on?' class="on" aria-pressed="true"':o.cls?` class="${o.cls}"`:''}${o.dis?' disabled':''}${o.title?` title="${esc(o.title)}"`:''}>${label}</button>`}
+function distP(){const i=sel,d=G.D[i],D=GL.DIST[i],t=G.t;
+ let h=`<div class="dtabs" role="group" aria-label="Districts">${GL.DIST.map((X,j)=>btn('sel:'+j,`${j+1} ${X.n}`,{on:j===i,cls:G.D[j].taint&&!G.D[j].iso||G.hacks.some(x=>x.d===j)?'warn':''})).join('')}</div>`;
+ h+=`<div class="ph"><h2>${D.n}</h2><span class="dim">${GL.TYN[D.ty]} · ${D.pop}k people</span></div>`;
+ for(const x of G.hacks.filter(x=>x.d===i))h+=`<div class="alertbox"><b>Probe: ${Math.ceil(x.te-t)} s left.</b> Target: ${GL.SN[x.sys].toLowerCase()} controls, using ${x.vec==='fw'?'an exploit for out-of-date firmware. <b>Patch</b> or <b>isolate</b>.':x.vec==='login'?'a stolen vendor login. Switch to <b>least privilege</b> or <b>isolate</b>.':`a foothold in ${GL.DIST[x.from].n}. <b>Segment</b> or <b>isolate</b>.`}</div>`;
+ if(d.taint)h+=`<div class="alertbox"><b>Compromised:</b> ${Object.keys(d.comp).map(s=>GL.SN[s].toLowerCase()).join(', ')}. ${d.iso?'Isolated, so the attacker has no control. Now <b>restore</b> from backup.':'<b>Isolate</b> to cut the attacker off, then <b>restore</b>.'}</div>`;
+ for(const s of GL.SYS){const v=d.sv[s],sm=d.smart[s],on=GL.smartOn(G,i,s),sj=G.jobs.find(j=>j.d===i&&j.k==='smart'&&j.s===s);
+  let ctl='',info='';
+  if(s==='power'){ctl=GL.PRIO.map((n,k)=>btn(`prio:${i}:${k}`,n,{on:d.prio===k,title:'When supply runs short, Shed first districts lose power first and Protect districts last'})).join('');info=`${Math.round(G.D[i].sv.power*100)}% supplied`}
+  if(s==='water'){ctl=GL.PUMP.map((n,k)=>btn(`pump:${i}:${k}`,n,{on:d.pump===k})).join('');info=`pressure ${Math.round(d.p*100)}%${on?' · auto '+GL.PUMP[d.pumpE]:''}${d.stress>.3?' · <span class="rd">stressed</span>':''}${d.weak!=null?' · <span class="rd">weak main</span>':''}`}
+  if(s==='traffic'){ctl=['Toward','Balanced','Away','Event'].map((n,k)=>btn(`plan:${i}:${k}`,n,{on:d.plan===k,title:GL.PLAN[k]})).join('');info=`load ${Math.round(d.r*100)}%${on?' · auto '+['Toward','Balanced','Away','Event'][d.planE]:''}`}
+  if(s==='data')info=`city network ${Math.round(G.R*100)}%`;
+  const sb=sm?`<span class="tag ${on?'ok':'bad'}">${on?'SMART':'SMART OFFLINE'}</span>`:sj?`<span class="tag">installing ${Math.ceil(sj.te-t)} s</span>`:btn(`smart:${i}:${s}`,`Make smart $${GL.COST.smart}`,{dis:G.money<GL.COST.smart,title:'Runs itself and fixes its own faults, but adds attack surface'});
+  h+=`<div class="srow"><div class="lab" style="color:${SC[s]}">${GL.SN[s]}<small>${pct(v)}</small></div><div><div class="bar"><i style="width:${pct(v)};background:${barc(v)}"></i></div><div class="segs">${ctl}${sb}</div><div class="dim" style="font-size:11.5px;margin-top:2px">${info}</div></div></div>`}
+ const pj=G.jobs.find(j=>j.d===i&&j.k==='patch'),lj=G.jobs.find(j=>j.d===i&&j.k==='lp'),gj=G.jobs.find(j=>j.d===i&&j.k==='seg'),rj=G.jobs.find(j=>j.d===i&&j.k==='restore');
+ const sf=GL.surface(G,i),surf=sf.fw+sf.login;
+ h+=`<div class="sec"><span>Firmware: ${d.patched?'<span class="tag ok">up to date</span>':'<span class="tag bad">out of date</span>'}</span>${d.patched?'':pj?`<span class="tag">patching ${Math.ceil(pj.te-t)} s</span>`:btn('patch:'+i,`<kbd>U</kbd>Patch $${GL.COST.patch}`,{dis:G.money<GL.COST.patch})}
+  <span>Remote access: ${d.lp?'<span class="tag ok">least privilege</span>':'<span class="tag bad">shared vendor login</span>'}</span>${d.lp?'':lj?`<span class="tag">${Math.ceil(lj.te-t)} s</span>`:btn('lp:'+i,`Lock down $${GL.COST.lp}`,{dis:G.money<GL.COST.lp,title:'Named accounts, each with only the rights its job needs'})}
+  <span>Network: ${d.seg?'<span class="tag ok">segmented</span>':'<span class="tag">flat</span>'}</span>${d.seg?'':gj?`<span class="tag">${Math.ceil(gj.te-t)} s</span>`:btn('seg:'+i,`Segment $${GL.COST.seg}`,{dis:G.money<GL.COST.seg,title:'Stops an attacker moving here from a neighbour, or out of here'})}
+  <span>Attack surface: <b class="${surf>1?'rd':surf>0?'gd':'gr'}">${surf.toFixed(2)}</b>${d.iso?' · <span class="gd">isolated</span>':''}</span><span class="segs">${btn('iso:'+i,`<kbd>I</kbd>${d.iso?'Reconnect':'Isolate'}`,{cls:d.iso?'on':''})}${d.taint?rj?`<span class="tag">restoring ${Math.ceil(rj.te-t)} s</span>`:btn('restore:'+i,`Restore $${GL.COST.restore}`,{cls:'go',dis:G.money<GL.COST.restore}):''}</span></div>`;
+ setHTML($('#p-dist'),h)}
+function incP(){const t=G.t,fr=G.crews.filter(c=>c.job<0).length;
+ let h=`<div class="ph"><h2>Faults</h2><span class="dim">crews free ${fr}/${G.crews.length} · <kbd>D</kbd>sends one</span></div>`;
+ const L=[...G.inc].sort((a,b)=>(b.big*4+b.esc*2)-(a.big*4+a.esc*2)||a.t0-b.t0);
+ if(!L.length)h+='<p class="dim" style="margin:0;font-size:13px">No open faults. Nice.</p>';
+ for(const x of L.slice(0,7)){const cr=x.crew>=0?G.crews[x.crew]:null;
+  const stt=x.auto?`<span class="tag ok">auto ${Math.max(0,Math.ceil(x.auto-t))} s</span>`:cr?`<span class="tag">${cr.st===1?'en route':'fixing '+Math.max(0,Math.ceil(cr.wT-t))+' s'}</span>`:btn('disp:'+x.id,'Send crew',{dis:!fr,cls:'go'});
+  h+=`<div class="inc${x.esc||x.big?' esc':''}"><span class="ic" style="background:${SC[x.sys]}">${SL[x.sys]}</span><span class="tx">${GL.DIST[x.d].n}: ${esc(x.n)} <span class="dim">${Math.floor(t-x.t0)} s</span></span>${stt}</div>`}
+ if(L.length>7)h+=`<p class="dim" style="margin:4px 0 0;font-size:12px">+${L.length-7} more</p>`;
+ setHTML($('#p-inc'),h)}
+function gridP(){const g=G,cap=GL.BAT_E*(1+.5*g.batN),sur=g.avail-g.need+g.batFlow;
+ let h=`<div class="ph"><h2>City grid</h2><span class="dim">${Math.round(g.avail+Math.max(0,g.batFlow))} MW supply · ${Math.round(g.need)} MW demand</span></div>`;
+ h+=`<div class="grow"><span>Base plant <b>${GL.BASE_MW}</b> · Solar <b class="gd">${Math.round(g.solar)}</b> MW${g.cloud&&g.cloud.st===2||GL.evActive(g,'storm')?' <span class="dim">(clouds)</span>':''}</span></div>`;
+ h+=`<div class="grow"><span>Gas peaker: <b class="${g.peak===2?'or':''}">${g.peak===2?'on, 60 MW':g.peak===1?'spinning up '+Math.ceil(GL.PEAK_SPIN-g.pkT)+' s':'off'}</b></span>${btn('peak',`<kbd>G</kbd>${g.peak?'Stop':'Start'}`,{on:!!g.peak,title:'60 MW on demand, costs $0.8 a second'})}</div>`;
+ h+=`<div class="grow"><span>Battery <b>${Math.round(g.bat.e/cap*100)}%</b> <span class="dim">${g.batFlow>0?'giving '+Math.round(g.batFlow):g.batFlow<0?'taking '+Math.round(-g.batFlow):'idle'}</span></span><span class="segs"><kbd>B</kbd>${['charge','standby','supply'].map(m=>btn('bat:'+m,m[0].toUpperCase()+m.slice(1),{on:g.bat.m===m})).join('')}</span></div>`;
+ h+=`<div class="grow"><span>All signals</span><span class="segs">${['Toward','Balanced','Away','Event'].map((n,k)=>btn('allplan:'+k,n)).join('')}</span></div>`;
+ h+=`<div class="grow"><span>All pumps</span><span class="segs">${GL.PUMP.map((n,k)=>btn('allpump:'+k,n)).join('')}</span></div>`;
+ h+=`<div class="grow"><span>Data network <b class="${g.R>1?'rd':g.R>.9?'gd':''}">${Math.round(g.R*100)}%</b> of ${g.capD}</span>${btn('thr',`<kbd>T</kbd>Throttle ${g.thr?'on':'off'}`,{on:g.thr,title:'Slows bulk downloads and streaming: 25% less load, a little less happy'})}</div>`;
+ const up=[['solar',`+30 MW solar`,g.solarN,GL.MAXB.solar],['bat','+Battery',g.batN,GL.MAXB.bat],['bb','+40 data',g.bbN,GL.MAXB.bb],['crew','+Crew',g.crews.length-3,GL.MAXB.crew-3]];
+ h+=`<div class="grow"><span class="segs">${up.map(([k,n,v,m])=>btn('buy:'+k,`${n} $${GL.COST[k]} <span class="dim">${v}/${m}</span>`,{dis:v>=m||g.money<GL.COST[k]})).join('')}</span></div>`;
+ setHTML($('#p-grid'),h)}
+function chips(){const g=G,t=g.t,out=[];
+ for(const x of g.hacks)out.push(`<span class="chip hack">PROBE ${esc(GL.DIST[x.d].n)} ${Math.ceil(x.te-t)} s</span>`);
+ if(g.crit)out.push(`<span class="chip hack">COUNCIL in ${Math.max(0,Math.ceil(20-(t-g.crit)))} s</span>`);
+ for(const e of g.ev){const n=GL.EVT[e.ty].n+(e.d>=0&&e.ty==='burst'?' · '+GL.DIST[e.d].n:'');if(e.st===1)out.push(`<span class="chip warn">${esc(n)} in ${Math.ceil(e.ts-t)} s</span>`);else if(e.st===2)out.push(`<span class="chip on">${esc(n)} · ${Math.ceil(e.te-t)} s left</span>`)}
+ if(g.cloud)out.push(`<span class="chip ${g.cloud.st===2?'on':'warn'}">Clouds ${g.cloud.st===2?Math.ceil(g.cloud.te-t)+' s left':'in '+Math.ceil(g.cloud.ts-t)+' s'}</span>`);
+ setHTML($('#chips'),out.join('')||'<span class="chip dim">No events announced</span>')}
+function hud(){const g=G,h=GL.hourAt(g.t);$('#u-day').textContent=GL.dayAt(g.t)+' / 5';$('#u-clk').textContent=GL.fmtH(h);$('#u-ph').textContent=GL.phaseName(h);
+ $('#u-h').textContent=Math.round(g.H)+'%';const hb=$('#u-hb');hb.style.width=Math.round(g.H)+'%';hb.style.background=g.H>=65?'var(--gr)':g.H>=40?'var(--gd)':'var(--rd)';
+ $('#u-sc').textContent=Math.round(g.score).toLocaleString();$('#u-m').textContent='$'+Math.floor(g.money);
+ const pw=$('#u-pw');pw.textContent=`${Math.round(g.avail+Math.max(0,g.batFlow))} / ${Math.round(g.need)} MW`;pw.className=g.deficit>0.5?'rd':'';
+ const dt=$('#u-dt');dt.textContent=Math.round(g.R*100)+'%';dt.className=g.R>1?'rd':g.R>.9?'gd':''}
+function ui(force){if(!G)return;hud();const n=performance.now();if(force||n-uiT>200){uiT=n;distP();incP();gridP();chips()}}
+$('#side').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||!G)return;run(b.dataset.a)});
+function run(a){const [k,x,y]=a.split(':');let r=null;
+ if(k==='sel'){sel=+x;ui(true);return}
+ const map={prio:()=>GL.act(G,'prio',+x,+y),pump:()=>GL.act(G,'pump',+x,+y),plan:()=>GL.act(G,'plan',+x,+y),smart:()=>GL.act(G,'smart',+x,y),patch:()=>GL.act(G,'patch',+x),lp:()=>GL.act(G,'lp',+x),
+  seg:()=>GL.act(G,'seg',+x),iso:()=>GL.act(G,'isolate',+x),restore:()=>GL.act(G,'restore',+x),peak:()=>GL.act(G,'peaker'),bat:()=>GL.act(G,'bat',x),allplan:()=>GL.act(G,'allplan',+x),
+  allpump:()=>GL.act(G,'allpump',+x),thr:()=>GL.act(G,'thr'),buy:()=>GL.act(G,'buy',x),disp:()=>GL.act(G,'dispatch',+x)};
+ if(map[k])r=map[k]();if(r&&r.msg)say(r.msg,false,!r.ok);ui(true)}
+function dispatchWorst(){const L=[...G.inc].filter(x=>x.crew<0&&!x.auto).sort((a,b)=>(b.big*4+b.esc*2)-(a.big*4+a.esc*2)||a.t0-b.t0);if(!L.length){say('No faults waiting for a crew.');return}run('disp:'+L[0].id)}
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(scr==='title'){if(k==='enter'&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();start(false)}else if(k==='r'&&S.run)start(true);return}
+ if(scr==='end'){if(k==='enter'&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();start(false)}return}
+ if(scr!=='play'||!G)return;
+ if(k==='p'||k==='escape'){e.preventDefault();setPause(!paused);return}if(paused)return;
+ if(k>='1'&&k<='8'){sel=+k-1;ui(true);return}
+ const d=sel,D=G.D[d];
+ const m={g:'peak',b:'bat:'+GL.BATM[(GL.BATM.indexOf(G.bat.m)+1)%3],t:'thr',u:'patch:'+d,i:'iso:'+d,z:`prio:${d}:${(D.prio+1)%3}`,x:`pump:${d}:${(D.pump+1)%3}`,c:`plan:${d}:${(D.plan+1)%4}`};
+ if(m[k]){e.preventDefault();run(m[k])}else if(k==='d'){e.preventDefault();dispatchWorst()}else if(k==='f')speed()});
+
+/* ---------- map ---------- */
+const LW=1000,LH=620,CW=150,CH=78;let portrait=false;
+const PL={solar:[315,212],plant:[500,452],peaker:[640,212],bat:[915,455]};
+const PLINK=[['solar',0],['solar',3],['solar',1],['plant',6],['plant',7],['plant',4],['peaker',2],['peaker',4],['peaker',5],['bat',5],['bat',7]];
+const P=(x,y)=>portrait?[y,x]:[x,y];
+function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function incPos(i,k){const D=GL.DIST[i],[cx,cy]=P(D.x,D.y);return [cx-CW/2+12+k*22,cy+CH/2+13]}
+function draw(now){const r=cv.getBoundingClientRect(),wp=r.width<560;if(wp!==portrait){portrait=wp;cv.style.aspectRatio=portrait?'620/1000':'1000/620'}
+ const W=portrait?LH:LW,H=portrait?LW:LH,dpr=window.devicePixelRatio||1,pw=Math.max(300,Math.round(r.width*dpr)),ph=Math.round(pw*H/W);
+ if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const k=pw/W;c.setTransform(k,0,0,k,0,0);
+ const g=G,h=GL.hourAt(g.t),dl=GL.daylight(h),sec=now/1000,mo=RM.matches?0:1;
+ c.fillStyle='#060a10';c.fillRect(0,0,W,H);
+ c.strokeStyle='rgba(79,214,255,.05)';c.lineWidth=1;c.beginPath();for(let x=0;x<=W;x+=40){c.moveTo(x,0);c.lineTo(x,H)}for(let y=0;y<=H;y+=40){c.moveTo(0,y);c.lineTo(W,y)}c.stroke();
+ if(dl<.3){c.fillStyle='#9fb3c8';for(let i=0;i<40;i++){const x=(i*137)%W,y=(i*71)%H;c.globalAlpha=(.3-dl)*(.5+.5*Math.sin(i+sec*mo))*.6;c.fillRect(x,y,1.5,1.5)}c.globalAlpha=1}
+ /* roads with traffic */
+ for(const [a,b] of GL.LINKS){const A=GL.DIST[a],B=GL.DIST[b],[x1,y1]=P(A.x,A.y),[x2,y2]=P(B.x,B.y),da=g.D[a],db=g.D[b],jam=Math.max(da.jam,db.jam);
+  c.strokeStyle='#121b25';c.lineWidth=12;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  const L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,n=2+Math.round(Math.min(1.8,(da.vol+db.vol)/2)*5),sp=(70*(1-jam*.85)+6)*mo;
+  c.fillStyle=jam<.3?'#6ef2a0':jam<.6?'#ffcc4d':'#ff5d6c';
+  for(let j=0;j<n;j++)for(const dir of [1,-1]){let f=((sec*sp/L)+j/n+(dir<0?.37:0))%1;if(dir<0)f=1-f;const x=x1+(x2-x1)*f-uy*3*dir,y=y1+(y2-y1)*f+ux*3*dir;c.fillRect(x-1.5,y-1.5,3,3)}}
+ /* power lines from the plants */
+ const out={solar:g.solar,plant:GL.BASE_MW,peaker:g.pkOut,bat:Math.abs(g.batFlow)},pc={solar:'#ffcc4d',plant:'#4fd6ff',peaker:'#ff9a3c',bat:'#6ef2a0'};
+ for(const [p,i] of PLINK){const [x1,y1]=P(...PL[p]),D=GL.DIST[i],[x2,y2]=P(D.x,D.y);c.strokeStyle='rgba(79,214,255,.16)';c.lineWidth=1.5;c.setLineDash([4,5]);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.setLineDash([]);
+  if(out[p]>1){c.fillStyle=pc[p];const rev=p==='bat'&&g.batFlow<0;for(let j=0;j<3;j++){let f=(sec*(.25+out[p]/300)*mo+j/3)%1;if(rev)f=1-f;c.beginPath();c.arc(x1+(x2-x1)*f,y1+(y2-y1)*f,2.2,0,6.283);c.fill()}}}
+ drawPlants(g);
+ /* districts */
+ for(let i=0;i<8;i++)card(i,now);
+ /* faults */
+ for(let i=0;i<8;i++){g.inc.filter(x=>x.d===i).slice(0,6).forEach((x,kk)=>{const [ix,iy]=incPos(i,kk),pulse=x.esc||x.big?(.5+.5*Math.sin(now/150))*mo:0;
+  c.fillStyle='#0b1118';c.strokeStyle=x.esc||x.big?`rgba(255,93,108,${.6+.4*pulse})`:SC[x.sys];c.lineWidth=x.big?3:2;c.beginPath();c.arc(ix,iy,x.big?11:9,0,6.283);c.fill();c.stroke();
+  c.fillStyle=SC[x.sys];c.font='bold 11px ui-monospace,monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(x.big?'!':SL[x.sys],ix,iy+.5);
+  if(x.auto){c.strokeStyle='#4fd6ff';c.lineWidth=1.5;c.beginPath();const a0=sec*4*mo;c.arc(ix,iy,13,a0,a0+2);c.stroke()}})}
+ /* crews */
+ for(const cr of g.crews){const [x,y]=P(cr.x,cr.y);c.fillStyle='#ffcc4d';c.strokeStyle='#05070b';c.lineWidth=2;c.fillRect(x-6,y-4,12,8);c.strokeRect(x-6,y-4,12,8);if(cr.st===2&&mo&&Math.floor(now/200)%2){c.fillStyle='#ff9a3c';c.fillRect(x-2,y-8,4,3)}}
+ /* pings: something happened here */
+ const keep=[];for(const p of pings){const age=(now-p.t)/900;if(age>=1)continue;keep.push(p);const D=GL.DIST[p.d],[x,y]=P(D.x,D.y);c.strokeStyle=p.col;c.globalAlpha=(1-age)*.8;c.lineWidth=2;rr(x-CW/2-age*18*mo-3,y-CH/2-age*18*mo-3,CW+age*36*mo+6,CH+age*36*mo+6,10);c.stroke();c.globalAlpha=1}pings=keep;
+ /* weather */
+ const storm=GL.evActive(g,'storm'),heat=GL.evActive(g,'heat');
+ if(heat){c.fillStyle='rgba(255,120,40,.07)';c.fillRect(0,0,W,H)}
+ if(storm||(g.cloud&&g.cloud.st===2)){c.fillStyle=storm?'rgba(30,40,55,.35)':'rgba(120,140,160,.08)';c.fillRect(0,0,W,H);c.fillStyle='rgba(160,175,195,.25)';
+  for(let j=0;j<5;j++){const [sx,sy]=P(...PL.solar),x=sx-120+((j*90+sec*25*mo)%260),y=sy-40+(j%3)*25;c.beginPath();c.ellipse(x,y,46,16,0,0,6.283);c.fill()}
+  if(storm){c.strokeStyle='rgba(150,190,230,.35)';c.lineWidth=1;c.beginPath();for(let j=0;j<70;j++){const x=(j*53+sec*160*mo)%W,y=(j*97+sec*420*mo)%H;c.moveTo(x,y);c.lineTo(x-4,y+12)}c.stroke()}}
+ /* night tint */
+ if(dl<1){c.fillStyle=`rgba(2,4,14,${(1-dl)*.28})`;c.fillRect(0,0,W,H)}
+ /* clock */
+ c.fillStyle='rgba(6,10,16,.8)';rr(8,8,232,26,6);c.fill();c.fillStyle=dl>0?'#ffcc4d':'#cfe3f5';c.beginPath();c.arc(22,21,6,0,6.283);c.fill();if(!dl){c.fillStyle='rgba(6,10,16,1)';c.beginPath();c.arc(25,19,5,0,6.283);c.fill()}
+ c.fillStyle='#d6e2ee';c.font='bold 13px ui-monospace,monospace';c.textAlign='left';c.textBaseline='middle';c.fillText(`DAY ${GL.dayAt(g.t)} · ${GL.fmtH(h)} · ${GL.phaseName(h)}`,34,21)}
+function drawPlants(g){c.textAlign='center';c.textBaseline='top';c.font='bold 11px ui-monospace,monospace';
+ let [x,y]=P(...PL.solar);c.fillStyle='#0d1218';c.strokeStyle='#ffcc4d';c.lineWidth=1.5;for(let i=0;i<3;i++)for(let j=0;j<2;j++){c.fillRect(x-25+i*17,y-14+j*12,15,10);c.strokeRect(x-25+i*17,y-14+j*12,15,10)}
+ c.fillStyle='#ffcc4d';c.fillText(`SOLAR ${Math.round(g.solar)}`,x,y+12);
+ [x,y]=P(...PL.plant);c.fillStyle='#0d1218';c.strokeStyle='#4fd6ff';rr(x-20,y-12,40,22,3);c.fill();c.stroke();c.fillRect(x+8,y-24,7,13);c.strokeRect(x+8,y-24,7,13);c.fillStyle='#4fd6ff';c.fillText(`PLANT ${GL.BASE_MW}`,x,y+14);
+ [x,y]=P(...PL.peaker);c.fillStyle='#0d1218';c.strokeStyle=g.peak?'#ff9a3c':'#3a4b5c';c.beginPath();c.arc(x,y,13,0,6.283);c.fill();c.stroke();
+ if(g.peak){const a=performance.now()/(g.peak===2?120:400)*(RM.matches?0:1);c.beginPath();for(let i=0;i<3;i++){c.moveTo(x,y);c.lineTo(x+Math.cos(a+i*2.09)*10,y+Math.sin(a+i*2.09)*10)}c.stroke()}
+ c.fillStyle=g.peak?'#ff9a3c':'#7d8fa3';c.fillText(g.peak===2?'PEAKER 60':g.peak===1?'SPINNING UP':'PEAKER OFF',x,y+16);
+ [x,y]=P(...PL.bat);const cap=GL.BAT_E*(1+.5*g.batN),f=g.bat.e/cap;c.fillStyle='#0d1218';c.strokeStyle='#6ef2a0';rr(x-18,y-11,36,20,3);c.fill();c.stroke();c.fillRect(x+18,y-4,3,7);
+ c.fillStyle=f<.2?'#ff5d6c':'#6ef2a0';c.fillRect(x-15,y-8,30*f,14);c.fillStyle='#6ef2a0';c.fillText(`BATTERY ${Math.round(f*100)}%`,x,y+13)}
+function card(i,now){const D=GL.DIST[i],d=G.D[i],[cx,cy]=P(D.x,D.y),x=cx-CW/2,y=cy-CH/2,t=G.t,mo=RM.matches?0:1;
+ const col=d.sat>=.8?'#6ef2a0':d.sat>=.6?'#ffcc4d':'#ff5d6c';
+ c.fillStyle='rgba(13,18,24,.95)';rr(x,y,CW,CH,8);c.fill();
+ if(d.taint&&!d.iso){c.fillStyle=`rgba(255,77,94,${.12+.12*Math.sin(now/160)*mo})`;c.fill()}
+ c.lineWidth=sel===i?3:1.5;c.strokeStyle=sel===i?'#4fd6ff':col;if(d.iso)c.setLineDash([6,4]);rr(x,y,CW,CH,8);c.stroke();c.setLineDash([]);
+ c.fillStyle='#e8f1f8';c.font='bold 14px ui-monospace,monospace';c.textAlign='left';c.textBaseline='middle';c.fillText(D.n,x+9,y+14);
+ c.fillStyle='#7d8fa3';c.font='10px ui-monospace,monospace';c.textAlign='right';c.fillText(String(i+1),x+CW-8,y+14);
+ GL.SYS.forEach((s,k)=>{const yy=y+30+k*11,v=d.sv[s];c.fillStyle=SC[s];c.font='bold 9px ui-monospace,monospace';c.textAlign='left';c.fillText(SL[s],x+9,yy+3);
+  c.fillStyle='#1b2733';c.fillRect(x+20,yy,104,6);c.fillStyle=v>=.8?SC[s]:v>=.55?'#ffcc4d':'#ff5d6c';c.fillRect(x+20,yy,104*v,6);
+  if(d.smart[s]){const on=GL.smartOn(G,i,s);c.strokeStyle='#4fd6ff';c.fillStyle='#4fd6ff';c.lineWidth=1.2;c.beginPath();c.moveTo(x+134,yy-1);c.lineTo(x+138,yy+3);c.lineTo(x+134,yy+7);c.lineTo(x+130,yy+3);c.closePath();on?c.fill():c.stroke()}});
+ const tags=[];if(!d.patched)tags.push(['FW','#ff9a3c']);if(d.lp)tags.push(['LP','#4fd6ff']);if(d.seg)tags.push(['SEG','#4fd6ff']);if(d.iso)tags.push(['ISO','#ffcc4d']);if(d.taint)tags.push(['HACKED','#ff5d6c']);
+ let tx=x+CW-20;c.font='bold 9px ui-monospace,monospace';c.textAlign='right';for(const [s,cl] of tags.reverse()){c.fillStyle=cl;c.fillText(s,tx,y+14);tx-=c.measureText(s).width+5}
+ const hk=G.hacks.find(z=>z.d===i);if(hk){const f=Math.max(0,(hk.te-t)/hk.T);c.fillStyle='#ff4d5e';c.fillRect(x,y-8,CW*f,4);c.font='bold 11px ui-monospace,monospace';c.textAlign='left';c.textBaseline='bottom';c.fillText(`PROBE ${Math.ceil(hk.te-t)}s`,x,y-10);
+  c.strokeStyle=`rgba(255,77,94,${.5+.5*Math.sin(now/120)*mo})`;c.lineWidth=2;rr(x-4,y-4,CW+8,CH+8,10);c.stroke()}
+ const wk=d.weak!=null;if(wk||d.stress>.3){c.fillStyle='#4fa8ff';c.font='bold 9px ui-monospace,monospace';c.textAlign='right';c.textBaseline='middle';c.fillText(wk?'WEAK MAIN':'HIGH PRESSURE',x+CW-8,y+CH-6)}}
+function hitTest(e){const r=cv.getBoundingClientRect(),W=portrait?LH:LW,H=portrait?LW:LH,px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H;
+ for(let i=0;i<8;i++){const L=G.inc.filter(x=>x.d===i).slice(0,6);for(let k=0;k<L.length;k++){const [ix,iy]=incPos(i,k);if(Math.hypot(px-ix,py-iy)<13)return {inc:L[k]}}}
+ for(let i=0;i<8;i++){const D=GL.DIST[i],[cx,cy]=P(D.x,D.y);if(Math.abs(px-cx)<=CW/2+4&&Math.abs(py-cy)<=CH/2+4)return {d:i}}return null}
+cv.addEventListener('pointerdown',e=>{if(!G||paused)return;const hT=hitTest(e);if(!hT)return;
+ if(hT.inc){sel=hT.inc.d;if(hT.inc.crew<0&&!hT.inc.auto)run('disp:'+hT.inc.id);else ui(true)}else{sel=hT.d;ui(true)}});
+
+/* ---------- loop ---------- */
+function frame(now){const dt=Math.min(.25,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(!paused&&!G.over){acc+=dt*S.set.spd;let n=0;while(acc>=GL.TICK&&n<20&&!G.over){GL.step(G,GL.TICK);acc-=GL.TICK;n++}if(n>=20)acc=0}
+  drain();draw(now);ui();if(now-saveT>5000){saveT=now;save()}if(G.over){endRun()}}
+ requestAnimationFrame(frame)}
+window.cash={add(n){if(G)G.money+=+n||0;return G?Math.floor(G.money):0},set(n){if(G)G.money=+n||0;return G?Math.floor(G.money):0}};
+window.__console=['cash'];// the games hub shares these with its own console
+$('#b-spd').innerHTML=`<kbd>F</kbd>${S.set.spd}×`;go('title');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='gridlock',NAME='Grid Lock',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

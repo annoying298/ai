@@ -1,0 +1,39 @@
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <linearGradient id="clockcycle-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0814"/><stop offset="1" stop-color="#05040a"/></linearGradient>
+  <linearGradient id="clockcycle-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f78fb3" stop-opacity=".45"/><stop offset="1" stop-color="#f78fb3" stop-opacity="0"/></linearGradient>
+  <filter id="clockcycle-gl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <rect width="400" height="200" fill="url(#clockcycle-bg)"/>
+ <rect x="120" y="0" width="40" height="200" fill="#110d18"/>
+ <rect x="160" y="0" width="40" height="200" fill="#0e0b14"/>
+ <rect x="200" y="0" width="40" height="200" fill="#110d18"/>
+ <rect x="240" y="0" width="40" height="200" fill="#0e0b14"/>
+ <g stroke="#241c30" stroke-width="1"><line x1="120" y1="0" x2="120" y2="200"/><line x1="160" y1="0" x2="160" y2="200"/><line x1="200" y1="0" x2="200" y2="200"/><line x1="240" y1="0" x2="240" y2="200"/><line x1="280" y1="0" x2="280" y2="200"/></g>
+ <g stroke="#f78fb3" stroke-opacity=".16"><line x1="120" y1="30" x2="280" y2="30"/><line x1="120" y1="90" x2="280" y2="90"/></g>
+ <g stroke="#fff" stroke-opacity=".05"><line x1="120" y1="60" x2="280" y2="60"/><line x1="120" y1="120" x2="280" y2="120"/></g>
+ <rect x="160" y="80" width="40" height="70" fill="url(#clockcycle-beam)" class="blink" style="animation-delay:.2s"/>
+ <rect x="212" y="58" width="16" height="92" fill="#7fd8ff" fill-opacity=".4" stroke="#7fd8ff" stroke-width="1.2"/><rect x="209" y="54" width="22" height="6" rx="2" fill="#7fd8ff"/><rect x="204" y="145" width="32" height="10" rx="3" fill="#7fd8ff" filter="url(#clockcycle-gl)"/>
+ <path d="M249 64h22l5 6-5 6h-22l-5-6z" fill="#ffc861"/><text x="260" y="73" font-family="ui-monospace,Consolas,monospace" font-size="7" font-weight="700" text-anchor="middle" fill="#1a0c14">BEQ ?</text>
+ <rect x="125" y="100" width="30" height="11" rx="3" fill="none" stroke="#ffc861" stroke-dasharray="3 3" stroke-width="1.2"/>
+ <rect x="125" y="22" width="30" height="11" rx="3" fill="#f78fb3"/><text x="140" y="30" font-family="ui-monospace,Consolas,monospace" font-size="7" font-weight="700" text-anchor="middle" fill="#1a0c14">ADD</text>
+ <rect x="165" y="112" width="30" height="11" rx="3" fill="#f78fb3"/><text x="180" y="120" font-family="ui-monospace,Consolas,monospace" font-size="7" font-weight="700" text-anchor="middle" fill="#1a0c14">LDR</text>
+ <rect x="245" y="118" width="30" height="11" rx="3" fill="#f78fb3"/><text x="260" y="126" font-family="ui-monospace,Consolas,monospace" font-size="7" font-weight="700" text-anchor="middle" fill="#1a0c14">XOR</text>
+ <rect class="flow" x="125" y="4" width="30" height="11" rx="3" fill="#f78fb3" style="--dx:0px;--dy:141px;animation-delay:0s" filter="url(#clockcycle-gl)"/>
+ <rect class="flow" x="245" y="4" width="30" height="11" rx="3" fill="#f78fb3" style="--dx:0px;--dy:141px;animation-delay:0.35s" filter="url(#clockcycle-gl)"/>
+ <rect class="flow" x="165" y="4" width="30" height="11" rx="3" fill="#f78fb3" style="--dx:0px;--dy:141px;animation-delay:0.7s" filter="url(#clockcycle-gl)"/>
+ <rect class="flow" x="205" y="4" width="30" height="11" rx="3" fill="#f78fb3" style="--dx:0px;--dy:141px;animation-delay:1.05s" filter="url(#clockcycle-gl)"/>
+ <rect class="flow" x="125" y="4" width="30" height="11" rx="3" fill="#f78fb3" style="--dx:0px;--dy:141px;animation-delay:1.4s" filter="url(#clockcycle-gl)"/>
+ <rect class="flow" x="205" y="4" width="30" height="11" rx="3" fill="#f78fb3" style="--dx:0px;--dy:141px;animation-delay:1.75s" filter="url(#clockcycle-gl)"/>
+ <rect class="flow" x="245" y="4" width="30" height="11" rx="3" fill="#f78fb3" style="--dx:0px;--dy:141px;animation-delay:2.1s" filter="url(#clockcycle-gl)"/>
+ <rect class="flow" x="165" y="4" width="30" height="11" rx="3" fill="#f78fb3" style="--dx:0px;--dy:141px;animation-delay:2.45s" filter="url(#clockcycle-gl)"/>
+ <rect x="120" y="149" width="160" height="3" fill="#f78fb3" filter="url(#clockcycle-gl)"/><rect class="blink" x="120" y="148" width="160" height="5" fill="#ffd1e3" fill-opacity=".5"/>
+ <circle class="rise" cx="180" cy="140" r="2" fill="#ffd1e3"/><circle class="rise" cx="220" cy="140" r="2" fill="#7fd8ff" style="animation-delay:1.3s"/><circle class="rise" cx="140" cy="140" r="2" fill="#ffd1e3" style="animation-delay:2.6s"/>
+ <rect x="123" y="160" width="34" height="30" rx="2" fill="#130f1a" stroke="#2c2238" stroke-width="1.2"/><text x="140" y="179" font-family="ui-monospace,Consolas,monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#b9a7c4">IF</text>
+ <rect x="163" y="160" width="34" height="30" rx="2" fill="#130f1a" stroke="#2c2238" stroke-width="1.2"/><text x="180" y="179" font-family="ui-monospace,Consolas,monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#b9a7c4">ID</text>
+ <rect x="203" y="160" width="34" height="30" rx="2" fill="#130f1a" stroke="#2c2238" stroke-width="1.2"/><text x="220" y="179" font-family="ui-monospace,Consolas,monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#b9a7c4">EX</text>
+ <rect x="243" y="160" width="34" height="30" rx="2" fill="#130f1a" stroke="#2c2238" stroke-width="1.2"/><text x="260" y="179" font-family="ui-monospace,Consolas,monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#b9a7c4">WB</text>
+ <rect x="163" y="160" width="34" height="30" rx="2" fill="#3a1626" stroke="#f78fb3" stroke-width="1.2"/><text x="180" y="179" font-family="ui-monospace,Consolas,monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#ffe6f0">ID</text>
+ <g><rect class="blink" x="24" y="140" width="8" height="30" rx="1" fill="#f78fb3" fill-opacity="0.25" style="animation-delay:0.00s"/><rect class="blink" x="38" y="118" width="8" height="52" rx="1" fill="#f78fb3" fill-opacity="0.33" style="animation-delay:0.27s"/><rect class="blink" x="52" y="130" width="8" height="40" rx="1" fill="#f78fb3" fill-opacity="0.41000000000000003" style="animation-delay:0.54s"/><rect class="blink" x="66" y="104" width="8" height="66" rx="1" fill="#f78fb3" fill-opacity="0.25" style="animation-delay:0.81s"/><rect class="blink" x="80" y="144" width="8" height="26" rx="1" fill="#f78fb3" fill-opacity="0.33" style="animation-delay:1.08s"/><rect class="blink" x="94" y="126" width="8" height="44" rx="1" fill="#f78fb3" fill-opacity="0.41000000000000003" style="animation-delay:1.35s"/><rect class="blink" x="296" y="104" width="8" height="66" rx="1" fill="#f78fb3" fill-opacity="0.25" style="animation-delay:0.40s"/><rect class="blink" x="310" y="144" width="8" height="26" rx="1" fill="#f78fb3" fill-opacity="0.33" style="animation-delay:0.67s"/><rect class="blink" x="324" y="126" width="8" height="44" rx="1" fill="#f78fb3" fill-opacity="0.41000000000000003" style="animation-delay:0.94s"/><rect class="blink" x="338" y="140" width="8" height="30" rx="1" fill="#f78fb3" fill-opacity="0.25" style="animation-delay:1.21s"/><rect class="blink" x="352" y="118" width="8" height="52" rx="1" fill="#f78fb3" fill-opacity="0.33" style="animation-delay:1.48s"/><rect class="blink" x="366" y="130" width="8" height="40" rx="1" fill="#f78fb3" fill-opacity="0.41000000000000003" style="animation-delay:0.15s"/></g>
+ <rect x="16" y="172" width="96" height="2" fill="#2c2238"/><rect x="288" y="172" width="96" height="2" fill="#2c2238"/>
+</svg>

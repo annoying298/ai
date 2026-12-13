@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['nightshift']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Shift</title>
+<meta name="claude:search" content="A real-time security-operations triage game. You are the only analyst on the night shift: alerts stream into a queue, you read the evidence and dismiss, block, isolate, reset or escalate while multi-stage attacks creep across a glowing network map. Dark terminal look, a clock from 22:00 to 06:00, a night report and tools to buy between shifts.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#ff9a3c;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--vi:#b99bff;--acbg:#2a1808;--acink:#ffe7d1}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#b35a00;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--vi:#6a46c4;--acbg:#fff0e0;--acink:#6b3600}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.22em;color:var(--ac)}
+.sp{flex:1}
+.pts{color:var(--ac);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.qi:focus-visible,canvas:focus-visible,.hl:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acbg);border-color:var(--ac);color:var(--acink)}
+.btn.bad{border-color:color-mix(in srgb,var(--rd) 55%,var(--line))}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1500px;margin:0 auto;padding:14px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}.vi{color:var(--vi)}.cy{color:var(--cy)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+/* title */
+.hero{text-align:center;padding:30px 12px 16px}
+.hero .logo{font-size:clamp(30px,7vw,60px);letter-spacing:.26em;font-weight:800;color:var(--ac);text-shadow:0 0 26px rgba(255,154,60,.35);margin:0 0 6px;padding-left:.26em}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.hero .moon{font-size:13px;color:var(--dim);letter-spacing:.3em}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:22px auto 0;max-width:1000px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.acts{max-width:1000px;margin:12px auto 0;font-size:13.5px}
+.acts table{width:100%;border-collapse:collapse}.acts td{padding:4px 8px;border-top:1px solid var(--line);vertical-align:top}.acts td:first-child{white-space:nowrap;color:var(--ac)}
+.tstats{text-align:center;color:var(--dim);font-size:13px;margin-top:12px}
+/* play */
+.hud{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:0 0 8px}
+.hud>div{display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px}
+.bar{width:120px;height:7px;background:var(--pane2);border:1px solid var(--line);border-radius:4px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.bar.tr i{background:var(--cy)}.bar.da i{background:var(--gr)}.bar.low i{background:var(--rd)}
+.hud>div.hit b{animation:hit .7s}.hud>div.good b{animation:good .7s}
+@keyframes hit{0%,40%{color:var(--rd);transform:scale(1.18)}}@keyframes good{0%,40%{color:var(--gr);transform:scale(1.18)}}
+.hud b{display:inline-block;transform-origin:left center}
+.status{min-height:21px;font-size:13.5px;color:var(--dim);margin-bottom:8px}
+.grid{position:relative;display:grid;gap:10px;grid-template-columns:270px minmax(0,1fr);grid-template-areas:"map map" "log log" "q d"}
+.mapw{grid-area:map;position:relative}
+canvas{display:block;width:100%;background:#05070b;border:1px solid var(--line);border-radius:10px;touch-action:manipulation;cursor:pointer}
+.log{grid-area:log;list-style:none;margin:0;padding:6px 10px;font-size:12.5px;background:var(--pane);border:1px solid var(--line);border-radius:10px;min-height:52px;max-height:104px;overflow:hidden}
+.log:empty::before{content:'Event log: warnings, stages and results show up here.';color:var(--dim)}
+.log li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:lin .35s ease-out}
+.log time{color:var(--dim);margin-right:8px}
+.log .k-warn{color:var(--gd)}.log .k-breach,.log .k-fp,.log .k-miss{color:var(--rd)}.log .k-contain,.log .k-mfa,.log .k-honeypot{color:var(--gr)}.log .k-partial,.log .k-boss{color:var(--cy)}.log .k-junior,.log .k-edr{color:var(--vi)}.log .k-stage{color:var(--ac)}.log .k-restore{color:var(--dim)}
+@keyframes lin{from{opacity:0;transform:translateY(-4px)}}
+.queue{grid-area:q;padding:10px;display:flex;flex-direction:column;min-height:0}
+.queue h2{display:flex;justify-content:space-between;margin-bottom:8px}
+#q{display:flex;flex-direction:column;gap:5px;overflow-y:auto;max-height:420px;padding:2px}
+.qi{position:relative;text-align:left;background:var(--pane2);border:1px solid var(--line);border-left:4px solid var(--dim);border-radius:6px;padding:6px 8px 8px;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:0 8px;font-size:13px;overflow:hidden}
+.qi:hover{border-color:var(--ac)}
+.qi.on{background:var(--acbg);border-color:var(--ac)}
+.qi .sv{font-size:10.5px;letter-spacing:.08em;font-weight:700;align-self:center}
+.qi .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi .hh{grid-column:1/3;font-size:11.5px;color:var(--dim)}
+.qi .age{position:absolute;left:0;bottom:0;height:2px;background:var(--dim);opacity:.6}
+.qi.new{animation:qin .5s ease-out}
+@keyframes qin{from{transform:translateX(-14px);opacity:0;background:var(--acbg)}}
+.s-Low{border-left-color:var(--cy)!important}.s-Low .sv{color:var(--cy)}
+.s-Medium{border-left-color:var(--gd)!important}.s-Medium .sv{color:var(--gd)}
+.s-High{border-left-color:var(--ac)!important}.s-High .sv{color:var(--ac)}
+.s-Critical{border-left-color:var(--rd)!important}.s-Critical .sv{color:var(--rd)}
+.qempty{color:var(--dim);font-size:13px;padding:8px}
+.detail{grid-area:d;min-height:340px;display:flex;flex-direction:column;gap:9px}
+.fb{font-size:13.5px;border-radius:6px;padding:7px 10px;border:1px solid var(--line);background:var(--pane2)}
+.fb.good{border-color:var(--gr)}.fb.bad{border-color:var(--rd)}.fb.mid{border-color:var(--cy)}
+.fb b{font-weight:700}
+.fb .why{display:block;color:var(--dim);margin-top:3px}
+.dh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.dh .sevb{font-size:11px;font-weight:700;letter-spacing:.1em;border:1px solid currentColor;border-radius:4px;padding:0 5px}
+.dh h3{margin:0;font-size:16px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:4px 14px;font-size:13px}
+.meta span{color:var(--dim)}
+.hl{background:none;border:0;padding:0;color:var(--ac);text-decoration:underline;cursor:pointer;font:inherit}
+pre.ev{margin:0;background:#05070b;color:#c9d6e2;border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-family:inherit;font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:190px;overflow:auto}
+dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;margin:0;font-size:13px}
+dl.facts dt{color:var(--dim)}dl.facts dd{margin:0}
+.actbar{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
+.actbar .btn{flex:1 1 120px}
+.ph{color:var(--dim);margin:auto;text-align:center;max-width:360px;font-size:14px}
+.ov{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:rgba(3,5,9,.74);border-radius:10px;padding:30px 14px;z-index:5}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:20px 24px;max-width:480px;width:100%;text-align:center}
+.ov h3{margin:0 0 8px;letter-spacing:.12em;text-transform:uppercase;font-size:17px;color:var(--ac)}
+.ov p{color:var(--dim);font-size:14px;margin:6px 0}
+.ov ul{text-align:left;font-size:13.5px;color:var(--dim);padding-left:18px;margin:10px 0 14px}
+.ov ul b{color:var(--ink)}
+/* report and shop */
+.rep{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.rhead{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.grade{font-size:58px;font-weight:800;line-height:1;width:84px;height:84px;display:grid;place-items:center;border:2px solid currentColor;border-radius:12px}
+.rhead h2{font-size:18px;margin:0 0 4px}
+.rhead p{margin:0;color:var(--dim)}
+dl.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin:0}
+dl.sum div{background:var(--pane2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+dl.sum dt{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}dl.sum dd{margin:2px 0 0;font-size:18px;font-weight:700}
+.list{margin:0;padding:0;list-style:none;font-size:13.5px}
+.list li{padding:7px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .why{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.tool{display:flex;flex-direction:column;gap:6px}
+.tool h3{margin:0;font-size:15px;color:var(--ac)}
+.pips{letter-spacing:.2em;color:var(--ac)}.pips i{font-style:normal;color:var(--line)}
+.tool p{margin:0;font-size:13.5px;color:var(--dim)}.tool p b{color:var(--ink);font-weight:400}
+.tool .btn{margin-top:auto}
+@media (min-width:1180px){
+ .grid{grid-template-columns:270px minmax(0,1fr) 430px;grid-template-areas:"q d map" "q d log";grid-template-rows:auto 1fr}
+ .log{max-height:none;min-height:110px}
+ #q{max-height:calc(100vh - 230px);min-height:300px}
+}
+@media (max-width:699px){
+ main{padding:10px}
+ .grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "d" "log" "map"}
+ #q{max-height:30vh}
+ .hud{gap:10px}.hud b{font-size:15px}.bar{width:90px}
+ .detail{min-height:0}
+ .grade{font-size:44px;width:66px;height:66px}
+}
+@media (prefers-reduced-motion:reduce){.qi.new,.log li{animation:none}.hud>div.hit b,.hud>div.good b{transform:none!important}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>NIGHT SHIFT</h1>
+ <span class="sp"></span>
+ <span class="pts" id="h-pts" title="Points to spend on tools between shifts"></span>
+ <span id="games-bar-slot"></span>
+</header>
+<main>
+ <section id="s-title">
+  <div class="hero"><div class="moon">22:00 → 06:00</div><div class="logo">NIGHT SHIFT</div>
+   <p>You are the only security analyst on duty at a small company. Alerts keep coming all night. Most are harmless, a few are the start of a real attack. Read the evidence, act fast, and don't wake the boss for nothing.</p>
+   <div class="row" style="margin-top:16px"><button class="btn pri" id="t-go"></button><button class="btn" id="t-shop" hidden>Tools</button><button class="btn" id="t-new" hidden>New career</button></div>
+   <div class="tstats" id="t-stats"></div></div>
+  <div class="how">
+   <div class="box"><h2>Triage</h2><p>Alerts land in the <b>queue</b> every few seconds. Open one to see its log lines, host, user, IP and location. Most are <b>benign</b>: dismiss them. Over-reacting costs <b>trust</b>.</p></div>
+   <div class="box"><h2>Contain</h2><p>Real attacks are <b>chains</b>: way in, foothold, lateral movement, then data theft or ransomware. Each next stage is <b>announced</b> on the map before it lands. Pick the action that cuts the attacker off.</p></div>
+   <div class="box"><h2>Upgrade</h2><p>Survive to <b>06:00</b> and read the night report. Spend points on a honeypot, MFA, EDR auto-triage or a junior analyst. Every night gets busier and the attackers get faster.</p></div>
+  </div>
+  <div class="box acts"><h2>Your actions</h2><table>
+   <tr><td>D · Dismiss</td><td>Close it as benign. Free when you are right, but a real attack keeps going.</td></tr>
+   <tr><td>B · Block IP</td><td>Block an outside address at the firewall. Stops sprays, stuffing and uploads to one place, not malware already inside.</td></tr>
+   <tr><td>I · Isolate host</td><td>Cut a machine off the network (the EDR keeps a line open for you). Stops malware and intruders on that machine. Isolating an innocent machine hurts.</td></tr>
+   <tr><td>R · Reset creds</td><td>Reset the account's password and revoke its sessions. Stops anyone using a stolen password or a rogue account.</td></tr>
+   <tr><td>E · Escalate</td><td>Wake the boss, who always handles it right. Two calls a night, and waking them for nothing costs trust.</td></tr>
+  </table></div>
+ </section>
+
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small>Night <span id="u-n">1</span></small><b id="u-clk">22:00</b><span class="bar"><i id="u-tb"></i></span></div>
+   <div><small>Trust</small><b id="u-tr">100</b><span class="bar tr" id="u-trb"><i></i></span></div>
+   <div><small>Data safe</small><b id="u-da">100%</b><span class="bar da" id="u-dab"><i></i></span></div>
+   <div><small>Points</small><b id="u-pts" class="ac">0</b></div>
+   <div><small>Boss calls</small><b id="u-esc">2</b></div>
+   <div class="sp"></div>
+   <button class="btn" id="b-pause"><kbd>P</kbd>Pause</button>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="grid" id="grid">
+   <div class="mapw"><canvas id="cv" tabindex="0" aria-label="Network map. Click a machine to inspect or isolate it."></canvas></div>
+   <ol class="log" id="log" aria-label="Event log"></ol>
+   <div class="queue box"><h2><span>Queue</span><span class="dim" id="qn">0</span></h2><div id="q" aria-label="Open alerts, newest first"></div></div>
+   <div class="detail box" id="det"></div>
+   <div class="ov" id="ov" hidden></div>
+  </div>
+ </section>
+
+ <section id="s-report" hidden><div class="rep" id="rep"></div></section>
+ <section id="s-shop" hidden><div class="rep" id="shop"></div></section>
+</main>
+
+<script id="core">
+/* ---------- Night Shift rules: no page access, so the whole night can be simulated in node ---------- */
+const NS=(()=>{
+const KEY='nightshift.save.v1',T=360,EXPIRE=75,TICK=1/30,ISO_BACK=75;
+function rng(seed){let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const HOSTS=[
+ {id:'web',n:'WEB-01',role:'Public website',kind:'srv',ip:'10.20.1.10',iso:8},
+ {id:'mail',n:'MAIL-GW',role:'Mail gateway',kind:'srv',ip:'10.20.1.25',iso:8},
+ {id:'vpn',n:'VPN-GW',role:'Remote-access VPN',kind:'srv',ip:'10.20.1.5',iso:8},
+ {id:'dc',n:'DC-01',role:'Domain controller',kind:'srv',ip:'10.20.2.10',iso:10},
+ {id:'fs',n:'FILES-01',role:'File server',kind:'srv',ip:'10.20.2.20',iso:8},
+ {id:'db',n:'SQL-01',role:'Customer database',kind:'srv',ip:'10.20.2.30',iso:8},
+ {id:'bak',n:'BACKUP-01',role:'Backup server',kind:'srv',ip:'10.20.2.40',iso:6},
+ {id:'ceo',n:'CEO-LT',role:'CEO laptop',kind:'ws',ip:'10.20.5.11',user:'d.whitfield',iso:12},
+ {id:'fin',n:'FIN-PC2',role:'Finance PC',kind:'ws',ip:'10.20.5.21',user:'j.park',iso:5},
+ {id:'hr',n:'HR-PC1',role:'HR PC',kind:'ws',ip:'10.20.5.31',user:'s.lindqvist',iso:5},
+ {id:'dev',n:'DEV-LT4',role:'Developer laptop',kind:'ws',ip:'10.20.5.41',user:'a.reyes',iso:5},
+ {id:'mkt',n:'MKT-PC3',role:'Marketing PC',kind:'ws',ip:'10.20.5.51',user:'t.nguyen',iso:5},
+ {id:'it',n:'IT-ADM1',role:'IT admin PC',kind:'ws',ip:'10.20.5.61',user:'r.kowalski',iso:5},
+ {id:'prn',n:'PRN-2F',role:'2nd-floor printer',kind:'iot',ip:'10.20.5.90',iso:2},
+ {id:'hp',n:'FILES-02',role:'Decoy file server (honeypot)',kind:'hp',ip:'10.20.2.21',iso:0},
+];
+const HB={};for(const h of HOSTS)HB[h.id]=h;
+const WS=['ceo','fin','hr','dev','mkt'],SRV=['fs','db','bak','dc'];
+const WHO={'d.whitfield':'CEO','j.park':'Finance','s.lindqvist':'HR','a.reyes':'Developer','t.nguyen':'Marketing','r.kowalski':'IT admin','r.kowalski-adm':'IT admin, admin account','svc_backup':'Backup service account','svc_upd8':'Unknown new account','svc_scan':'Printer scan-to-folder account'};
+const BAD_GEO=['Frankfurt, DE · VPS hosting','Amsterdam, NL · hosting provider','Bucharest, RO · VPS hosting','Singapore · cloud VM','São Paulo, BR · residential proxy','Hong Kong · VPS hosting','Warsaw, PL · hosting provider','Johannesburg, ZA · residential proxy','Toronto, CA · VPS hosting','Seoul, KR · hosting provider'];
+const ACTS=['dismiss','block','isolate','reset','esc'];
+const ACTN={dismiss:'Dismiss',block:'Block IP',isolate:'Isolate host',reset:'Reset creds',esc:'Escalate'};
+const TOOLS=[
+ {id:'edr',n:'EDR auto-triage',cost:[200,450],lv:['Off','Closes easy benign alerts after 5 s, so you can focus on the hard ones.','Also isolates machines with clear-cut malware detections (macro launches, credential dumping).']},
+ {id:'mfa',n:'MFA rollout',cost:[160,320,560],lv:['Off','Half the staff enrolled: a sign-in with a stolen password fails half the time.','Everyone enrolled: stolen-password sign-ins always fail. Attackers try push floods more often.','Number matching: the user must type a code from the screen, so push floods fail too.']},
+ {id:'hp',n:'Honeypot',cost:[180,400],lv:['Off','A decoy file server, FILES-02. No real user ever touches it, so any scan or logon that hits it is an attacker. Catches 35% of lateral moves.','More tempting bait (fake share names, a fake admin password): catches 60%.']},
+ {id:'jr',n:'Junior analyst',cost:[320,640],lv:['Off','Takes the oldest alert every 8 s and gets it right 80% of the time. Their mistakes count as yours.','Trained up: every 5 s, right 90% of the time.']},
+ {id:'rota',n:'On-call rota',cost:[140],lv:['Off','A second manager shares the phone: one extra escalation every night.']},
+];
+const TB={};for(const t of TOOLS)TB[t.id]=t;
+const diff=n=>({lo:Math.max(1.3,2-.1*(n-1)),hi:Math.max(2.4,4-.25*(n-1)),chains:Math.min(9,3+n),gap:Math.max(11,24-2.6*(n-1)),warn:Math.max(7,10-.6*(n-1)),tricky:Math.min(.75,.3+.07*(n-1)),dmg:1.15+.15*(n-1),stealth:Math.min(.5,.12*(n-1))});
+const gmin=t=>22*60+t/T*480;
+const p2=n=>String(n).padStart(2,'0');
+const hhmm=m=>{m=Math.floor(m);m=((m%1440)+1440)%1440;return p2(m/60|0)+':'+p2(m%60)};
+const hms=s=>{s=Math.floor(s);s=((s%86400)+86400)%86400;return p2(s/3600|0)+':'+p2((s/60|0)%60)+':'+p2(s%60)};
+const clock=t=>hhmm(gmin(t));
+const extIP=R=>['203.0.113.','198.51.100.','192.0.2.'][R()*3|0]+(2+(R()*250|0));
+const pick=(R,a)=>a[R()*a.length|0];
+function beat(g,kind,text,host){g.beats.push({t:+g.t.toFixed(3),kind,text,host:host||null})}
+
+/* evidence context: what the alert templates can use */
+function ctx(g,H,ch,prev){const R=g.R,now=gmin(g.t)*60;
+ return {g,R,H,h:H.n,ip:ch?ch.ip:extIP(R),geo:ch?ch.geo:'',u:ch&&ch.user?ch.user:H.user||'',acct:ch?ch.acct:'',dom:ch?ch.dom:'',src:prev||null,
+  n:(a,b)=>a+(R()*(b-a+1)|0),m:off=>hhmm(gmin(g.t)-off),s:off=>hms(now-off),pick:a=>pick(R,a)}}
+
+/* ---------- benign alerts: noise that looks scary ---------- */
+const BEN=[
+ {key:'failb',easy:1,title:'Repeated failed logins',src:'Identity (AD)',sev:'Low',hosts:WS,
+  gen:c=>({ev:[`${c.s(190)}  4625 logon failed  user=${c.u}  src=${c.H.ip}  bad password`,`${c.s(150)}  4625 logon failed  user=${c.u}  src=${c.H.ip}  bad password`,`${c.s(95)}  4625 logon failed  user=${c.u}  src=${c.H.ip}  bad password`,`${c.s(40)}  4624 logon OK      user=${c.u}  src=${c.H.ip}`],
+   f:[['Password changed','today 17:12 (forced 90-day change)'],['Source','the user\u2019s own PC'],['After that','a successful login, normal activity']]}),
+  lesson:'A few failures from the user\u2019s own PC right after a password change, then a success: someone typing the old password. Nothing to do.'},
+ {key:'travelb',title:'Impossible travel',src:'Identity (cloud)',sev:'Medium',hosts:WS,
+  gen:c=>{const ip='198.51.100.'+c.n(10,40);return {ip,geo:'Ashburn, US · company cloud proxy',ev:[`${c.m(24)}  sign-in OK  ${c.u}  ip=203.0.113.${c.n(50,90)}  Portland, US  device=${c.h} (managed)`,`${c.m(2)}  sign-in OK  ${c.u}  ip=${ip}  Ashburn, US  device=${c.h} (managed)`,`distance 3,700 km in 22 min → about 10,000 km/h`],
+   f:[['2nd IP owner','our cloud web proxy: all staff traffic exits here'],['Device','the same managed, compliant laptop'],['MFA','passed on the registered phone']]}},
+  lesson:'Both sign-ins come from the same managed laptop and the second IP is the company\u2019s own cloud proxy. Proxies and VPNs make people jump across the map. Benign.'},
+ {key:'dnsb',title:'Odd DNS lookups',src:'DNS logs',sev:'Medium',hosts:WS,
+  gen:c=>{const hx=()=>Array.from({length:16},()=>'0123456789abcdef'[c.R()*16|0]).join('');return {ev:[`${c.s(30)}  ${c.h}  A  ${hx()}.rep.avvendor.example → 127.0.0.2`,`${c.s(22)}  ${c.h}  A  ${hx()}.rep.avvendor.example → 127.0.0.2`,`${c.s(9)}  ${c.h}  A  ${hx()}.rep.avvendor.example → 127.0.0.1`,`… ${c.n(300,480)} similar queries in 10 min, 16-character hex names`],
+   f:[['Domain owner','our antivirus vendor (allow-listed)'],['Query type','A records, tiny answers'],['Volume','normal for file-reputation checks']]}},
+  lesson:'Security products look up file hashes over DNS, so the names look random. Short A answers from an allow-listed vendor are not tunnelling; tunnels use long encoded names, TXT records and a brand-new domain.'},
+ {key:'printerb',easy:1,title:'Printer contacting external server',src:'Firewall',sev:'Medium',hosts:['prn'],
+  gen:c=>{const ip='192.0.2.'+c.n(60,90);return {ip,geo:'Osaka, JP · printer maker',ev:[`${c.s(12)}  ALLOW 10.20.5.90:51022 → ${ip}:443  TLS sni=fw.printvendor.example`,`GET /firmware/manifest.json  200  2.1 KB  (signed)`,`same check seen at this hour on the 1st of every month`],
+   f:[['Destination','the printer maker\u2019s update server (allow-listed)'],['Port','443 (HTTPS)'],['Traffic','2 KB, once']]}},
+  lesson:'Printers phone home for firmware updates. One small HTTPS request to the maker\u2019s allow-listed update server is expected.'},
+ {key:'adminb',title:'New privileged group member',src:'AD audit',sev:'High',hosts:['dc'],user:()=>'r.kowalski-adm',
+  gen:c=>{const tk=c.n(1000,1999);return {ev:[`${c.m(1)}  4624 logon OK  user=r.kowalski  src=10.20.5.61 (IT-ADM1)  Kerberos`,`${c.m(1)}  4728 member added  group="Server Admins"  member=r.kowalski-adm  by=r.kowalski`,`ticket CHG-${tk}: "Patch night, add admin rights for maintenance", approved`],
+   f:[['Change ticket',`CHG-${tk}, approved, window 22:00–02:00`],['Who','the IT admin, on call tonight'],['Account','a separate admin account (good practice)']]}},
+  lesson:'An approved change ticket, the IT admin\u2019s own PC and a planned window. Keeping a separate -adm account is good practice. Benign.'},
+ {key:'renamesb',title:'Mass file renames',src:'File audit',sev:'High',hosts:['fs'],user:()=>'t.nguyen',
+  gen:c=>{const d=c.n(1,28);return {ev:[`${c.s(70)}  RENAME \\\\FILES-01\\marketing\\photos\\IMG_2201.jpg → 2026-11-${p2(d)}_launch_001.jpg`,`${c.s(69)}  RENAME \\\\FILES-01\\marketing\\photos\\IMG_2202.jpg → 2026-11-${p2(d)}_launch_002.jpg`,`… ${c.n(400,800)} renames in 3 min by t.nguyen via PhotoSorter.exe`],
+   f:[['Extensions','unchanged: .jpg stays .jpg'],['Contents','files still open normally'],['Ransom note','none']]}},
+  lesson:'A photo tool renaming pictures keeps the extension and the files still open. Ransomware rewrites the contents, adds a new extension and drops a ransom note.'},
+ {key:'puab',easy:1,title:'EDR: unwanted app quarantined',src:'EDR',sev:'Low',hosts:WS,
+  gen:c=>({ev:[`detected: PUA/BrowserToolbar.Gen  file=C:\\Users\\${c.u}\\Downloads\\pdf_converter_setup.exe`,`action taken: quarantined automatically`,`no persistence, no network connections`],f:[['Status','already blocked and quarantined'],['Type','adware, not malware']]}),
+  lesson:'The EDR already quarantined the adware. Nothing left to contain; IT can remind the user in the morning.'},
+ {key:'pushb',easy:1,title:'MFA prompt denied',src:'Identity',sev:'Low',hosts:WS,
+  gen:c=>{const ip='203.0.113.'+c.n(100,140);return {ip,geo:'Portland, US · home ISP',ev:[`${c.m(2)}  MFA push sent  ${c.u}  app=VPN  ip=${ip}`,`${c.m(2)}  push DENIED  device=registered phone`,`${c.m(1)}  MFA push sent  ${c.u}`,`${c.m(1)}  push APPROVED  same phone, same location`],f:[['Pushes','2 in one minute'],['Location','the user\u2019s home ISP, seen 40+ times']]}},
+  lesson:'Two prompts, one mis-tap and then an approval, from the user\u2019s usual home connection. An MFA fatigue attack is a burst of many prompts from a new place.'},
+ {key:'scanb',easy:1,title:'Internal port scan',src:'IDS',sev:'High',hosts:['it'],user:()=>null,
+  gen:c=>({ev:[`${c.s(50)}  IDS: TCP SYN scan  src=10.20.5.61 (IT-ADM1) → 10.20.2.0/24  ports 1-1024`,`agent: VulnScan v7, job "weekly-servers"`,`same job ran at this time last week`],f:[['Source','IT\u2019s vulnerability scanner'],['Schedule','weekly job, approved']]}),
+  lesson:'This is IT\u2019s scheduled vulnerability scan. Scanners look exactly like attackers, which is why they are listed and scheduled.'},
+ {key:'backupb',easy:1,title:'Large outbound transfer',src:'Firewall',sev:'Medium',hosts:['bak'],user:()=>'svc_backup',
+  gen:c=>{const ip='198.51.100.'+c.n(150,180);return {ip,geo:'Seattle, US · offsite backup provider',ev:[`${c.s(20)}  ALLOW 10.20.2.40 → ${ip}:443  sni=vault.offsitebackup.example`,`transferred ${c.n(36,40)}.${c.n(0,9)} GB in 41 min (encrypted)`,`history: 36–40 GB every night at this time`],f:[['Destination','our offsite backup provider'],['Size','matches the last 30 nights']]}},
+  lesson:'Nightly offsite backups are big by design: same destination, same time, same size as every night.'},
+ {key:'ceob',title:'Sign-in from a new country',src:'Identity',sev:'High',hosts:['ceo'],
+  gen:c=>{const ip='203.0.113.'+c.n(200,240);return {ip,geo:'Tokyo, JP · hotel network',ev:[`${c.m(3)}  sign-in OK  d.whitfield  ip=${ip}  Tokyo, JP`,`device=CEO-LT (managed, compliant)  MFA=number match on registered phone`,`activity: read 4 emails, accepted 1 calendar invite`],
+   f:[['Calendar','"Tokyo partner visit", Mon–Thu'],['Device','the CEO\u2019s own managed laptop'],['Last sign-in','Portland airport, 14 h ago (fits a flight)']]}},
+  lesson:'The CEO is travelling: a calendar trip, their own managed laptop, number-matched MFA and a timeline that fits a flight. Isolating or locking out the CEO here is a costly false positive.'},
+ {key:'psb',title:'Encoded PowerShell on a server',src:'EDR',sev:'Medium',hosts:['fs','db','dc'],user:()=>'r.kowalski-adm',
+  gen:c=>({ev:[`parent: services.exe → PatchAgent.exe → powershell.exe -ExecutionPolicy Bypass -File \\\\DC-01\\NETLOGON\\patch.ps1`,`script signer: "IT Department code signing" (valid)`,`user=r.kowalski-adm  during approved patch window`],f:[['Signer','company code-signing certificate, valid'],['Parent','the patch management agent']]}),
+  lesson:'PowerShell is a normal admin tool. A signed script started by the patch agent during an approved change is routine. Watch for Office apps starting PowerShell, or hidden encoded commands.'},
+ {key:'lockb',easy:1,title:'Service account locked out',src:'Identity (AD)',sev:'Medium',hosts:['bak'],user:()=>'svc_backup',
+  gen:c=>({ev:[`${c.m(2)}  4625 logon failed ×6  user=svc_backup  src=10.20.2.40 (BACKUP-01)`,`${c.m(1)}  4740 account locked out  user=svc_backup  caller=BACKUP-01`,`password rotated today 16:00 by r.kowalski`],f:[['Source','BACKUP-01, which still has the old password saved'],['Fix','IT updates the saved password in the morning']]}),
+  lesson:'All failures come from the server that uses the account, right after a password rotation: a stale saved password, not an attack.'},
+ {key:'phishb',easy:1,title:'User reported a phishing email',src:'Mail gateway',sev:'Low',hosts:WS,
+  gen:c=>({ev:[`from: "Parcel Service" <track@parce1-delivery.example>`,`subject: Your package is held, confirm your address`,`gateway: link rewritten, URL blocked at 21:58, 0 clicks`,`message pulled from all 14 inboxes automatically`],f:[['Clicks','none recorded'],['Status','already removed from every inbox']]}),
+  lesson:'The user did the right thing by reporting it, and the gateway already blocked the link and pulled the message. Nothing left to contain.'},
+ {key:'offhb',title:'Off-hours login',src:'Identity',sev:'Medium',hosts:['dev'],
+  gen:c=>{const ip='203.0.113.'+c.n(150,170);return {ip,geo:'Portland, US · home ISP',ev:[`${c.m(6)}  VPN connect  a.reyes  ip=${ip}  MFA ok`,`${c.m(4)}  git push  repo=web-shop  3 commits`,`${c.m(1)}  build pipeline started by a.reyes`],f:[['Pattern','a.reyes often works 00:00–02:00 (seen 23 times)'],['Location','their usual home ISP'],['Actions','normal code pushes, no bulk downloads']]}},
+  lesson:'Developers keep odd hours. The same home connection, MFA passed, normal pushes. Odd hours alone are not a reason to act.'},
+ {key:'updb',easy:1,title:'Large download on a server',src:'Web proxy',sev:'Low',hosts:['fs','db','dc','bak'],user:()=>null,
+  gen:c=>({ev:[`${c.s(40)}  GET https://download.osvendor.example/updates/2026-12-cumulative.cab  200  ${c.n(600,900)} MB`,`client: ${c.h}, OS update service`,`direction: inbound (download)`],f:[['Direction','download, not upload'],['Source','the OS vendor\u2019s update site (allow-listed)']]}),
+  lesson:'This is an OS update coming in, not data leaving. Exfiltration means large uploads to unusual places.'},
+];
+
+/* ---------- attack stages: what each step of a real attack looks like ---------- */
+const STG={
+ macro:{title:'Office app launched PowerShell',src:'EDR',sev:'High',ok:['isolate'],part:['block'],edr:1,ip:1,name:'malware launch',
+  gen:c=>({ev:[`process tree: OUTLOOK.EXE → EXCEL.EXE → powershell.exe -nop -w hidden -enc JABzAD0ATgBlAHcALQBP…`,`file: Invoice_${c.n(1000,9999)}.xlsm  from billing@${c.pick(['paypa1-billing','acme-invoices-secure','invoice-portal-24'])}.example (first-time sender)`,`network: powershell.exe → ${c.ip}:443 (${c.geo})`,`dropped: C:\\Users\\${c.u}\\AppData\\Roaming\\upd.dll`],
+   f:[['Parent','Excel. Office apps should not start PowerShell'],['Command','encoded, hidden window'],['Sender','look-alike domain, never seen before']]}),
+  lesson:'Office starting a hidden, encoded PowerShell that downloads a file is a classic malicious macro. The malware is on the machine: isolate it. Blocking one IP leaves it running.'},
+ beacon:{title:'Regular beaconing to a rare host',src:'Network (NDR)',sev:'Medium',ok:['isolate'],part:['block'],ip:1,name:'command-and-control',
+  gen:c=>({ev:[`${c.h} → ${c.ip}:443  every 60 s ±3 s for ${c.n(18,40)} min`,`each time: ~1.2 KB out, ~0.3 KB in`,`domain ${c.dom}, registered 3 days ago`,`no other company machine talks to it`],f:[['Pattern','clockwork timing with small jitter'],['Destination',`${c.geo}, newly registered`],['Prevalence','only this machine']]}),
+  lesson:'Malware checks in with its operator on a timer. Regular small connections to a brand-new domain that only one machine uses is beaconing. Isolate the host; blocking the IP only slows it until it switches server.'},
+ lsass:{title:'Credential dumping (LSASS read)',src:'EDR',sev:'High',ok:['isolate'],part:['reset'],edr:1,name:'credential theft',
+  gen:c=>({ev:[`Sysmon 10 ProcessAccess  source=C:\\ProgramData\\pd64.exe  target=lsass.exe  access=0x1FFFFF`,`cmd: pd64.exe -accepteula -ma lsass.exe C:\\ProgramData\\l.dmp`,`cached logons on this PC: ${c.u}, r.kowalski-adm (IT fixed something here last week)`],f:[['Target','lsass.exe holds password hashes of logged-on users'],['Tool','a renamed memory-dump utility in ProgramData']]}),
+  lesson:'Dumping LSASS memory steals the password hashes of everyone who logged on, admins included. Isolate the machine now; resetting passwords helps, but the attacker still controls it.'},
+ lateral:{title:'Admin logon from a workstation',src:'AD + EDR',sev:'High',ok:['isolate'],part:['reset'],lat:1,name:'lateral movement',user:c=>c.acct,
+  gen:c=>({ev:[`${c.m(1)}  4624 logon type 3 (network)  user=${c.acct}  src=${c.src.ip} (${c.src.n}) → ${c.h}`,`auth=NTLM  (this account normally uses Kerberos from IT-ADM1)`,`${c.m(0)}  new service on ${c.h}: "UpdSvc" → C:\\Windows\\Temp\\u.exe`],f:[['Source',`${c.src.n}, already showing signs of compromise`],['Account','never used from that machine before'],['Technique','pass-the-hash pattern: NTLM plus a remote service']]}),
+  lesson:'The attacker reused a stolen hash to log on to another machine and plant a service. They now live on that machine: isolate it to cut them off.'},
+ scan:{title:'Internal port scan',src:'IDS',sev:'High',ok:['isolate'],lat:1,name:'network scan',
+  gen:c=>({ev:[`${c.s(40)}  IDS: TCP SYN scan  src=${c.H.ip} (${c.h}) → 10.20.2.0/24`,`ports 22, 135, 445, 3389, 5985 (remote admin)`,`${c.n(800,1600)} connection attempts in 90 s`,`source is not a listed scanner`],f:[['Source','not IT\u2019s scanner, not scheduled'],['Targets','the server subnet, admin ports']]}),
+  lesson:'A printer has no reason to probe admin ports across the server subnet. Something is running on it: isolate it.'},
+ printer:{title:'Printer connecting out on an odd port',src:'Firewall',sev:'Medium',ok:['isolate'],part:['block'],ip:1,name:'foothold',
+  gen:c=>({ev:[`${c.s(30)}  ALLOW 10.20.5.90:49811 → ${c.ip}:4444 (${c.geo})`,`session open 26 min, interactive pattern (small packets both ways)`,`printer firmware 2019.3: known remote-code-execution flaw, unpatched`],f:[['Port','4444, a common reverse-shell port, not printing'],['Destination','not the printer maker']]}),
+  lesson:'An unpatched printer holding an interactive session to an unknown server on port 4444 is a reverse shell. Isolate the device; office gadgets are a favourite way in.'},
+ dns:{title:'Odd DNS lookups',src:'DNS logs',sev:'Medium',ok:['isolate'],part:['block'],ip:1,name:'foothold',
+  gen:c=>{const b=()=>Array.from({length:c.n(40,56)},()=>'abcdefghijklmnopqrstuvwxyz234567'[c.R()*32|0]).join('');return {ev:[`${c.s(20)}  ${c.h}  TXT  ${b()}.q7.${c.dom}`,`${c.s(19)}  ${c.h}  TXT  ${b()}.q8.${c.dom}`,`… ${c.n(1800,2600)} queries in 10 min, names 40–60 characters, TXT records`,`${c.dom} registered 2 days ago, name server ${c.ip} (${c.geo})`],
+   f:[['Query type','TXT, long encoded names'],['Domain','brand new, only this machine asks'],['Volume','thousands in minutes']]}},
+  lesson:'Long encoded names with TXT answers to a brand-new domain is DNS tunnelling: data and commands hidden inside DNS. Isolate the machine.'},
+ spray:{title:'Password spray on the VPN',src:'VPN',sev:'Medium',ok:['block'],ip:1,name:'password spray',user:()=>null,
+  gen:c=>({ev:[`${c.m(8)}–${c.m(0)}  ${c.n(280,420)} failed VPN logins from ${c.ip} (${c.geo})`,`${c.n(45,70)} different usernames, 3–4 tries each`,`client string: python-requests/2.31`],f:[['Pattern','a few tries per account across many accounts'],['Source','one hosting-provider IP, no history here']]}),
+  lesson:'A spray tries a few common passwords against many accounts to dodge lockouts. It comes from one outside address: block it at the edge.'},
+ vpnlogin:{title:'VPN login after many failures',src:'VPN',sev:'High',ok:['reset'],part:['block'],ip:1,name:'account takeover',
+  gen:c=>({ev:[`${c.m(1)}  VPN login OK  user=${c.u}  ip=${c.ip} (${c.geo})  client=generic`,`the same IP made ${c.n(300,400)} failed attempts in the last 20 min`,`${c.u}\u2019s own laptop has been offline since 18:10`],f:[['Account','password guessed by the spray'],['Device','unknown, not company-managed']]}),
+  lesson:'The spray found a working password. Reset it and revoke the VPN session; blocking the IP alone fails as soon as they switch address.'},
+ travel:{title:'Impossible travel',src:'Identity (cloud)',sev:'Medium',ok:['reset'],part:['block'],ip:1,name:'account takeover',
+  gen:c=>({ev:[`${c.m(31)}  sign-in OK  ${c.u}  ip=203.0.113.${c.n(50,90)}  Portland, US  device=${c.h} (managed)`,`${c.m(2)}  sign-in OK  ${c.u}  ip=${c.ip}  ${c.geo}  device=unknown Linux browser`,`about 9,000 km in 29 min`],f:[['Second device','unknown, not managed'],['IP history','never seen for this user'],['MFA','not enrolled for this account yet']]}),
+  lesson:'Nobody crosses continents in half an hour, and the second sign-in is from an unknown device. The password is stolen: reset it and revoke the sessions.'},
+ push:{title:'MFA push flood',src:'Identity',sev:'High',ok:['reset'],ip:1,name:'MFA fatigue',
+  gen:c=>({ev:[`${c.m(5)}–${c.m(1)}  ${c.n(14,26)} MFA pushes to ${c.u}, all from ${c.ip} (${c.geo})`,`${c.m(0)}  push APPROVED after ${c.n(9,13)} denials`,`new session on an unknown Windows device`],f:[['Pattern','a burst of prompts until the user gives in'],['Location','not where the user is']]}),
+  lesson:'The attacker already has the password and spammed MFA prompts until the tired user tapped Approve. Reset the password and revoke the session.'},
+ credphish:{title:'Password typed into a look-alike site',src:'Web proxy',sev:'High',ok:['reset'],name:'credential phish',
+  gen:c=>({ev:[`${c.s(30)}  ${c.h}  POST https://0ffice-portal-login.example/auth  200`,`form fields: username, password  (user=${c.u})`,`link came in an email: "Shared document: Q4 bonus plan.pdf"`,`domain registered yesterday, copies our login page`],f:[['Site','look-alike login page: a zero instead of an O'],['Data sent','username and password']]}),
+  lesson:'The user gave their password to a fake login page. Reset it and revoke sessions before the attacker uses it.'},
+ inbox:{title:'Suspicious inbox rule',src:'Mail',sev:'Medium',ok:['reset'],part:['block'],ip:1,name:'mailbox takeover',
+  gen:c=>({ev:[`${c.m(1)}  New-InboxRule  mailbox=${c.u}  name="."`,`condition: subject or body contains "invoice", "payment", "bank"`,`action: forward to ${c.pick(['acc.dept','pay.team','ap.billing'])}@freemail.example, then delete`,`created from ${c.ip} (${c.geo})`],f:[['Rule name','a single dot, to look empty'],['Action','forward and delete, so the user never sees the replies']]}),
+  lesson:'Hidden forward-and-delete rules on money words are the hallmark of business email compromise. Reset the password, revoke sessions, then remove the rule.'},
+ newadmin:{title:'New Domain Admin account',src:'AD audit',sev:'High',ok:['reset'],name:'privilege escalation',user:()=>'svc_upd8',
+  gen:c=>({ev:[`${c.m(2)}  4720 account created  svc_upd8  by=${c.u}`,`${c.m(1)}  4728 member added  group="Domain Admins"  member=svc_upd8  by=${c.u}`,`${c.u} is not in IT, no change ticket`],f:[['Creator',`${c.u}, whose VPN login looked odd earlier`],['Ticket','none'],['Name','made to look like a service account']]}),
+  lesson:'A non-IT user creating a Domain Admin with no ticket is an attacker building a back door. Lock the account and kill its sessions.'},
+ exfil:{title:'Large upload to unknown storage',src:'Firewall',sev:'High',ok:['block','isolate'],ip:1,name:'data theft',user:()=>null,
+  gen:c=>({ev:[`${c.s(15)}  ALLOW ${c.H.ip} (${c.h}) → ${c.ip}:443  sni=files.anonshare.example`,`uploaded ${c.n(2,6)}.${c.n(0,9)} GB in ${c.n(6,14)} min, still running`,`process: rclone.exe (copied into C:\\ProgramData)`],f:[['Destination','anonymous file-sharing site, never used here'],['Tool','rclone, a sync tool attackers love for stealing data']]}),
+  lesson:'Gigabytes flowing to an anonymous share through rclone is data theft in progress. Block the destination (or isolate the server) to cut the transfer.'},
+ staging:{title:'Data packed into an archive',src:'EDR',sev:'High',ok:['isolate'],name:'data staging',user:()=>null,
+  gen:c=>({ev:[`cmd: 7z.exe a -pX -mhe C:\\ProgramData\\c.7z D:\\SQLBackups\\*`,`files: ${c.n(9,20)},${c.n(100,999)}  ·  ${c.n(8,15)}.${c.n(0,9)} GB so far`,`parent: cmd.exe ← UpdSvc (the service planted earlier)`],f:[['Process','password-protected archive of database backups'],['Parent','the rogue service from the lateral move']]}),
+  lesson:'Attackers pack data into encrypted archives before uploading it. Isolate the server before the upload starts.'},
+ renames:{title:'Mass file renames (.locked)',src:'File audit',sev:'Critical',ok:['isolate'],name:'encryption',user:()=>null,
+  gen:c=>({ev:[`${c.s(9)}  RENAME \\\\${c.h}\\finance\\2026\\Q3_report.xlsx → Q3_report.xlsx.locked`,`${c.s(8)}  RENAME \\\\${c.h}\\hr\\contracts\\staff_list.docx → staff_list.docx.locked`,`… ${c.n(3,9)},${c.n(100,999)} renames in 2 min by UpdSvc (SYSTEM)`,`new file in every folder: README_RESTORE_FILES.txt`],f:[['Extension','a new .locked on everything'],['Contents','files no longer open (high entropy)'],['Ransom note','yes']]}),
+  lesson:'A new extension, unreadable contents and a ransom note in every folder: ransomware is encrypting. Isolate immediately to save what is left.'},
+ shadow:{title:'Backups and shadow copies deleted',src:'EDR',sev:'Critical',ok:['isolate'],name:'backup destruction',user:c=>c.acct,
+  gen:c=>({ev:[`cmd: vssadmin.exe delete shadows /all /quiet`,`cmd: wbadmin delete catalog -quiet`,`backup jobs disabled by ${c.acct}`],f:[['Commands','wipe shadow copies and the backup catalogue'],['Meaning','ransomware crews destroy backups first']]}),
+  lesson:'Deleting shadow copies and the backup catalogue is a ransomware crew\u2019s last step before encrypting. Isolate now.'},
+ webshell:{title:'Web shell on the public website',src:'WAF',sev:'High',ok:['isolate'],part:['block'],ip:1,name:'web shell',user:()=>null,
+  gen:c=>({ev:[`${c.s(25)}  POST /uploads/avatar_${c.n(10,99)}.php  from ${c.ip} (${c.geo})  200`,`request body: cmd=whoami  → response: "www-data"`,`file uploaded 6 min ago through the profile-picture form`],f:[['File','a PHP script in an image upload folder'],['Behaviour','runs commands sent in requests']]}),
+  lesson:'A script uploaded through an image form that runs commands is a web shell. Isolate the web server; blocking one IP does not remove the shell.'},
+ stuffing:{title:'Credential stuffing on customer login',src:'WAF',sev:'Medium',ok:['block'],ip:1,name:'credential stuffing',user:()=>null,
+  gen:c=>({ev:[`${c.n(6,11)},${c.n(100,999)} login attempts on /account/login in 10 min`,`${c.n(5,9)},${c.n(100,999)} different email addresses, 1 try each`,`${c.n(2,4)}% succeed, all from ${c.ip} (${c.geo})`],f:[['Pattern','email and password pairs leaked from other sites'],['Source','one outside address']]}),
+  lesson:'Stuffing replays passwords leaked from other sites, one try per account. Block the source at the edge (and force resets on the accounts that matched later).'},
+};
+for(const k in STG)STG[k].key=k;
+
+/* ---------- attack chains: [stage, host ('e' entry, '=' same as before, or a host id), flag] ---------- */
+const CH={
+ ransom:{n:'Phishing → ransomware',entry:'ws',acct:'r.kowalski-adm',min:1,w:3,st:[['macro','e'],['beacon','e'],['lateral','fs'],['renames','=']],imp:{dmg:45,txt:h=>`Ransomware encrypted ${h.n}`}},
+ dns:{n:'DNS tunnel → data theft',entry:'ws',acct:'r.kowalski-adm',min:1,w:2,st:[['dns','e'],['lsass','e'],['lateral','db'],['staging','=']],imp:{dmg:40,txt:h=>`The customer database left through ${h.n}`}},
+ bec:{n:'Credential phish → mailbox takeover',entry:'ws',min:1,w:3,st:[['credphish','e'],['inbox','mail','pw']],imp:{dmg:24,txt:()=>'A finance mailbox was read and forwarded to the attacker'}},
+ travel:{n:'Stolen password → mailbox takeover',entry:'ws',min:1,w:2,st:[['travel','e','pw'],['inbox','mail']],imp:{dmg:24,txt:()=>'A mailbox was read and forwarded to the attacker'}},
+ web:{n:'Website web shell',entry:'web',min:1,w:2,st:[['webshell','web']],imp:{dmg:16,txt:()=>'The web shell stole the website\u2019s database password'}},
+ stuff:{n:'Credential stuffing',entry:'web',min:1,w:2,st:[['stuffing','web']],imp:{dmg:14,txt:()=>'Hundreds of customer accounts were taken over'}},
+ vpn:{n:'VPN spray → data theft',entry:'vpn',min:2,w:3,st:[['spray','vpn'],['vpnlogin','vpn','pw'],['newadmin','dc'],['exfil','fs']],imp:{dmg:42,txt:()=>'Gigabytes of files were copied out of FILES-01'}},
+ iot:{n:'Printer foothold → ransomware',entry:'prn',acct:'svc_scan',min:2,w:2,st:[['printer','prn'],['scan','prn'],['lateral','bak'],['shadow','=']],imp:{dmg:42,txt:()=>'Backups wiped, then the servers were encrypted'}},
+ push:{n:'MFA fatigue → data theft',entry:'ws',min:2,w:2,st:[['push','e','push'],['exfil','fs']],imp:{dmg:32,txt:()=>'The shared drive was copied out'}},
+};
+
+/* ---------- saves ---------- */
+function newSave(){return {v:1,car:null,stats:{runs:0,best:0,bestScore:0,caught:0,fps:0,careers:0,weeks:0}}}
+const num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,Math.floor(v))):d;
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ const o={v:1,car:null,stats:{}};// older saves may carry a sound setting: it is simply dropped
+ for(const k in d.stats)o.stats[k]=num(s.stats&&s.stats[k],0,1e12,0);
+ const c=s.car;if(c&&typeof c==='object'&&!Array.isArray(c)){const tools={};for(const t of TOOLS)tools[t.id]=num(c.tools&&c.tools[t.id],0,t.cost.length,0);
+  o.car={night:num(c.night,1,999,1),pts:num(c.pts,0,1e12,0),tools,seed:num(c.seed,1,4294967295,1),tries:num(c.tries,0,1e6,0)}}
+ return o}
+function newCareer(s,seed){s.car={night:1,pts:0,tools:{edr:0,mfa:0,hp:0,jr:0,rota:0},seed:(seed>>>0)||1,tries:0};s.stats.careers++;return s.car}
+const seedOf=car=>(car.seed+car.night*7919+car.tries*104729)>>>0;
+const toolCost=(car,id)=>{const t=TB[id],lv=car.tools[id]||0;return lv<t.cost.length?t.cost[lv]:null};
+function buy(s,id){const car=s.car;if(!car||!TB[id])return {ok:false,why:'No career'};const c=toolCost(car,id);
+ if(c==null)return {ok:false,why:'Already maxed'};if(car.pts<c)return {ok:false,why:'Not enough points'};car.pts-=c;car.tools[id]++;return {ok:true,cost:c,lv:car.tools[id]}}
+
+/* ---------- a night ---------- */
+function wpick(R,items,ws){let s=0;for(const w of ws)s+=w;let r=R()*s;for(let i=0;i<items.length;i++){r-=ws[i];if(r<=0)return items[i]}return items[items.length-1]}
+function newNight(car,seed){const n=car.night,D=diff(n),R=rng(seed==null?seedOf(car):seed),tools=Object.assign({edr:0,mfa:0,hp:0,jr:0,rota:0},car.tools||{});
+ const g={n,D,R,T,tools,t:0,alerts:[],chains:[],trust:100,data:100,pts:0,dpts:0,esc:2+(tools.rota?1:0),blocked:[],iso:{},isoAt:{},beats:[],mist:[],done:false,why:'',ver:0,id:0,focus:-1,next:1,jrNext:7,
+  st:{alerts:0,dis:0,fp:0,miss:0,contain:0,partial:0,breach:0,auto:0,junior:0,expired:0,boss:0,mfa:0,hp:0,edr:0}};
+ const pool=Object.keys(CH).filter(k=>CH[k].min<=n),used={},entries={},cnt=D.chains;
+ for(let i=0;i<cnt;i++){const type=wpick(R,pool,pool.map(k=>CH[k].w*(k==='push'&&tools.mfa?2:1)*(used[k]?.4:1)));used[type]=1;
+  const def=CH[type],dur=def.st.length*(D.gap+D.warn),hi=Math.max(30,T-dur-12),start=cnt===1?20:14+(hi-14)*i/(cnt-1)+(R()*12-6);
+  let entry=def.entry;if(entry==='ws'){const free=WS.filter(h=>!entries[h]);entry=pick(R,free.length?free:WS)}entries[entry]=1;
+  const user=HB[entry].user||(def.entry==='vpn'?HB[pick(R,WS)].user:null);
+  g.chains.push({id:i,type,entry,user,ip:extIP(R),geo:pick(R,BAD_GEO),acct:def.acct||'',dom:pick(R,['cdn-sync','telemetry-hub','img-cache','api-metrics','upd-check'])+(10+(R()*89|0))+'.example',
+   start:Math.max(8,start),st:'pending',k:-1,cur:null,hosts:[],next:null,warnAt:0,landAt:0,rev:false,how:'',alerts:[]})}
+ return g}
+const mfaCov=g=>[0,.5,1,1][g.tools.mfa]||0;
+function resolveHost(g,c,spec,tpl){let h=spec==='e'?c.entry:spec==='='?c.cur:spec;
+ if(tpl.lat&&g.iso[h]){const alt=SRV.filter(x=>!g.iso[x]&&x!==h);h=alt.length?pick(g.R,alt):null}return h}
+function mkAlert(g,tpl,h,ch,k,prev){const H=HB[h],c=ctx(g,H,ch,prev),r=tpl.gen(c),u=tpl.user?tpl.user(c):(ch&&ch.user&&H.kind!=='srv'?ch.user:H.user);
+ const a={id:++g.id,t:g.t,key:tpl.key,title:tpl.title,src:tpl.src,sev:tpl.sev,host:h,user:(ch&&!tpl.user&&H.kind==='srv'&&tpl.ok.includes('reset'))?ch.user:(u||null),
+  ip:ch?(tpl.ip?ch.ip:null):(r.ip||null),geo:ch?(tpl.ip?ch.geo:''):(r.geo||''),ev:r.ev,f:r.f,mal:!!ch,ok:ch?tpl.ok:['dismiss'],part:(ch&&tpl.part)||[],easy:!!tpl.easy,edr:!!tpl.edr,
+  chain:ch?ch.id:-1,stage:k==null?-1:k,state:'open',res:'',by:'',tried:[],lesson:tpl.lesson};
+ g.alerts.push(a);g.st.alerts++;g.ver++;if(ch)ch.alerts.push(a.id);return a}
+function spawnBenign(g){const tricky=g.R()<g.D.tricky;let list=BEN.filter(b=>!b.easy===tricky);
+ for(let tries=0;tries<8;tries++){const tpl=pick(g.R,list),hs=tpl.hosts.filter(h=>!g.iso[h]);if(!hs.length)continue;const h=pick(g.R,hs);
+  mkAlert(g,tpl,h,null);beat(g,'alert',`${tpl.title} · ${HB[h].n}`,h);return}
+ list=BEN.filter(b=>b.hosts.some(h=>!g.iso[h]));if(!list.length)return;const tpl=pick(g.R,list),h=pick(g.R,tpl.hosts.filter(x=>!g.iso[x]));mkAlert(g,tpl,h,null);beat(g,'alert',`${tpl.title} · ${HB[h].n}`,h)}
+function closeChain(g,c,res){for(const id of c.alerts){const a=g.alerts[id-1];if(a&&a.state==='open'){a.state='done';a.res=res;g.ver++}}}
+function contain(g,c,how){const def=CH[c.type],left=def.st.length-Math.max(0,c.k);c.st='contained';c.how=how;
+ let p=30+15*left;if(how!=='you'&&how!=='boss')p=Math.round(p/2);g.pts+=p;if(how==='you'||how==='boss')g.trust=Math.min(100,g.trust+4);
+ g.st.contain++;if(how==='mfa'||how==='hp'||how==='edr')g.st[how]++;closeChain(g,c,'Closed: the attack was contained');return p}
+function land(g,c,k){const def=CH[c.type],[tk,spec,fl]=def.st[k],tpl=STG[tk],prev=c.cur?HB[c.cur]:null;
+ const h=k===0?resolveHost(g,c,spec,tpl):c.next;
+ if(h==null||g.iso[h]){const p=contain(g,c,'you');beat(g,'contain',`The attacker could not reach ${h?HB[h].n:'a target'}: it is isolated. Chain stopped (+${p})`,h);return}
+ if(fl==='pw'&&g.R()<mfaCov(g)){c.cur=h;c.k=k;const p=contain(g,c,'mfa');beat(g,'mfa',`MFA blocked a sign-in with ${c.user}\u2019s stolen password from ${c.geo.split(' ·')[0]} (+${p})`,h);return}
+ if(fl==='push'&&g.tools.mfa>=3){c.cur=h;c.k=k;const p=contain(g,c,'mfa');beat(g,'mfa',`Number matching beat a push flood on ${c.user}: the attacker cannot see the code (+${p})`,h);return}
+ if(tpl.lat&&g.tools.hp&&g.R()<[0,.35,.6][g.tools.hp]){c.cur='hp';c.hosts.push('hp');c.k=k;c.rev=true;const p=contain(g,c,'hp');beat(g,'honeypot',`Honeypot tripped! The attacker touched FILES-02, the decoy. Chain caught (+${p})`,'hp');return}
+ c.k=k;c.cur=h;c.hosts.push(h);c.st='active';c.warnAt=g.t+g.D.gap;
+ const a=mkAlert(g,tpl,h,c,k,prev);if(g.R()<g.D.stealth){const L=['Low','Medium','High','Critical'],i=L.indexOf(a.sev);if(i>0)a.sev=L[i-1]}
+ if(k===0)beat(g,'alert',`${a.title} · ${HB[h].n}`,h);else beat(g,'stage',`${tpl.name[0].toUpperCase()+tpl.name.slice(1)} landed on ${HB[h].n}: new alert`,h)}
+function impact(g,c){const def=CH[c.type],dmg=Math.round(def.imp.dmg*g.D.dmg);g.data=Math.max(0,g.data-dmg);g.trust-=12;c.st='done';g.st.breach++;
+ closeChain(g,c,'Too late: the attack completed');beat(g,'breach',`${def.imp.txt(HB[c.cur])}. Data −${dmg}%`,c.cur)}
+function chainStep(g,c){const t=g.t,def=CH[c.type];
+ if(c.st==='pending'){if(t>=c.start)land(g,c,0);return}
+ if(c.st==='active'&&t>=c.warnAt){const k=c.k+1;c.st='warn';c.landAt=t+g.D.warn;c.rev=true;const w=Math.round(g.D.warn);
+  if(k<def.st.length){const tpl=STG[def.st[k][0]];c.next=resolveHost(g,c,def.st[k][1],tpl);if(c.next==null){const p=contain(g,c,'you');beat(g,'contain',`No way forward from ${HB[c.cur].n}: every target is isolated. Chain stopped (+${p})`,c.cur);return}
+   beat(g,'warn',c.next===c.cur?`Next on ${HB[c.cur].n}: ${tpl.name} in ${w} s`:`${tpl.name[0].toUpperCase()+tpl.name.slice(1)} from ${HB[c.cur].n} toward ${HB[c.next].n} in ${w} s`,c.next)}
+  else{c.next=c.cur;beat(g,'warn',`Final stage on ${HB[c.cur].n} in ${w} s: ${def.imp.txt(HB[c.cur]).toLowerCase()} unless you act`,c.cur)}
+  return}
+ if(c.st==='warn'&&t>=c.landAt){const k=c.k+1;if(k<def.st.length)land(g,c,k);else impact(g,c)}}
+function avail(g,a){const r=['dismiss'];if(a.ip&&!g.blocked.includes(a.ip))r.push('block');if(a.host&&!g.iso[a.host]&&a.host!=='hp')r.push('isolate');if(a.user)r.push('reset');if(g.esc>0)r.push('esc');return r}
+function fpCost(a,act){if(act==='isolate')return HB[a.host].iso;if(act==='reset')return a.user==='d.whitfield'?9:/^svc_/.test(a.user)?6:4;if(act==='block')return a.key==='backupb'?6:3;return 6}
+function fpMsg(a,act){const H=HB[a.host];
+ if(act==='isolate')return a.host==='ceo'?'The CEO\u2019s laptop dropped off mid-email. Your phone is already ringing.':H.kind==='srv'?`${H.n} is cut off: everything that needs the ${H.role.toLowerCase()} stops.`:H.kind==='iot'?'The printer is offline. Mildly annoying for the morning crowd.':`${H.n} is cut off; ${H.user} cannot work in the morning.`;
+ if(act==='reset')return /^svc_/.test(a.user)?'The backup service account was reset: tonight\u2019s backups fail.':a.user==='d.whitfield'?'The CEO is locked out while abroad. Not a good look.':`${a.user} is locked out and will call the helpdesk at 8am.`;
+ if(act==='block')return a.key==='backupb'?'You blocked the backup provider: the offsite backup fails.':'A legitimate service is now blocked at the firewall.';
+ return 'The boss, half asleep: \u201cThat one was fine. Please don\u2019t call me for that.\u201d'}
+function isoSet(g,h){g.iso[h]=true;g.isoAt[h]=g.t}
+function sideFx(g,a,act){if(act==='isolate'&&a.host)isoSet(g,a.host);if(act==='block'&&a.ip&&!g.blocked.includes(a.ip))g.blocked.push(a.ip)}
+function close(g,a,res,by){a.state='done';a.res=res;a.by=by;g.ver++}
+/* the player (or a helper) acts on an alert. who: you | junior | edr */
+function act(g,id,what,who){who=who||'you';const a=g.alerts[id-1];if(!a||a.state!=='open'||g.done)return {ok:false,msg:'That alert is already closed.'};
+ if(!ACTS.includes(what)||!avail(g,a).includes(what))return {ok:false,msg:what==='esc'?'No boss calls left tonight.':'That action does not apply here.'};
+ const K=k=>who==='you'?k:who,pre=who==='junior'?'Junior analyst: ':who==='edr'?'EDR: ':'',H=HB[a.host],c=a.chain>=0?g.chains[a.chain]:null;
+ if(what==='esc'){g.esc--;g.st.boss++}
+ if(!a.mal){
+  if(what==='dismiss'){close(g,a,'Dismissed as benign',who);g.st.dis++;if(who==='edr')g.st.auto++;else{g.dpts+=3;if(who==='junior')g.st.junior++}beat(g,K('dismiss'),`${pre}dismissed ${a.title}`,a.host);return {ok:true,kind:'dismiss',msg:'Dismissed.'}}
+  const cost=fpCost(a,what);g.trust-=cost;sideFx(g,a,what);close(g,a,`${ACTN[what]}: false positive`,who);g.st.fp++;if(who==='junior')g.st.junior++;
+  g.mist.push({t:g.t,kind:'fp',title:a.title,host:H.n,act:ACTN[what],who,lesson:a.lesson,cost});
+  const m=fpMsg(a,what);beat(g,what==='esc'?'boss':K('fp'),`${pre}${m} Trust −${cost}`,a.host);return {ok:true,kind:'fp',msg:m,cost,lesson:a.lesson}}
+ const latest=c&&c.k===a.stage&&(c.st==='active'||c.st==='warn');
+ if(what==='dismiss'){close(g,a,'Dismissed, but it was real',who);g.st.miss++;if(who==='junior')g.st.junior++;g.mist.push({t:g.t,kind:'miss',title:a.title,host:H.n,act:'Dismiss',who,lesson:a.lesson});
+  beat(g,K('dismiss'),`${pre}dismissed ${a.title}`,a.host);return {ok:true,kind:'dismiss',msg:'Dismissed.'}}
+ if(a.ok.includes(what)||what==='esc'){const fx=what==='esc'?a.ok[0]:what;sideFx(g,a,fx);if(who==='junior')g.st.junior++;
+  if(latest){close(g,a,`${ACTN[what]}: contained`,who);const p=contain(g,c,what==='esc'?'boss':who==='you'?'you':who);
+   beat(g,what==='esc'?'boss':K('contain'),what==='esc'?`The boss took it: ${ACTN[fx].toLowerCase()} on ${H.n}. ${CH[c.type].n} stopped (+${p})`:`${pre}${ACTN[fx]} on ${H.n}: ${CH[c.type].n} stopped (+${p})`,a.host);
+   return {ok:true,kind:'contain',msg:`${CH[c.type].n} stopped.`,pts:p,lesson:a.lesson}}
+  close(g,a,`${ACTN[what]}: cleaned up late`,who);g.pts+=8;g.st.partial++;beat(g,what==='esc'?'boss':K('partial'),`${pre}${H.n} cleaned up, but the attacker had already moved on to ${HB[c.cur]?HB[c.cur].n:'another machine'} (+8)`,a.host);
+  return {ok:true,kind:'partial',msg:`Right call, but late: the attacker had already moved on to ${HB[c.cur]?HB[c.cur].n:'another machine'}.`,pts:8,lesson:a.lesson}}
+ if(a.part.includes(what)){sideFx(g,a,what);a.tried.push(what);if(who==='junior')g.st.junior++;
+  if(latest){if(c.st==='warn')c.landAt+=12;else c.warnAt+=12;g.st.partial++}
+  beat(g,K('partial'),`${pre}${ACTN[what]} slowed the attacker on ${H.n}, but did not remove them`,a.host);
+  return {ok:true,kind:'partial',msg:`${ACTN[what]} slowed them down (+12 s), but the attacker is still there. The alert stays open.`,lesson:a.lesson}}
+ sideFx(g,a,what);close(g,a,`${ACTN[what]}: no effect`,who);g.st.miss++;if(who==='junior')g.st.junior++;g.mist.push({t:g.t,kind:'miss',title:a.title,host:H.n,act:ACTN[what],who,lesson:a.lesson});
+ beat(g,K('miss'),`${pre}${ACTN[what]} on ${H.n} had no effect: the suspicious activity continues`,a.host);
+ return {ok:true,kind:'miss',msg:'No effect: the activity continues. That was real, and the action did not reach the cause.',lesson:a.lesson}}
+/* isolating straight from the map */
+function isolateHost(g,h){const H=HB[h];if(!H||h==='hp'||g.done)return {ok:false,msg:'Not possible.'};if(g.iso[h])return {ok:false,msg:`${H.n} is already isolated.`};
+ isoSet(g,h);
+ for(const c of g.chains)if((c.st==='active'||c.st==='warn')&&c.cur===h){const tpl=STG[CH[c.type].st[c.k][0]];
+  if(tpl.ok.includes('isolate')){const p=contain(g,c,'you');for(const id of c.alerts){const a=g.alerts[id-1];if(a&&a.res==='Closed: the attack was contained')a.res='Isolated from the map: contained'}
+   beat(g,'contain',`Isolated ${H.n}: ${CH[c.type].n} stopped (+${p})`,h);return {ok:true,kind:'contain',msg:`${CH[c.type].n} stopped.`,pts:p}}
+  beat(g,'miss',`Isolated ${H.n}, but this attack runs on a stolen password, not on the machine`,h);return {ok:true,kind:'miss',msg:'Isolated, but the attacker is using a stolen password, not this machine. Reset the account instead.'}}
+ for(const c of g.chains)if(c.st==='warn'&&c.next===h&&c.next!==c.cur){const tpl=STG[CH[c.type].st[c.k+1][0]];
+  if(tpl.lat){const alt=SRV.filter(x=>!g.iso[x]&&x!==h);if(!alt.length){const p=contain(g,c,'you');beat(g,'contain',`Isolated ${H.n}: the attacker has nowhere left to go (+${p})`,h);return {ok:true,kind:'contain',msg:'Chain stopped.',pts:p}}
+   c.next=pick(g.R,alt);c.landAt=g.t+g.D.warn+4;beat(g,'partial',`Path to ${H.n} cut. The attacker turns toward ${HB[c.next].n}`,c.next);return {ok:true,kind:'partial',msg:`You cut the path to ${H.n}. The attacker is looking for another target: ${HB[c.next].n}.`}}}
+ const cost=H.iso;g.trust-=cost;g.st.fp++;g.mist.push({t:g.t,kind:'fp',title:'Isolated from the map',host:H.n,act:'Isolate host',who:'you',lesson:`${H.n} showed no sign of compromise. Isolation is a big hammer: keep it for machines with real evidence.`,cost});
+ const m=fpMsg({host:h},'isolate');beat(g,'fp',`${m} Trust −${cost}`,h);return {ok:true,kind:'fp',msg:m,cost}}
+function junior(g){const open=g.alerts.filter(a=>a.state==='open'&&a.id!==g.focus);if(!open.length)return;const a=open[0],av=avail(g,a).filter(x=>x!=='esc');
+ const good=g.R()<[0,.8,.9][g.tools.jr];let w;if(a.mal)w=good?(a.ok.find(x=>av.includes(x))||'dismiss'):'dismiss';else{const bad=av.filter(x=>x!=='dismiss');w=good||!bad.length?'dismiss':pick(g.R,bad)}
+ act(g,a.id,w,'junior')}
+function end(g,why){if(g.done)return;g.done=true;g.why=why;for(const a of g.alerts)if(a.state==='open'){a.state='done';a.res='Handed to the day shift';}g.ver++}
+function step(g,dt){if(g.done)return;g.t+=dt;const t=g.t;
+ while(t>=g.next&&t<T){spawnBenign(g);g.next+=g.D.lo+g.R()*(g.D.hi-g.D.lo)}
+ for(const c of g.chains)chainStep(g,c);
+ for(const a of g.alerts)if(a.state==='open'&&t-a.t>=EXPIRE){a.state='expired';a.res='Expired unreviewed';g.st.expired++;g.trust-=.45;g.ver++}
+ if(g.tools.edr)for(const a of g.alerts){if(a.state!=='open'||t-a.t<5||a.id===g.focus)continue;
+  if(!a.mal&&a.easy)act(g,a.id,'dismiss','edr');else if(a.mal&&a.edr&&g.tools.edr>=2&&avail(g,a).includes('isolate'))act(g,a.id,'isolate','edr')}
+ for(const h in g.iso)if(g.iso[h]&&t-g.isoAt[h]>=ISO_BACK&&!g.chains.some(c=>(c.st==='active'||c.st==='warn')&&(c.cur===h||c.next===h))){delete g.iso[h];beat(g,'restore',`IT re-imaged ${HB[h].n}: clean and back online`,h)}
+ if(g.trust>0)g.trust=Math.min(100,g.trust+dt/22);
+ if(g.tools.jr&&t>=g.jrNext){g.jrNext=t+(g.tools.jr>=2?5:8);junior(g)}
+ if(g.trust<=0){g.trust=0;end(g,'trust')}else if(g.data<=0)end(g,'data');else if(t>=T)end(g,'dawn')}
+function simulate(g,bot,maxT){while(!g.done&&g.t<(maxT||T+1)){if(bot)bot(g);step(g,TICK)}return g}
+/* ---------- the night report ---------- */
+function report(g){const surv=g.why==='dawn',S=g.st,bonus=surv?60+20*g.n+Math.round(g.trust/2)+Math.round(g.data/2):0,total=Math.round(g.pts+g.dpts+bonus);
+ const q=(g.trust+g.data)/2;let grade=!surv?'F':S.breach===0&&q>=90?'A':q>=78&&S.breach<=1?'B':q>=58?'C':'D';
+ const chains=g.chains.filter(c=>c.st!=='pending').map(c=>{const def=CH[c.type];return {n:def.n,entry:HB[c.entry].n,st:c.st,how:c.how,stage:c.k+1,of:def.st.length,where:c.cur?HB[c.cur].n:HB[c.entry].n,first:STG[def.st[0][0]].title}});
+ return {surv,why:g.why,night:g.n,end:clock(Math.min(g.t,T)),trust:Math.round(g.trust),data:Math.round(g.data),pts:Math.round(g.pts),dpts:g.dpts,bonus,total,grade,st:Object.assign({},S),chains,mist:g.mist.slice(),week:surv&&g.n===5}}
+function endNight(s,g){const r=report(g),car=s.car;s.stats.runs++;s.stats.fps+=g.st.fp;s.stats.caught+=g.st.contain;s.stats.bestScore=Math.max(s.stats.bestScore,r.total);
+ if(car){car.pts+=r.total;if(r.surv){car.night++;car.tries=0;s.stats.best=Math.max(s.stats.best,g.n);if(r.week)s.stats.weeks++}else car.tries++}
+ return r}
+return {KEY,T,EXPIRE,TICK,HOSTS,HB,WHO,ACTS,ACTN,TOOLS,TB,CH,STG,BEN,diff,clock,rng,newSave,fix,newCareer,seedOf,toolCost,buy,newNight,step,act,avail,isolateHost,simulate,report,endNight}})();
+if(typeof module!=='undefined')module.exports=NS;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=NS.fix(JSON.parse(localStorage.getItem(NS.KEY)))}catch(e){S=NS.newSave()}
+const save=()=>{try{localStorage.setItem(NS.KEY,JSON.stringify(S))}catch(e){}};
+let doneAt=0,G=null,scr='title',sel=-1,selHost=null,paused=false,started=false,bi=0,qVer=-1,qT=0,flash=[],fb=null,REP=null,acc=0,last=0,seen=new Set(),logN=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)'),cv=$('#cv'),x=cv.getContext('2d');
+
+
+/* ---------- screens ---------- */
+function go(id){scr=id;for(const s of ['title','play','report','shop'])$('#s-'+s).hidden=s!==id;hdr();if(id==='title')drawTitle();window.scrollTo(0,0)}
+function hdr(){$('#h-pts').textContent=S.car?`${S.car.pts} pts`:''}
+function drawTitle(){const c=S.car,st=S.stats;$('#t-go').innerHTML=`<kbd>Enter</kbd>${c?`Start night ${c.night}`:'Start your first night'}`;$('#t-new').hidden=!c;$('#t-shop').hidden=!c||c.night<2;
+ $('#t-stats').innerHTML=st.runs?`Best: survived night ${st.best} · best night score ${st.bestScore} · threats stopped ${st.caught} · nights worked ${st.runs}${st.weeks?` · weeks survived ${st.weeks}`:''}`:'Tip: most alerts are harmless. The skill is spotting the few that are not.'}
+$('#t-go').onclick=()=>startNight();
+$('#t-new').onclick=()=>{if(confirm('Start a new career? Your night count, points and tools reset. Stats stay.')){NS.newCareer(S,Date.now()%4294967295);save();drawTitle();hdr()}};
+$('#t-shop').onclick=()=>drawShop();
+
+function startNight(){if(!S.car)NS.newCareer(S,Date.now()%4294967295);save();
+ G=NS.newNight(S.car);sel=-1;selHost=null;paused=false;started=false;bi=0;qVer=-1;flash=[];fb=null;REP=null;doneAt=0;seen=new Set();logN=0;$('#log').innerHTML='';$('#status').textContent='';
+ $('#u-n').textContent=G.n;go('play');pickLayout();renderQ();renderDetail();hud();briefing()}
+function briefing(){const t=G.tools,own=NS.TOOLS.filter(x=>t[x.id]).map(x=>`<li><b>${esc(x.n)}</b> (level ${t[x.id]}): ${esc(x.lv[t[x.id]])}</li>`).join(''),D=G.D;
+ ov(`<h3>Night ${G.n}</h3><p>22:00. The office is empty and the coffee is bad. Hold the network until 06:00.</p>
+ <ul><li>Expect about <b>${Math.round(360/((D.lo+D.hi)/2))}</b> alerts and <b>${D.chains}</b> real attack chains.</li><li>Stages announce themselves about <b>${Math.round(D.warn)} s</b> before they land.</li><li>You have <b>${G.esc}</b> boss calls.</li>${own||'<li>No tools yet. Earn points tonight and buy some at dawn.</li>'}</ul>
+ <div class="row"><button class="btn pri" data-o="start"><kbd>Space</kbd>Start shift</button><button class="btn" data-o="menu">Menu</button></div>`)}
+function ov(html){const o=$('#ov');o.innerHTML=`<div class="card" role="dialog" aria-modal="false">${html}</div>`;o.hidden=false;const b=o.querySelector('.pri');b&&b.focus()}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='start'){started=true;paused=false;$('#ov').hidden=true;say('Shift started. Alerts incoming.');focusQ()}
+ else if(o==='resume')setPause(false);else if(o==='menu'){G=null;go('title')}});
+function setPause(p){if(!G||!started||G.done)return;paused=p;if(p)ov(`<h3>Paused</h3><p>The attackers are polite enough to wait.</p><div class="row"><button class="btn pri" data-o="resume"><kbd>P</kbd>Resume</button><button class="btn" data-o="menu">Quit to menu</button></div><p>Quitting abandons this night; your career stays where it was.</p>`);else{$('#ov').hidden=true;focusQ()}
+ $('#b-pause').innerHTML=`<kbd>P</kbd>${p?'Resume':'Pause'}`}
+$('#b-pause').onclick=()=>setPause(!paused);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&started&&!paused&&!G.done)setPause(true)});
+function say(m){$('#status').textContent=m}
+
+/* ---------- queue and detail ---------- */
+const openAlerts=()=>G?G.alerts.filter(a=>a.state==='open').reverse():[];
+const cur=()=>G&&sel>0?G.alerts[sel-1]:null;
+function renderQ(){if(!G)return;const list=openAlerts();$('#qn').textContent=list.length+' open';
+ const q=$('#q'),had=q.contains(document.activeElement)&&document.activeElement.dataset.id;
+ q.innerHTML=list.length?list.map(a=>{const age=Math.min(1,(G.t-a.t)/NS.EXPIRE),isNew=!seen.has(a.id);seen.add(a.id);
+  return `<button class="qi s-${a.sev}${a.id===sel?' on':''}${isNew&&!RM.matches?' new':''}" data-id="${a.id}" aria-pressed="${a.id===sel}"><span class="sv">${a.sev.toUpperCase()}</span><span class="tt">${esc(a.title)}</span><span class="hh">${esc(NS.HB[a.host].n)} · ${esc(a.src)} · ${Math.floor(G.t-a.t)} s</span><i class="age" style="width:${(age*100).toFixed(1)}%"></i></button>`}).join(''):`<div class="qempty">${started?'Queue clear. Enjoy it while it lasts.':'Alerts will land here.'}</div>`;
+ if(had){const b=q.querySelector(`[data-id="${had}"]`);if(b)b.focus()}qVer=G.ver}
+$('#q').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;select(+b.dataset.id)});
+function select(id){sel=id;selHost=null;if(G)G.focus=id;renderQ();renderDetail()}
+function focusQ(){const b=$('#q .qi.on')||$('#q .qi');if(b&&!$('#det').contains(document.activeElement))b.focus({preventScroll:true})}
+function fbHtml(){if(!fb)return '';const cls={contain:'good',dismiss:'',fp:'bad',miss:'bad',partial:'mid',mid:'mid'}[fb.kind]||'';
+ const head={contain:`<b class="gr">Contained.</b> ${esc(fb.msg)}${fb.pts?` <b class="ac">+${fb.pts}</b>`:''}`,dismiss:`<b>Dismissed:</b> ${esc(fb.title)}`,fp:`<b class="rd">False positive.</b> ${esc(fb.msg)} <b class="rd">Trust −${fb.cost}</b>`,miss:`<b class="rd">No effect.</b> ${esc(fb.msg)}`,partial:`<b class="cy">Partly.</b> ${esc(fb.msg)}`}[fb.kind]||esc(fb.msg);
+ return `<div class="fb ${cls}" role="status">${head}${fb.lesson&&fb.kind!=='dismiss'?`<span class="why">Why: ${esc(fb.lesson)}</span>`:''}</div>`}
+function dKeyOf(){if(!G)return '';if(selHost){const t=G.chains.find(c=>c.st==='warn'&&c.next===selHost);return 'h'+selHost+(G.iso[selHost]?1:0)+openAlerts().filter(a=>a.host===selHost).length+'|'+G.chains.map(c=>c.st+c.hosts.length).join()+'|'+(t?Math.ceil(t.landAt-G.t):'')}
+ const a=cur();return a?'a'+a.id+a.state+a.tried.length+G.esc+(G.iso[a.host]?1:0)+G.blocked.length:'n'+(openAlerts().length?1:0)}
+let dKey='';
+function renderDetail(){const d=$('#det');dKey=dKeyOf();if(!G){d.innerHTML='';return}
+ if(selHost){renderHost(d);return}
+ const a=cur();if(!a||a.state!=='open'){d.innerHTML=fbHtml()+`<p class="ph">${openAlerts().length?'Pick an alert from the queue: click it, or use <b>J</b>/<b>K</b> to move.':'No open alerts.'}<br><br><span class="dim">Click a machine on the map to inspect it.</span></p>`;return}
+ const H=NS.HB[a.host],av=NS.avail(G,a),who=a.user?(NS.WHO[a.user]?` (${NS.WHO[a.user]})`:''):'';
+ const btn=(k,key,label,extra)=>`<button class="btn${k==='dismiss'?'':' bad'}" data-act="${k}" ${av.includes(k)?'':'disabled'} title="${esc(extra||'')}"><kbd>${key}</kbd>${label}</button>`;
+ d.innerHTML=fbHtml()+`<div class="dh"><span class="sevb s-${a.sev}" style="color:var(--${{Low:'cy',Medium:'gd',High:'ac',Critical:'rd'}[a.sev]})">${a.sev.toUpperCase()}</span><h3>${esc(a.title)}</h3><span class="dim" id="d-age">${NS.clock(a.t)} · ${Math.floor(G.t-a.t)} s ago</span></div>
+ <div class="meta"><div><span>Source</span> ${esc(a.src)}</div><div><span>Host</span> <button class="hl" data-host="${a.host}" title="Open this machine (H)">${esc(H.n)}</button> <span>${esc(H.role)}</span></div>
+ <div><span>User</span> ${a.user?esc(a.user)+`<span>${esc(who)}</span>`:'<span>none</span>'}</div><div><span>IP</span> ${a.ip?esc(a.ip):'<span>internal only</span>'}</div>${a.geo?`<div style="grid-column:1/-1"><span>Location</span> ${esc(a.geo)}</div>`:''}</div>
+ <pre class="ev" aria-label="Evidence">${a.ev.map(esc).join('\n')}</pre>
+ <dl class="facts">${a.f.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+ ${a.tried.length?`<div class="dim" style="font-size:13px">Already tried: ${a.tried.map(t=>NS.ACTN[t]).join(', ')}</div>`:''}
+ <div class="actbar">${btn('dismiss','D','Dismiss','Close as benign')}${btn('block','B','Block IP',a.ip?'Block '+a.ip+' at the firewall':'No outside IP in this alert')}${btn('isolate','I','Isolate host',G.iso[a.host]?'Already isolated':'Cut '+H.n+' off the network')}${btn('reset','R','Reset creds',a.user?'Reset '+a.user+' and revoke sessions':'No account in this alert')}${btn('esc','E',`Escalate (${G.esc})`,'Wake the boss')}</div>`}
+function renderHost(d){const h=selHost,H=NS.HB[h],al=openAlerts().filter(a=>a.host===h),comp=G.chains.some(c=>c.rev&&c.hosts.includes(h)&&c.st!=='contained'),tgt=G.chains.find(c=>c.st==='warn'&&c.next===h);
+ const state=G.iso[h]?'<b class="dim">Isolated</b>':comp?'<b class="rd">Attacker activity seen here</b>':tgt?`<b class="gd">Next attack stage expected here in ${Math.max(0,Math.ceil(tgt.landAt-G.t))} s</b>`:'<span class="gr">No known compromise</span>';
+ d.innerHTML=fbHtml()+`<div class="dh"><h3>${esc(H.n)}</h3><span class="dim">${esc(H.role)}</span></div>
+ <div class="meta"><div><span>IP</span> ${H.ip}</div><div><span>User</span> ${H.user?esc(H.user):'<span>none</span>'}</div><div style="grid-column:1/-1"><span>Status</span> ${state}</div></div>
+ ${h==='hp'?'<p class="dim">A decoy. Nobody legitimate ever logs on here, so anything that touches it is an attacker.</p>':''}
+ <div><h2 style="margin-top:6px">Open alerts here</h2>${al.length?al.map(a=>`<div><button class="hl" data-alert="${a.id}">${esc(a.title)}</button> <span class="dim">${Math.floor(G.t-a.t)} s</span></div>`).join(''):'<span class="dim">None</span>'}</div>
+ <p class="dim" style="font-size:13px;margin:0">Isolating a machine that is under attack stops malware and intruders on it. Isolating the target of an announced lateral move cuts that path. Isolating a healthy machine costs trust (${H.iso}). IT re-images isolated machines and brings them back after about a minute.</p>
+ <div class="actbar"><button class="btn" data-back="1"><kbd>Esc</kbd>Back</button>${h==='hp'?'':`<button class="btn bad" data-iso="${h}" ${G.iso[h]?'disabled':''}><kbd>I</kbd>Isolate ${esc(H.n)}</button>`}</div>`}
+$('#det').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.act)doAct(b.dataset.act);else if(b.dataset.host){selHost=b.dataset.host;renderDetail()}else if(b.dataset.alert)select(+b.dataset.alert);else if(b.dataset.back){selHost=null;renderDetail()}else if(b.dataset.iso)doIso(b.dataset.iso)});
+function live(){return G&&started&&!paused&&!G.done}
+function doAct(what){if(!live())return;const a=cur();if(!a||a.state!=='open')return;const list=openAlerts(),i=list.findIndex(z=>z.id===a.id);
+ const r=NS.act(G,a.id,what,'you');if(!r.ok){say(r.msg);return}fb=Object.assign({title:a.title},r);
+ bump(r.kind);
+ if(a.state!=='open'){const rest=openAlerts();const nx=list.slice(i+1).find(z=>z.state==='open')||rest[0];sel=nx?nx.id:-1;G.focus=sel}
+ renderQ();renderDetail();focusQ()}
+function doIso(h){if(!live())return;const r=NS.isolateHost(G,h);if(!r.ok){say(r.msg);return}fb=Object.assign({title:NS.HB[h].n},r);{const c=cur();if(c&&c.state!=='open'){const l=openAlerts();sel=l.length?l[0].id:-1;G.focus=sel}}bump(r.kind);renderQ();renderDetail()}
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(scr==='title'&&k==='enter'&&document.activeElement===document.body){e.preventDefault();startNight();return}
+ if(scr!=='play'||!G)return;
+ if(!started){if(k===' '||k==='enter'){e.preventDefault();$('#ov [data-o="start"]').click()}return}
+ if(G.done)return;
+ if(k==='p'||k==='escape'){e.preventDefault();if(k==='escape'&&selHost&&!paused){selHost=null;renderDetail();return}setPause(!paused);return}
+ if(paused)return;
+ if(selHost){if(k==='i'&&selHost!=='hp'){doIso(selHost);e.preventDefault()}return}
+ const map={d:'dismiss',b:'block',i:'isolate',r:'reset',e:'esc'};
+ if(map[k]){e.preventDefault();doAct(map[k]);return}
+ if(k==='h'&&cur()){selHost=cur().host;renderDetail();return}
+ if(k==='j'||k==='arrowdown'||k==='k'||k==='arrowup'){e.preventDefault();const list=openAlerts();if(!list.length)return;
+  let i=list.findIndex(a=>a.id===sel);i=i<0?0:Math.max(0,Math.min(list.length-1,i+((k==='j'||k==='arrowdown')?1:-1)));select(list[i].id);const b=$(`#q [data-id="${list[i].id}"]`);b&&b.focus()}});
+
+/* ---------- HUD and beats ---------- */
+function bump(kind){const id=kind==='breach'?'#u-dab':kind==='fp'||kind==='miss'?'#u-trb':kind==='contain'||kind==='mfa'||kind==='honeypot'?'#u-pts':null;if(!id)return;const el=$(id).closest('.hud>div');el.classList.remove('hit','good');void el.offsetWidth;el.classList.add(kind==='contain'||kind==='mfa'||kind==='honeypot'?'good':'hit')}
+function hud(){if(!G)return;$('#u-clk').textContent=NS.clock(Math.min(G.t,NS.T));$('#u-tb').style.width=Math.min(100,G.t/NS.T*100)+'%';
+ const tr=Math.max(0,Math.round(G.trust)),da=Math.round(G.data);$('#u-tr').textContent=tr;$('#u-da').textContent=da+'%';
+ $('#u-trb i').style.width=tr+'%';$('#u-dab i').style.width=da+'%';$('#u-trb').classList.toggle('low',tr<35);$('#u-dab').classList.toggle('low',da<35);
+ $('#u-pts').textContent=Math.round(G.pts);$('#u-esc').textContent=G.esc}
+const FLC={alert:'#ffcc4d',stage:'#ff9a3c',warn:'#ffcc4d',contain:'#6ef2a0',mfa:'#6ef2a0',honeypot:'#b99bff',breach:'#ff4d5e',fp:'#ff5d6c',miss:'#ff5d6c',partial:'#4fd6ff',boss:'#4fd6ff',junior:'#b99bff',edr:'#b99bff',dismiss:'#7d8fa3',restore:'#6ef2a0'};
+function beats(now){while(bi<G.beats.length){const b=G.beats[bi++];
+ if(b.host)flash.push({h:b.host,col:FLC[b.kind]||'#fff',t:now,big:['breach','contain','honeypot','mfa','warn'].includes(b.kind)});
+ if(b.kind!=='alert'&&b.kind!=='dismiss'){const li=document.createElement('li');li.className='k-'+b.kind;li.innerHTML=`<time>${NS.clock(b.t)}</time>${esc(b.text)}`;const L=$('#log');L.prepend(li);while(L.children.length>8)L.lastChild.remove()}
+ if(['warn','breach','contain','fp','mfa','honeypot','boss','stage','miss'].includes(b.kind))say(b.text);
+ if(b.kind==='breach'||b.kind==='fp'||b.kind==='contain'||b.kind==='mfa'||b.kind==='honeypot')bump(b.kind)}
+ if(flash.length>40)flash.splice(0,flash.length-40)}
+
+/* ---------- network map ---------- */
+const LAY={
+ wide:{W:960,H:380,bw:104,bh:36,p:{inet:[58,190],fw:[160,190],web:[285,72],mail:[285,190],vpn:[285,308],core:[400,190],dc:[520,48],fs:[520,142],db:[520,236],bak:[520,330],sw:[640,190],ceo:[762,48],fin:[890,48],hr:[762,142],dev:[890,142],mkt:[762,236],it:[890,236],prn:[762,330],hp:[890,330]},
+  zones:[['DMZ',285,20],['SERVERS',520,14],['STAFF',826,14]]},
+ tall:{W:480,H:600,bw:104,bh:38,p:{inet:[240,40],fw:[240,108],web:[70,178],mail:[240,178],vpn:[410,178],core:[240,244],dc:[60,312],fs:[180,312],db:[300,312],bak:[420,312],sw:[240,384],ceo:[60,452],fin:[180,452],hr:[300,452],dev:[420,452],mkt:[60,536],it:[180,536],prn:[300,536],hp:[420,536]},
+  zones:[['DMZ',30,146],['SERVERS',30,280],['STAFF',30,420]]}};
+const LINKS=[['inet','fw'],['fw','web'],['fw','mail'],['fw','vpn'],['fw','core'],['core','dc'],['core','fs'],['core','db'],['core','bak'],['core','sw'],['sw','ceo'],['sw','fin'],['sw','hr'],['sw','dev'],['sw','mkt'],['sw','it'],['sw','prn'],['sw','hp']];
+let mode='wide';
+function pickLayout(){const w=innerWidth;mode=w>=1180||w<700?'tall':'wide';const L=LAY[mode];cv.style.aspectRatio=L.W+'/'+L.H}
+addEventListener('resize',()=>{if(scr==='play')pickLayout()});
+function rr(X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function draw(now){const L=LAY[mode],r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(200,Math.round(r.width*dpr)),h=Math.round(w*L.H/L.W);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const k=cv.width/L.W;x.setTransform(k,0,0,k,0,0);
+ x.fillStyle='#05070b';x.fillRect(0,0,L.W,L.H);x.fillStyle='#111a24';for(let i=12;i<L.W;i+=24)for(let j=12;j<L.H;j+=24)x.fillRect(i,j,1.2,1.2);
+ const P=L.p,mot=!RM.matches,hp=G.tools.hp>0;
+ x.font='bold 10px ui-monospace,monospace';x.fillStyle='#3a4b5c';x.textAlign='left';for(const [t,zx,zy] of L.zones){x.textAlign=mode==='wide'?'center':'left';x.fillText(t,zx,zy)}
+ // links with gentle traffic
+ x.lineWidth=2;for(const [a,b] of LINKS){if(b==='hp'&&!hp)continue;const A=P[a],B=P[b],dead=G.iso[a]||G.iso[b];x.strokeStyle=dead?'#1a1f26':'#1c2a37';x.setLineDash(dead?[4,6]:[]);x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.stroke();x.setLineDash([]);
+  if(mot&&!dead){const f=((now/1600)+(A[0]*7+B[1]*3)%100/100)%1;x.fillStyle='#2f4b63';x.fillRect(A[0]+(B[0]-A[0])*f-1.5,A[1]+(B[1]-A[1])*f-1.5,3,3)}}
+ // attack paths, once a chain has shown itself
+ for(const c of G.chains){if(!c.rev||c.st==='pending')continue;const col=c.st==='contained'?'rgba(110,242,160,.35)':c.st==='done'?'rgba(255,77,94,.55)':'rgba(255,93,108,.8)';
+  x.strokeStyle=col;x.lineWidth=3;x.beginPath();c.hosts.forEach((hh,i)=>{const p=P[hh];if(!p)return;i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])});x.stroke();
+  if(c.st==='warn'&&c.next&&c.next!==c.cur&&P[c.next]){const A=P[c.cur],B=P[c.next];x.strokeStyle='#ffcc4d';x.lineWidth=2.5;x.setLineDash([8,7]);x.lineDashOffset=mot?-(now/40)%15:0;x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.stroke();x.setLineDash([]);x.lineDashOffset=0}}
+ // internet, firewall and switches
+ const ci=P.inet;x.fillStyle='#0d1218';x.strokeStyle='#4fd6ff';x.lineWidth=2;x.beginPath();x.arc(ci[0]-16,ci[1]+4,14,0,6.283);x.arc(ci[0],ci[1]-6,18,0,6.283);x.arc(ci[0]+17,ci[1]+4,13,0,6.283);x.fill();x.stroke();
+ x.fillStyle='#0d1218';x.beginPath();x.ellipse(ci[0],ci[1]+4,30,12,0,0,6.283);x.fill();x.fillStyle='#4fd6ff';x.font='bold 10px ui-monospace,monospace';x.textAlign='center';x.fillText('INTERNET',ci[0],ci[1]+30);
+ const fw=P.fw;x.fillStyle='#1d1206';x.strokeStyle='#ff9a3c';x.beginPath();x.moveTo(fw[0],fw[1]-18);x.lineTo(fw[0]+15,fw[1]-11);x.lineTo(fw[0]+12,fw[1]+8);x.lineTo(fw[0],fw[1]+18);x.lineTo(fw[0]-12,fw[1]+8);x.lineTo(fw[0]-15,fw[1]-11);x.closePath();x.fill();x.stroke();
+ x.fillStyle='#ff9a3c';x.fillText(G.blocked.length?`${G.blocked.length} blocked`:'FIREWALL',fw[0],fw[1]+32);
+ for(const s of ['core','sw']){const p=P[s];x.fillStyle='#101820';x.strokeStyle='#5b7086';x.lineWidth=2;x.beginPath();x.moveTo(p[0],p[1]-8);x.lineTo(p[0]+8,p[1]);x.lineTo(p[0],p[1]+8);x.lineTo(p[0]-8,p[1]);x.closePath();x.fill();x.stroke()}
+ // machines
+ const selH=selHost||(cur()?cur().host:null),cnt={};for(const a of G.alerts)if(a.state==='open')cnt[a.host]=(cnt[a.host]||0)+1;
+ for(const H of NS.HOSTS){if(H.id==='hp'&&!hp)continue;const p=P[H.id],bw=L.bw,bh=L.bh,X=p[0]-bw/2,Y=p[1]-bh/2;
+  const comp=G.chains.find(c=>c.rev&&c.hosts.includes(H.id)&&c.st!=='contained'&&c.st!=='pending'),done=comp&&comp.st==='done'&&comp.cur===H.id,tgt=G.chains.find(c=>c.st==='warn'&&c.next===H.id),iso=G.iso[H.id];
+  const pulse=mot?.5+.5*Math.sin(now/180):.8;
+  x.fillStyle=done?'#3a0c12':comp?`rgba(90,18,26,${.6+.3*pulse})`:H.id==='hp'?'#160f26':'#0d1218';rr(X,Y,bw,bh,5);x.fill();
+  x.lineWidth=H.id===selH?3:2;x.strokeStyle=H.id===selH?'#ff9a3c':comp?'#ff5d6c':H.id==='hp'?'#b99bff':iso?'#3c4652':'#2d3e50';if(iso)x.setLineDash([5,4]);rr(X,Y,bw,bh,5);x.stroke();x.setLineDash([]);
+  if(tgt){x.strokeStyle='#ffcc4d';x.lineWidth=2;x.setLineDash([6,5]);x.lineDashOffset=mot?-(now/50)%11:0;rr(X-5,Y-5,bw+10,bh+10,8);x.stroke();x.setLineDash([]);x.lineDashOffset=0;
+   const left=Math.max(0,tgt.landAt-G.t),fr=left/G.D.warn;x.fillStyle='#ffcc4d';x.font='bold 12px ui-monospace,monospace';x.textAlign='center';x.fillText(`⚠ ${Math.ceil(left)}s`,p[0],Y-10);
+   x.fillStyle='rgba(255,204,77,.85)';x.fillRect(X,Y+bh+3,bw*fr,3)}
+  x.textAlign='center';x.font='bold 12px ui-monospace,monospace';x.fillStyle=iso?'#5b6876':comp?'#ffd0d4':'#d6e2ee';x.fillText(H.n,p[0],p[1]-2);
+  x.font='10px ui-monospace,monospace';x.fillStyle=done?'#ff5d6c':iso?'#7d8fa3':comp?'#ff9aa3':'#6c7f93';x.fillText(done?'BREACHED':iso?'ISOLATED':H.id==='hp'?'decoy':H.role.length>17?H.role.slice(0,16)+'…':H.role,p[0],p[1]+11);
+  if(cnt[H.id]){const bx=X+bw-4,by=Y+2;x.fillStyle='#ffcc4d';x.beginPath();x.arc(bx,by,8,0,6.283);x.fill();x.fillStyle='#1a1204';x.font='bold 10px ui-monospace,monospace';x.fillText(String(cnt[H.id]),bx,by+3.5)}}
+ // flashes
+ const keep=[];for(const f of flash){const age=(now-f.t)/(f.big?900:550);if(age>=1)continue;keep.push(f);const p=P[f.h];if(!p)continue;x.strokeStyle=f.col;x.globalAlpha=(1-age)*(mot?1:.6);x.lineWidth=f.big?3:2;
+  const g=mot?age*(f.big?26:14):6;rr(p[0]-L.bw/2-g,p[1]-L.bh/2-g,L.bw+2*g,L.bh+2*g,6+g/2);x.stroke();x.globalAlpha=1}flash=keep;
+ if(paused||!started){x.fillStyle='rgba(255,204,77,.9)';x.font='13px ui-monospace,monospace';x.textAlign='left';x.fillText(started?'PAUSED':'WAITING FOR SHIFT START',12,L.H-10)}}
+function hitHost(e){const L=LAY[mode],r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*L.W,my=(e.clientY-r.top)/r.height*L.H;
+ for(const H of NS.HOSTS){if(H.id==='hp'&&!G.tools.hp)continue;const p=L.p[H.id];if(Math.abs(mx-p[0])<=L.bw/2+4&&Math.abs(my-p[1])<=L.bh/2+4)return H.id}return null}
+cv.addEventListener('pointerdown',e=>{if(!G||scr!=='play')return;const h=hitHost(e);if(h){selHost=h;renderDetail()}});
+cv.addEventListener('keydown',e=>{if(!G||e.key!=='Enter')return;const c=cur();selHost=c?c.host:'fs';renderDetail()});
+
+/* ---------- report and tools ---------- */
+function finish(){REP=NS.endNight(S,G);save();hdr();drawReport();go('report')}
+const HOW={you:'by you',boss:'by the boss',mfa:'by MFA',hp:'by the honeypot',edr:'by the EDR',junior:'by the junior analyst'};
+function drawReport(){const r=REP,s=r.st,gc={A:'gr',B:'gr',C:'gd',D:'ac',F:'rd'}[r.grade];
+ const head=r.surv?`Night ${r.night} survived`:r.why==='trust'?`Sent home at ${r.end}`:`Breached at ${r.end}`;
+ const sub=r.surv?(r.week?'06:00. That is a full week of nights. The day team brings you a real coffee.':'06:00. The day team arrives and reads your handover.'):r.why==='trust'?'Management lost faith after too many false alarms and missed attacks.':'Too much data was lost. The incident response firm takes it from here.';
+ const ch=r.chains.map(c=>`<li><b class="${c.st==='contained'?'gr':c.st==='done'?'rd':'gd'}">${c.st==='contained'?'Stopped':c.st==='done'?'Completed':'Still active'}</b> ${esc(c.n)} <span class="dim">via ${esc(c.entry)}</span><span class="why">${c.st==='contained'?`Stopped at stage ${Math.max(1,c.stage)} of ${c.of} ${HOW[c.how]||''}.`:c.st==='done'?`Reached the end on ${esc(c.where)}. The first sign was “${esc(c.first)}” on ${esc(c.entry)}.`:`At stage ${Math.max(1,c.stage)} of ${c.of} when the shift ended, handed to the day team.`}</span></li>`).join('');
+ const mi=r.mist.slice(0,8).map(m=>`<li><b class="rd">${m.kind==='fp'?'Over-reaction':'Missed'}</b> ${esc(m.title)} on ${esc(m.host)}: ${esc(m.act)}${m.who!=='you'?` <span class="dim">(${m.who})</span>`:''}${m.cost?` <span class="rd">−${m.cost} trust</span>`:''}<span class="why">${esc(m.lesson)}</span></li>`).join('');
+ $('#rep').innerHTML=`<div class="box rhead"><div class="grade ${gc}" aria-label="Grade ${r.grade}">${r.grade}</div><div><h2 class="${r.surv?'gr':'rd'}">${head}</h2><p>${sub}</p></div></div>
+ <dl class="sum"><div><dt>Trust</dt><dd>${r.trust}</dd></div><div><dt>Data safe</dt><dd>${r.data}%</dd></div><div><dt>Attacks stopped</dt><dd class="gr">${s.contain} / ${r.chains.length}</dd></div><div><dt>Breaches</dt><dd class="${s.breach?'rd':''}">${s.breach}</dd></div>
+ <div><dt>Alerts</dt><dd>${s.alerts}</dd></div><div><dt>Dismissed</dt><dd>${s.dis}</dd></div><div><dt>False positives</dt><dd class="${s.fp?'rd':''}">${s.fp}</dd></div><div><dt>Missed / wrong</dt><dd class="${s.miss?'rd':''}">${s.miss}</dd></div>
+ <div><dt>Unreviewed</dt><dd>${s.expired}</dd></div><div><dt>Boss calls</dt><dd>${s.boss}</dd></div>${s.auto||s.edr||s.junior?`<div><dt>Team help</dt><dd>${s.auto+s.edr} EDR · ${s.junior} junior</dd></div>`:''}</dl>
+ <div class="box"><h2>Points</h2><p style="margin:0">Containment ${r.pts} · correct dismissals ${r.dpts} · ${r.surv?`dawn bonus ${r.bonus}`:'no dawn bonus'} = <b class="ac">${r.total}</b>${S.car?` · you now have <b class="ac">${S.car.pts}</b>`:''}</p></div>
+ <div class="box"><h2>Incidents</h2><ul class="list">${ch||'<li class="dim">No attacks started.</li>'}</ul></div>
+ ${mi?`<div class="box"><h2>Lessons from tonight</h2><ul class="list">${mi}</ul>${r.mist.length>8?`<p class="dim">…and ${r.mist.length-8} more.</p>`:''}</div>`:`<div class="box"><h2>Lessons from tonight</h2>${s.breach||s.expired>10?`<p class="gd" style="margin:0">No wrong calls, but ${s.expired} alerts went unreviewed${s.breach?` and ${s.breach} attack${s.breach>1?'s':''} ran to the end`:''}. Speed matters as much as accuracy.</p>`:'<p class="gr" style="margin:0">No wrong calls on record. Textbook.</p>'}</div>`}
+ <div class="row">${r.surv?`<button class="btn pri" data-r="shop"><kbd>Enter</kbd>Tools and night ${S.car.night}</button>`:`<button class="btn pri" data-r="retry"><kbd>Enter</kbd>Retry night ${S.car.night}</button><button class="btn" data-r="shop">Tools</button>`}<button class="btn" data-r="menu">Menu</button></div>`;
+ const b=$('#rep .pri');b&&b.focus()}
+$('#rep').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const o=b.dataset.r;if(o==='shop')drawShop();else if(o==='retry')startNight();else go('title')});
+function drawShop(){const car=S.car;if(!car){go('title');return}
+ $('#shop').innerHTML=`<div class="box rhead"><div><h2>Between shifts</h2><p>Spend points on tools. They stay for the whole career. You have <b class="ac">${car.pts}</b> points.</p></div></div>
+ <div class="tools">${NS.TOOLS.map(t=>{const lv=car.tools[t.id],c=NS.toolCost(car,t.id),max=t.cost.length;
+  return `<div class="box tool"><h3>${esc(t.n)}</h3><div class="pips" aria-label="Level ${lv} of ${max}">${'■'.repeat(lv)}<i>${'■'.repeat(max-lv)}</i></div><p>Now: <b>${esc(t.lv[lv])}</b></p>${c!=null?`<p>Next: ${esc(t.lv[lv+1])}</p>`:''}
+  <button class="btn ${c!=null&&car.pts>=c?'pri':''}" data-buy="${t.id}" ${c==null||car.pts<c?'disabled':''}>${c==null?'Maxed':`Buy · ${c} pts`}</button></div>`}).join('')}</div>
+ <div class="row"><button class="btn pri" data-s="go"><kbd>Enter</kbd>Start night ${car.night}</button><button class="btn" data-s="menu">Menu</button></div>`;
+ go('shop');const b=$('#shop [data-s="go"]');b&&b.focus()}
+$('#shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.buy){const r=NS.buy(S,b.dataset.buy);if(r.ok){save();drawShop();const f=$(`#shop [data-buy="${b.dataset.buy}"]`);(f&&!f.disabled?f:$('#shop [data-s="go"]')).focus()}}
+ else if(b.dataset.s==='go')startNight();else if(b.dataset.s==='menu')go('title')});
+
+/* ---------- console cheats ---------- */
+window.points={add(n){n=+n;if(!isFinite(n))return 'points.add(number)';if(!S.car)return 'Start a career first.';S.car.pts=Math.max(0,Math.round(S.car.pts+n));save();hdr();if(scr==='shop')drawShop();return S.car.pts},
+ set(n){n=+n;if(!isFinite(n))return 'points.set(number)';if(!S.car)return 'Start a career first.';S.car.pts=Math.max(0,Math.round(n));save();hdr();if(scr==='shop')drawShop();return S.car.pts},get value(){return S.car?S.car.pts:0}};
+window.__console=['points'];
+
+/* ---------- loop ---------- */
+function frame(now){const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(live()){acc+=dt;let n=0;while(acc>=NS.TICK&&n<10){NS.step(G,NS.TICK);acc-=NS.TICK;n++}}else acc=0;
+  beats(now);
+  const a0=cur();if(a0&&a0.state!=='open'){fb={kind:'mid',msg:`“${a0.title}” was closed: ${a0.res}.`};sel=-1;G.focus=-1}
+  if(!selHost&&sel<0&&started){const l=openAlerts();if(l.length){sel=l[0].id;G.focus=sel;qVer=-1}}
+  if(G.ver!==qVer||now-qT>1000){qT=now;renderQ()}
+  if(dKeyOf()!==dKey)renderDetail();
+  const da=$('#d-age'),a=cur();if(da&&a)da.textContent=`${NS.clock(a.t)} · ${Math.floor(G.t-a.t)} s ago`;
+  hud();draw(now);if(G.done){if(!doneAt)doneAt=now;else if(now-doneAt>1600&&!REP)finish()}}
+ requestAnimationFrame(frame)}
+addEventListener('beforeunload',save);
+go('title');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='nightshift',NAME='Night Shift',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

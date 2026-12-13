@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['modeltrainer']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model Trainer</title>
+<meta name="claude:search" content="An idle tycoon game about running a small AI lab. Clean a messy dataset, pick a model size, watch the live train and validation loss curves while power bills tick, then evaluate, red-team and ship models to clients with accuracy, latency and safety requirements. Dark terminal look with an amber loss chart, contract cards, upgrades and researchers who automate the work.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#ffcc4d;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--vi:#b99bff;--acbg:#2a2210;--acink:#fff3d1}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#946800;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--vi:#6a46c4;--acbg:#fff1c9;--acink:#4d3600}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;text-align:left}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acbg);border-color:var(--ac);color:var(--acink)}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1180px;margin:0 auto;padding:14px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.ac{color:var(--ac)}.cy{color:var(--cy)}.vi{color:var(--vi)}
+.box,.panel{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h2 .r{margin-left:auto;font-size:12px;letter-spacing:.04em;text-transform:none;color:var(--dim);font-weight:400}
+small{font-size:12px}
+/* title */
+.hero{text-align:center;padding:28px 12px 14px}
+.hero .logo{font-size:clamp(28px,6.4vw,56px);letter-spacing:.22em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(255,204,77,.35);margin:0 0 6px;padding-left:.22em}
+:root[data-mode=light] .hero .logo{text-shadow:none}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.center{justify-content:center}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:20px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.lstats{margin:16px auto 0;max-width:660px;text-align:center;color:var(--dim);font-size:13.5px}
+/* hud */
+.hud{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin:0 0 8px}
+.hud>div{display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px}
+.rbar{width:150px;height:6px;background:var(--pane2);border-radius:3px;margin-top:5px;overflow:hidden}.rbar i{display:block;height:100%;background:var(--ac);width:0;transition:width .3s}
+.fx{display:flex;gap:6px;flex-wrap:wrap;min-height:6px;margin-bottom:10px}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:2px 9px;background:var(--pane2)}
+.chip.good{border-color:#245c3c;color:var(--gr)}.chip.bad{border-color:#5a2630;color:var(--rd)}
+.cols{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (max-width:880px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pulse{animation:pulse .7s ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,204,77,.55)}100%{box-shadow:0 0 0 10px rgba(255,204,77,0)}}
+.pulse.bad{animation-name:pulsebad}
+@keyframes pulsebad{0%{box-shadow:0 0 0 0 rgba(255,93,108,.6)}100%{box-shadow:0 0 0 12px rgba(255,93,108,0)}}
+/* data */
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.mt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mt span:first-child{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.bar{display:block;height:6px;background:var(--pane2);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gr);transition:width .25s}
+.bar.bad i{background:var(--rd)}.bar.ac i{background:var(--ac)}
+.jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.job{display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden;min-height:62px}
+.job small{color:var(--dim)}
+.job .pb{position:absolute;left:0;bottom:0;height:3px;background:var(--ac);width:0}
+.job.run{border-color:var(--ac)}
+.note{font-size:13px;color:var(--dim);margin-top:8px}
+@media (max-width:520px){.meters{grid-template-columns:1fr}.jobs{grid-template-columns:1fr}.job{min-height:0}}
+/* train */
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px;margin-bottom:8px}
+.sz{display:flex;flex-direction:column;gap:1px;font-size:13px;padding:6px 8px}
+.sz b{font-size:14px}.sz small{color:var(--dim)}
+.fit-ok{color:var(--gr)}.fit-mid{color:var(--ac)}.fit-bad{color:var(--rd)}
+.tabs{display:flex;gap:4px}
+.tab{background:var(--pane2);border:1px solid var(--line);border-radius:5px;font-size:12px;padding:1px 8px;cursor:pointer;color:var(--dim)}
+.tab.on{color:var(--ac);border-color:var(--ac)}.tab.busy::after{content:" ●";color:var(--gr)}
+.pbar{height:6px;background:var(--pane2);border-radius:3px;overflow:hidden;margin:8px 0}
+.pbar i{display:block;height:100%;background:var(--ac);width:0}
+#chart{display:block;width:100%;height:210px;background:#05070b;border:1px solid var(--line);border-radius:8px}
+.readout{font-size:13px;color:var(--dim);margin-top:6px;min-height:20px}
+.readout b{color:var(--ink);font-weight:600}
+/* contracts and models */
+.cards{display:flex;flex-direction:column;gap:8px}
+.con{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--pane2);display:flex;flex-direction:column;gap:5px}
+.con.hot{border-color:var(--rd)}
+.con .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.con .pay{margin-left:auto;color:var(--ac);font-weight:700}
+.reqs{display:flex;gap:5px;flex-wrap:wrap}
+.req{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.req.ok{border-color:#245c3c;color:var(--gr)}
+.con .bar i{background:var(--cy)}.con.hot .bar i{background:var(--rd)}
+.empty{color:var(--dim);font-size:13.5px;padding:6px 0}
+.mrow{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--pane2);display:flex;flex-direction:column;gap:5px}
+.mrow .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mrow .top .st{margin-left:auto;font-size:12px}
+.kv{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--dim)}.kv b{color:var(--ink);font-weight:600}
+.mrow .bar i{background:var(--vi)}
+.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.up{display:flex;flex-direction:column;gap:2px;font-size:13px;padding:7px 9px}
+.up b{font-size:13.5px}.up small{color:var(--dim);line-height:1.3}
+.up .c{color:var(--ac)}
+.log{list-style:none;margin:0;padding:0;max-height:230px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.log li{border-left:3px solid var(--line);padding:1px 0 1px 8px;color:var(--dim)}
+.log li b{color:var(--ink);font-weight:600}
+.log li.k-good{border-color:var(--gr)}.log li.k-bad{border-color:var(--rd)}.log li.k-ac{border-color:var(--ac)}.log li.k-cy{border-color:var(--cy)}.log li.k-vi{border-color:var(--vi)}
+.log time{color:var(--dim);margin-right:6px;font-size:11px}
+/* overlays */
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.74);padding:16px;z-index:50}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:20px 22px;max-width:440px;width:100%;max-height:92vh;overflow:auto}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:12px 0 16px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.toasts{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:40;max-width:min(360px,calc(100vw - 24px));pointer-events:none}
+.toast{background:var(--pane);border:1px solid var(--line);border-left:3px solid var(--ac);border-radius:8px;padding:8px 11px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tin .25s ease-out}
+.toast.k-bad{border-left-color:var(--rd)}.toast.k-good{border-left-color:var(--gr)}.toast.k-cy{border-left-color:var(--cy)}.toast.k-vi{border-left-color:var(--vi)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+.paused{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--acbg);color:var(--acink);border:1px solid var(--ac);border-radius:8px;padding:6px 14px;z-index:45;font-weight:700;letter-spacing:.1em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.pulse,.toast{animation:none}.rbar i,.bar i{transition:none}}
+@media (max-width:600px){.hud{gap:12px}.hud b{font-size:15px}.rbar{width:110px}main{padding:10px}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>MODEL TRAINER</h1>
+ <button class="btn sm" id="b-menu" hidden>Menu</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+ <button class="btn sm" id="b-pause" hidden><kbd>P</kbd>Pause</button>
+</header>
+<main>
+ <section id="s-title">
+  <div class="hero"><div class="logo">MODEL TRAINER</div>
+   <p>Run a tiny AI lab. You start with one GPU, a messy dataset and an intern. Clean the data, train models, test them and ship them to clients. Grow from a garage to a frontier lab with 100 reputation.</p>
+   <div class="row center" style="margin-top:14px"><button class="btn pri" id="b-cont" hidden><kbd>Enter</kbd>Continue lab</button><button class="btn" id="b-new"><kbd>N</kbd>New lab</button></div>
+  </div>
+  <div class="how">
+   <div class="box"><h2>1 · Data</h2><p><b>Collect</b> examples, <b>label</b> them and <b>dedup</b> them. Bad labels cap your accuracy. Duplicates and personal info inflate benchmark scores and can leak to clients.</p></div>
+   <div class="box"><h2>2 · Train</h2><p>Pick a model size and press <b>Train</b>. Watch the chart: if <b>val loss</b> rises while train loss keeps falling, the model is overfitting. Stop it, or buy checkpoints.</p></div>
+   <div class="box"><h2>3 · Ship</h2><p><b>Evaluate</b> on the benchmark, <b>red-team</b> for safety, then deliver to a client whose accuracy, latency and safety needs it meets. Or serve it on your API for steady income.</p></div>
+  </div>
+  <div class="lstats" id="lstats"></div>
+ </section>
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small>Cash</small><b id="h-cash" class="ac">$0</b><small id="h-rate" class="dim" style="letter-spacing:0;text-transform:none"></small></div>
+   <div><small>Reputation</small><b id="h-rep">0</b><span class="rbar"><i id="h-repb"></i></span></div>
+   <div><small>Stage</small><b id="h-tier">Garage</b><small id="h-next" class="dim" style="letter-spacing:0;text-transform:none"></small></div>
+   <div><small>Compute</small><b id="h-gpu">1 GPU</b></div>
+   <div><small>Power</small><b id="h-pow">$0/s</b></div>
+   <div><small>API</small><b id="h-api" class="cy">off</b></div>
+  </div>
+  <div class="fx" id="fx" aria-label="News effects"></div>
+  <div class="cols">
+   <div class="col">
+    <div class="panel" id="p-data">
+     <h2>Dataset <span class="r" id="d-cap"></span></h2>
+     <div class="meters">
+      <div class="mt"><span>Examples</span><b id="d-n"></b><span class="bar ac"><i id="d-nb"></i></span></div>
+      <div class="mt"><span>Labelled</span><b id="d-lab"></b><span class="bar"><i id="d-labb"></i></span></div>
+      <div class="mt"><span>Dupes &amp; personal info</span><b id="d-dup"></b><span class="bar bad"><i id="d-dupb"></i></span></div>
+     </div>
+     <div class="jobs" id="jobs">
+      <button class="btn job" data-act="job:collect" data-k="job-collect"><span><kbd>1</kbd><b>Collect</b></span><small>Gather new raw examples</small><span class="pb"></span></button>
+      <button class="btn job" data-act="job:label" data-k="job-label"><span><kbd>2</kbd><b>Label</b></span><small>Tag examples with answers</small><span class="pb"></span></button>
+      <button class="btn job" data-act="job:dedup" data-k="job-dedup"><span><kbd>3</kbd><b>Dedup &amp; scrub</b></span><small>Remove copies and personal info</small><span class="pb"></span></button>
+     </div>
+     <div class="note" id="d-note"></div>
+    </div>
+    <div class="panel" id="p-train">
+     <h2>Training <span class="tabs" id="t-tabs"></span><span class="r" id="t-cost"></span></h2>
+     <div class="sizes" id="t-sizes"></div>
+     <div class="row" id="t-eps"></div>
+     <div class="pbar"><i id="t-pb"></i></div>
+     <canvas id="chart" aria-label="Loss chart: train and validation loss per epoch"></canvas>
+     <div class="readout" id="t-read"></div>
+    </div>
+   </div>
+   <div class="col">
+    <div class="panel" id="p-con"><h2>Contracts <span class="r" id="c-next"></span></h2><div class="cards" id="cons"></div></div>
+    <div class="panel" id="p-mod"><h2>Models <span class="r" id="m-count"></span></h2><div class="cards" id="mods"></div></div>
+    <div class="panel" id="p-up"><h2>Upgrades &amp; hires</h2><div class="ups" id="ups"></div></div>
+    <div class="panel" id="p-log"><h2>Lab log</h2><ol class="log" id="log" role="log"></ol></div>
+   </div>
+  </div>
+ </section>
+</main>
+<div class="sr" aria-live="polite" id="live"></div>
+<div class="toasts" id="toasts"></div>
+<div class="paused" id="paused" hidden>PAUSED · press P</div>
+<div class="ov" id="ov" hidden></div>
+
+<script id="core">
+/* ---------- rules and simulation: no page access, so node can test it ---------- */
+const MT=(()=>{
+const KEY='modeltrainer.save.v1',DT=.1,L0=Math.log(10),OFFMAX=7200,DEBT=120,REG=6;
+// maxAcc is what a perfect run reaches with clean data; need = examples (thousands) before it stops overfitting quickly
+const SIZES=[
+ {n:'Tiny',p:'5M',acc:.74,need:15,cost:1,lat:8,tau:2,ep:8,tier:0},
+ {n:'Small',p:'60M',acc:.845,need:40,cost:2.5,lat:22,tau:1.8,ep:8,tier:0},
+ {n:'Medium',p:'400M',acc:.915,need:120,cost:4,lat:65,tau:1.4,ep:6,tier:1},
+ {n:'Large',p:'3B',acc:.962,need:350,cost:10,lat:180,tau:1,ep:4,tier:2},
+ {n:'Huge',p:'30B',acc:.986,need:1000,cost:25,lat:520,tau:.7,ep:3,tier:3}];
+const EPM=[.5,1,2],EPN=['Short','Normal','Long'];
+const TIERS=[{n:'Garage',rep:0},{n:'Startup',rep:12},{n:'Scale-up',rep:35},{n:'Frontier',rep:65}],GOAL=100;
+const GEN=[{n:'G1',spd:1,pw:1},{n:'G2',spd:2.5,pw:1.6},{n:'G3',spd:6,pw:2.5},{n:'G4',spd:15,pw:4}];
+const CAP=[40,120,350,1000,2500,5000];
+const APIB=[.8,2.5,9,30,100];
+const ACC=[[.55,.7],[.72,.84],[.85,.91],[.92,.96]],LAT=[[30,120],[25,150],[50,260],[140,700]],SAF=[[.6,.7],[.72,.82],[.82,.9],[.88,.94]],SAFP=[.2,.45,.7,.9];
+const PAY=[200,1300,6500,30000],REP=[2,3.5,6,9],DUE=[110,150,210,300];
+const JOBS=['collect','label','dedup'];
+const CLIENTS=['a bakery chain','a regional bank','a hospital network','a game studio','a logistics firm','a city council','an online shop','a law firm','a farm co-op','a news site','an airline','a university','an insurer','a streaming service','a solar installer','a car maker','a pet clinic','a hotel group'];
+const TASKS=[['sorts support emails',0],['flags spam reviews',0],['spots payment fraud',1],['flags urgent messages',1],['tags product photos',0],['answers policy questions',1],['predicts late deliveries',0],['summarises contracts',1],['spots defects in photos',0],['moderates chat',1],['routes phone calls',0],['reads scanned invoices',0],['checks forms for errors',1],['drafts replies to customers',1]];
+const HALL=['invented a refund policy','cited a court case that does not exist','made up a delivery date','quoted a price that was never real','gave a confident wrong answer','claimed a feature the product does not have'];
+const UPS=[
+ {id:'gpu',n:'GPU',d:'One more GPU in every cluster. Faster epochs, bigger power bill.',cost:l=>160*Math.pow(1.45,l-1),max:g=>4+4*g.tier,hw:1},
+ {id:'gen',n:'Newer GPUs',d:'Next chip generation: each GPU is 2.5× faster and runs models with less delay.',cost:l=>[2500,15000,80000][l],max:()=>3,tier:l=>l+1,hw:1},
+ {id:'cluster',n:'Cluster',d:'Another cluster with the same GPUs, so one more model can train at once.',cost:l=>[6000,40000,220000][l],max:()=>3,tier:l=>l+1,hw:1},
+ {id:'cool',n:'Cooling',d:'Better cooling wastes less power: bills −15% per level.',cost:l=>300*Math.pow(2.3,l),max:()=>4},
+ {id:'pipe',n:'Data pipeline',d:'Faster data jobs, bigger batches and more storage.',cost:l=>250*Math.pow(2.7,l),max:()=>5},
+ {id:'ckpt',n:'Checkpoints',d:'Save after every epoch and keep the model with the lowest val loss.',cost:()=>450,max:()=>1},
+ {id:'quant',n:'Quantization',d:'Store weights in fewer bits: models answer about 30% faster.',cost:l=>[1500,10000][l],max:()=>2,tier:()=>1},
+ {id:'de',n:'Data engineer',d:'Runs the data jobs for you whenever the bench is free.',cost:()=>1000,max:()=>1,sal:.6},
+ {id:'ml',n:'ML engineer',d:'Starts training runs, stops them when val loss rises, keeps the best checkpoint and evaluates new models.',cost:()=>3000,max:()=>1,tier:()=>1,sal:1.2},
+ {id:'sr',n:'Safety researcher',d:'Red-teams every evaluated model twice.',cost:()=>4500,max:()=>1,tier:()=>1,sal:1.5},
+ {id:'am',n:'Account manager',d:'Delivers models to matching contracts and keeps your best model on the API.',cost:()=>8000,max:()=>1,tier:()=>2,sal:2.5}];
+const UP=Object.fromEntries(UPS.map(u=>[u.id,u]));
+const NEWS=[
+ {k:'pow',m:1.6,d:60,txt:'Heatwave: power prices are up 60% for a minute.'},
+ {k:'pow',m:.6,d:60,txt:'A windy week floods the grid with cheap power: bills −40% for a minute.'},
+ {k:'traffic',m:.7,d:60,api:1,txt:'A rival lab launched a flashy model. Your API traffic drops 30% for a minute.'},
+ {k:'traffic',m:1.6,d:60,api:1,txt:'A demo of your model went viral. API traffic +60% for a minute.'},
+ {k:'gpu',m:.75,d:45,txt:'GPU prices dipped: hardware is 25% off for 45 s.'},
+ {k:'gpu',m:1.3,d:45,txt:'Chip shortage: hardware costs 30% more for 45 s.'},
+ {k:'pay',m:1.3,d:60,txt:'Conference season: new contracts pay 30% more for a minute.'},
+ {k:'hall',m:1.6,d:60,txt:'Regulators published AI guidance. Clients report hallucinations 60% more often for a minute.'},
+ {k:'leak',m:2,d:60,txt:'Another company’s data leak is in the news. Clients catch privacy leaks twice as often for a minute.'},
+ {k:'data',txt:'A big open dataset was released. Your next Collect brings double the data, half of it labelled.'},
+ {k:'grant',minRep:3,txt:'Cloud credit grant approved'},
+ {k:'rep',minRep:3,txt:'Your write-up on cleaning training data got shared widely: +1 reputation.'},
+ {k:'rush',txt:'End-of-quarter rush: a client is about to post a new contract.'}];
+
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const pct=x=>(x*100).toFixed(1)+'%';
+const fmtK=k=>k>=1000?(k/1000).toFixed(k>=10000?1:2)+'M':k>=10?Math.round(k)+'k':k.toFixed(1)+'k';
+const money=x=>{const a=Math.abs(x),s=x<0?'−$':'$';return a>=1e6?s+(a/1e6).toFixed(2)+'M':a>=1e4?s+(a/1e3).toFixed(1)+'k':s+Math.round(a)};
+const fmtS=s=>s<60?Math.max(1,Math.round(s))+' s':s<3600?Math.floor(s/60)+'m '+String(Math.round(s%60)).padStart(2,'0')+'s':Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m';
+function rng(g){g.rs=(g.rs+0x6D2B79F5)|0;let t=g.rs;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+const R=(g,a,b)=>a+(b-a)*rng(g),pick=(g,a)=>a[Math.floor(rng(g)*a.length)];
+function beat(g,kind,text){g.beats.push({t:Math.round(g.t*10)/10,kind,text});g.bn++;if(!g.keepAll&&g.beats.length>80)g.beats.splice(0,g.beats.length-80)}
+const newSlot=()=>({on:false,size:0,epi:1,ep:8,e:0,eSec:1,pts:[],best:-1,snap:null,pc:0,rise:0,lastE:0,prevV:9,kept:-1,name:''});
+function newGame(seed,quiet){seed=(seed>>>0)||1;
+ const g={v:1,seed,rs:seed|0,t:0,cash:250,rep:0,tier:0,won:false,wonT:0,over:false,why:'',
+  data:{n:12,lab:.45,dup:.25},job:null,intern:null,bonus:false,
+  slots:[newSlot()],cfg:{size:0,ep:1},sel:0,
+  models:[],nid:1,ver:[0,0,0,0,0],contracts:[],cid:1,nextC:5,reviews:[],
+  api:{mid:0,rate:0},up:{gpu:1,gen:0,cluster:0,cool:0,pipe:0,ckpt:0,quant:0,de:0,ml:0,sr:0,am:0},
+  fx:[],nextNews:22,debtT:-1,debtW:0,
+  st:{trained:0,shipped:0,contracts:0,incidents:0,earned:0,power:0,peak:0},beats:[],bn:0};
+ if(!quiet)beat(g,'start','Your lab opens: one GPU, a messy dataset and an intern. Clean the data, train a model, ship it.');
+ return g}
+
+/* ---------- derived numbers ---------- */
+const fx=(g,k)=>g.fx.reduce((a,f)=>f.k===k&&f.until>g.t?a*f.m:a,1);
+const compute=g=>g.up.gpu*GEN[g.up.gen].spd;
+const cap=g=>CAP[g.up.pipe];
+const salary=g=>.25+UPS.reduce((a,u)=>a+(u.sal&&g.up[u.id]?u.sal:0),0);
+const powMul=g=>(1-.15*g.up.cool)*fx(g,'pow');
+const slotPow=g=>g.up.gpu*GEN[g.up.gen].pw*.1*powMul(g);
+const idlePow=g=>g.up.gpu*g.slots.length*GEN[g.up.gen].pw*.015*powMul(g);
+const power=g=>idlePow(g)+g.slots.filter(s=>s.on).length*slotPow(g);
+const latOf=(g,i)=>SIZES[i].lat*Math.pow(.7,g.up.quant)/(1+.2*g.up.gen);
+const unlocked=(g,i)=>SIZES[i]&&SIZES[i].tier<=g.tier;
+const fitOf=(g,i)=>g.data.n*(1-g.data.dup)/SIZES[i].need;
+const useN=(g,i)=>Math.min(g.data.n,SIZES[i].need*2);// a run samples at most 2× what the size needs: more barely helps
+const epochSec=(g,i)=>Math.max(.6,SIZES[i].cost*useN(g,i)/15/compute(g));
+const epochsOf=(i,epi)=>Math.max(1,Math.round(SIZES[i].ep*EPM[epi]));
+const model=(g,id)=>g.models.find(m=>m.id===id)||null;
+const tierOf=rep=>TIERS.reduce((a,T,i)=>rep>=T.rep?i:a,0);
+const apiTarget=(g,m)=>m?APIB[m.size]*Math.pow(m.acc,4)*(1+g.rep/25)*fx(g,'traffic'):0;
+const autoSize=g=>{let b=0;for(let i=0;i<SIZES.length;i++)if(unlocked(g,i)&&fitOf(g,i)>=.75)b=i;return b};
+
+/* loss curves. x = epochs / tau. Validation loss bottoms out at a floor set by model size and label quality,
+   then climbs once the model starts memorising (sooner with less data). Accuracy is roughly e^(-val loss). */
+function curve(size,snap,x){const S=SIZES[size],r=snap.n*(1-snap.dup)/S.need;
+ const fV=-Math.log(S.acc)+.35*(1-snap.lab)+.3*Math.max(0,1-r)-.02*Math.min(1,Math.log2(Math.max(r,1))),fT=fV*.45;
+ const xs=1.5+1.5*Math.min(r,4),k=.02/Math.max(r,.25),o=Math.max(0,x-xs),ex=Math.exp(-x);
+ return [(fT+(L0-fT)*ex)/(1+4*k*o),fV+(L0-fV)*ex+k*o*o]}
+const accAt=(size,snap,x)=>Math.exp(-curve(size,snap,x)[1]);
+
+/* ---------- data jobs ---------- */
+function canJob(g,kind){const d=g.data;
+ if(kind==='collect'&&d.n>=cap(g)-.05)return 'Storage is full. A better data pipeline holds more.';
+ if(kind==='label'&&d.lab>=.985)return 'Everything is labelled already.';
+ if(kind==='dedup'&&d.dup<.01)return 'No duplicates left to remove.';return ''}
+const jobDur=(g,kind)=>({collect:3.2,label:3,dedup:3.6}[kind])/(1+.25*g.up.pipe);
+function startJob(g,kind){if(g.over||!JOBS.includes(kind))return {ok:false,why:''};
+ if(g.job){if(g.job.kind!==kind)return {ok:false,why:'The data bench is busy. Click the running job to help it along.'};g.job.p=Math.min(1,g.job.p+.18);return {ok:true,push:true}}
+ const w=canJob(g,kind);if(w)return {ok:false,why:w};g.job={kind,p:0,dur:jobDur(g,kind)};return {ok:true}}
+function applyJob(g,kind,f,who){const d=g.data,C=cap(g);let txt;
+ if(kind==='collect'&&d.n<C-.05){const big=g.bonus;g.bonus=false;const a=Math.min(C*.1*f*(big?2:1),C-d.n),nl=big?.5:.1,nd=big?.1:.3;
+  d.lab=(d.lab*d.n+nl*a)/(d.n+a);d.dup=(d.dup*d.n+nd*a)/(d.n+a);d.n+=a;txt=`collected ${fmtK(a)} new examples${big?' from the open dataset':', mostly unlabelled'}`}
+ else if(kind==='dedup'&&d.dup>=.005){const D=d.n*d.dup,rm=D*.65;d.n-=rm;d.dup=D*.35/d.n;txt=`removed ${fmtK(rm)} duplicates and personal records (${pct(d.dup)} left)`}
+ else{const b=d.lab;d.lab=Math.min(f<1?Math.max(b,.75):.99,(d.lab*d.n+C*.14*f)/d.n);/* the intern only manages the easy 75% */txt=d.lab-b>.002?`labelled ${fmtK((d.lab-b)*d.n)} examples (${pct(d.lab)} labelled)`:`re-checked old labels for drift (${pct(d.lab)} labelled)`}
+ beat(g,'data',`${who} ${txt}.`)}
+function internPick(g){const d=g.data;if(d.lab<.75)return 'label';if(d.dup>.15)return 'dedup';if(d.n<cap(g)*.6)return 'collect';return 'label'}
+const dePick=g=>{const d=g.data;return d.lab<.9?'label':d.dup>.06?'dedup':d.n<cap(g)*.98?'collect':'label'}
+
+/* ---------- training ---------- */
+function startTrain(g,si,size,epi){const s=g.slots[si];if(g.over||!s)return {ok:false,why:''};
+ if(s.on)return {ok:false,why:'That cluster is already training. Stop it first.'};
+ if(!unlocked(g,size))return {ok:false,why:SIZES[size]?`${SIZES[size].n} models unlock at the ${TIERS[SIZES[size].tier].n} stage.`:''};
+ epi=clamp(epi|0,0,2);const S=SIZES[size],d=g.data;
+ Object.assign(s,{on:true,size,epi,ep:epochsOf(size,epi),e:0,eSec:epochSec(g,size),pts:[],best:-1,snap:{n:useN(g,size),lab:d.lab,dup:d.dup},pc:0,rise:0,lastE:0,prevV:9,kept:-1,name:`${S.n}-${g.ver[size]+1}`});
+ addPt(g,s,0);beat(g,'train',`Training ${s.name} (${S.p} parameters) for ${s.ep} epochs on ${fmtK(s.snap.n)} examples. About ${fmtS(s.ep*s.eSec)}.`);return {ok:true}}
+function addPt(g,s,e){const [lt,lv]=curve(s.size,s.snap,e/SIZES[s.size].tau);
+ const p={e,t:lt*(1+R(g,-.015,.015)),v:lv*(1+R(g,-.025,.025))};s.pts.push(p);
+ if(s.best<0||p.v<s.pts[s.best].v)s.best=s.pts.length-1;
+ if(s.pts.length>400){const keep=s.pts.filter((q,i)=>i%2===0||i===s.best||i===s.pts.length-1),b=s.pts[s.best];s.pts=keep;s.best=keep.indexOf(b)}}
+function epochDone(g,si,s){const p=s.pts[s.pts.length-1],isBest=s.best===s.pts.length-1;
+ if(p.v>s.prevV*1.01)s.rise++;else s.rise=0;s.prevV=p.v;
+ if(s.rise===2){beat(g,'overfit',`${s.name}: val loss rose two epochs in a row while train loss keeps falling. It is memorising the training set (overfitting).`);
+  if(g.up.ml){finishTrain(g,si,'early');return}}
+ else beat(g,'epoch',`${s.name} epoch ${s.lastE}/${s.ep}: train loss ${p.t.toFixed(3)}, val loss ${p.v.toFixed(3)}${isBest?' (best so far)':''}.`)}
+function finishTrain(g,si,why){const s=g.slots[si];if(!s||!s.on)return null;
+ const keepBest=(g.up.ckpt||g.up.ml)&&s.best>=0,e=keepBest?s.pts[s.best].e:s.e,S=SIZES[s.size];
+ s.on=false;s.kept=e;g.ver[s.size]++;g.st.trained++;
+ const m={id:g.nid++,size:s.size,name:s.name,acc:accAt(s.size,s.snap,e/S.tau),lab:s.snap.lab,dup:s.snap.dup,meas:-1,lat:0,saf:clamp(.42+.38*s.snap.lab-.12*s.snap.dup,.2,.9),rt:0,job:null,dep:false,t:g.t,ep:e};
+ let drop='';if(g.models.length>=REG){const c=g.models.filter(x=>!x.dep&&!x.job).sort((a,b)=>a.acc-b.acc)[0]||g.models.find(x=>!x.dep);if(c){g.models=g.models.filter(x=>x!==c);drop=` Registry full: archived ${c.name}.`}}
+ g.models.push(m);
+ beat(g,'trained',`${m.name} finished${why==='stop'?' (stopped by you)':why==='early'?' (stopped early by your ML engineer)':''}. Kept the weights from epoch ${e.toFixed(1)}${keepBest?' (best val loss)':''}. Evaluate it to see how good it is.${drop}`);
+ return m}
+function stopTrain(g,si){const s=g.slots[si];if(!s||!s.on)return {ok:false,why:'Nothing is training there.'};if(s.e<.3)return {ok:false,why:'Let it run for at least a moment first.'};finishTrain(g,si,'stop');return {ok:true}}
+
+/* ---------- models ---------- */
+function evalModel(g,id){const m=model(g,id);if(!m||g.over)return {ok:false,why:''};if(m.job)return {ok:false,why:'That model is busy.'};if(m.meas>=0)return {ok:false,why:'Already evaluated.'};
+ m.job={k:'eval',p:0,dur:3+m.size*.8};return {ok:true}}
+function redTeam(g,id){const m=model(g,id);if(!m||g.over)return {ok:false,why:''};if(m.job)return {ok:false,why:'That model is busy.'};if(m.meas<0)return {ok:false,why:'Evaluate it first.'};if(m.rt>=3)return {ok:false,why:'Three red-team passes is the most that helps.'};
+ m.job={k:'rt',p:0,dur:5+m.size*1.2};return {ok:true}}
+function jobDone(g,m){const k=m.job.k;m.job=null;
+ if(k==='eval'){m.lat=latOf(g,m.size);m.meas=clamp(m.acc+m.dup*(1-m.acc)*.7+R(g,-.008,.008),.1,.999);
+  beat(g,'eval',`${m.name} scored ${pct(m.meas)} on the benchmark and answers in ${Math.round(m.lat)} ms.${m.dup>.12?` Its data was ${pct(m.dup)} duplicates, so some test questions were seen in training: the real score is probably lower.`:''}`)}
+ else{const n=Math.round(R(g,4,16)*(1-m.saf)*10)+1;m.saf+=(1-m.saf)*.45;m.rt++;beat(g,'safety',`Red team pass ${m.rt} on ${m.name}: found and patched ${n} ways to make it misbehave. Safety ${pct(m.saf)}.`)}}
+function delModel(g,id){const m=model(g,id);if(!m)return {ok:false,why:''};if(m.dep)g.api.mid=0;g.models=g.models.filter(x=>x!==m);return {ok:true}}
+function qualifies(g,m,c){if(!m||!c)return 'Missing';if(m.job)return 'Busy';if(m.meas<0)return 'Evaluate it first';if(m.meas<c.acc)return `Needs ${pct(c.acc)} accuracy`;
+ if(c.lat&&m.lat>c.lat)return `Needs answers in ${c.lat} ms`;if(c.saf&&!m.rt)return 'Needs a red-team safety test';if(c.saf&&m.saf<c.saf)return `Needs ${pct(c.saf)} safety`;return ''}
+const matches=(g,c)=>g.models.filter(m=>!qualifies(g,m,c)).sort((a,b)=>a.meas-b.meas);
+function deliver(g,cid,mid){const c=g.contracts.find(x=>x.id===cid);if(!c||g.over)return {ok:false,why:''};
+ const m=mid?model(g,mid):matches(g,c)[0];if(!m)return {ok:false,why:'No evaluated model meets this contract yet.'};const q=qualifies(g,m,c);if(q)return {ok:false,why:q};
+ g.st.shipped++;g.contracts=g.contracts.filter(x=>x!==c);if(m.dep)g.api.mid=0;g.models=g.models.filter(x=>x!==m);
+ g.reviews.push({t:g.t+R(g,8,14),c,m});beat(g,'ship',`Shipped ${m.name} to ${c.client}. They pay ${money(c.pay)} after testing it, in a few seconds.`);return {ok:true,m,c}}
+function deploy(g,id){const m=model(g,id);if(!m||g.over)return {ok:false,why:''};if(m.meas<0)return {ok:false,why:'Evaluate it first.'};
+ if(g.api.mid===id)return {ok:false,why:'Already on the API.'};const old=model(g,g.api.mid);if(old)old.dep=false;m.dep=true;g.api.mid=id;
+ beat(g,'deploy',`${m.name} now serves API customers${old?`, replacing ${old.name}`:''}. Income grows as users find it.`);return {ok:true}}
+function review(g,r){const {c,m}=r,u=rng(g),pL=m.dup*.3*(1+.25*m.size)*fx(g,'leak'),pH=(1-m.saf)*.45*c.sens*fx(g,'hall');
+ if(u<pL){const rep=Math.round(2+c.tier*1.5),fine=Math.round(c.pay*.25);g.rep=Math.max(0,g.rep-rep);g.cash-=fine;g.st.incidents++;
+  beat(g,'incident',`Privacy leak! ${m.name} repeated personal details from its training data to ${c.client}. No payment, a ${money(fine)} fine and −${rep} reputation. Dedup & scrub prevents this.`)}
+ else if(m.acc<c.acc-.004){g.rep=Math.max(0,g.rep-1);g.st.incidents++;
+  beat(g,'incident',`${c.client} measured ${pct(m.acc)} on their own data, not the ${pct(m.meas)} you reported${m.dup>.05?': duplicates leaked test answers into training':''}. They won’t pay, and −1 reputation.`)}
+ else if(rng(g)<pH){const half=Math.round(c.pay*.5);g.rep=Math.max(0,g.rep-c.rep);g.cash+=half;g.st.earned+=half;g.st.incidents++;
+  beat(g,'incident',`Hallucination in front of ${c.client}: ${m.name} ${pick(g,HALL)}. They pay only half (${money(half)}), −${c.rep} reputation. Red-teaming makes this rarer.`)}
+ else{g.rep+=c.rep;g.cash+=c.pay;g.st.earned+=c.pay;g.st.contracts++;beat(g,'review',`${c.client} is happy with ${m.name}: +${money(c.pay)} and +${c.rep} reputation.`)}}
+
+/* ---------- contracts ---------- */
+const reqText=c=>`accuracy ≥ ${pct(c.acc)}${c.lat?`, answers in ≤ ${c.lat} ms`:''}${c.saf?`, safety ≥ ${pct(c.saf)}`:''}`;
+function genContract(g){let T=g.tier;if(T>0&&rng(g)<.3)T--;
+ const [a0,a1]=ACC[T],q=rng(g),acc=Math.round((a0+(a1-a0)*q)*1000)/1000,tk=pick(g,TASKS);
+ let lat=0;if(rng(g)<.5){const [l0,l1]=LAT[T];lat=Math.round((l0+(l1-l0)*rng(g))/5)*5;if(!SIZES.some(S=>S.tier<=T&&S.acc*.985>=acc&&S.lat*.49/1.6<=lat))lat=0}
+ let saf=0;if(rng(g)<SAFP[T]*(tk[1]?1.3:.7)){const [s0,s1]=SAF[T];saf=Math.round((s0+(s1-s0)*rng(g))*100)/100}
+ const pay=Math.round(PAY[T]*(1+.6*q+(lat?.25:0)+(saf?.3:0))*R(g,.85,1.15)*fx(g,'pay')/5)*5,rep=Math.max(1,Math.round(REP[T]*(1+.4*q)*R(g,.85,1.15)));
+ return {id:g.cid++,client:pick(g,CLIENTS),task:tk[0],acc,lat,saf,pay,rep,sens:tk[1]?1.4:.7,exp:g.t+Math.round(DUE[T]*R(g,.85,1.2)),tier:T,warn:false,t0:g.t}}
+function news(g){const ok=NEWS.filter(n=>(!n.api||g.api.mid)&&(!n.minRep||g.rep>=n.minRep)&&!(n.d&&g.fx.some(f=>f.k===n.k&&f.until>g.t))),n=pick(g,ok);let txt=n.txt;
+ if(n.d)g.fx.push({k:n.k,m:n.m,until:g.t+n.d,n:n.txt.split(/[:.]/)[0]});
+ else if(n.k==='data')g.bonus=true;else if(n.k==='rep')g.rep+=1;else if(n.k==='rush')g.nextC=Math.min(g.nextC,g.t+3);
+ else if(n.k==='grant'){const a=Math.round(Math.max(100,PAY[g.tier]*.4));g.cash+=a;txt+=`: +${money(a)}.`}
+ beat(g,'news',txt)}
+
+/* ---------- automation ---------- */
+function automate(g){const u=g.up;
+ if(u.ml){g.slots.forEach((s,i)=>{if(!s.on)startTrain(g,i,autoSize(g),u.ckpt?2:1)});for(const m of g.models)if(m.meas<0&&!m.job)evalModel(g,m.id)}
+ if(u.sr)for(const m of g.models)if(m.meas>=0&&m.rt<2&&!m.job&&!m.dep)redTeam(g,m.id);
+ if(u.am){for(const c of [...g.contracts]){const ms=matches(g,c);if(ms.length)deliver(g,c.id,ms[0].id)}
+  const best=g.models.filter(m=>m.meas>=0&&!m.job).sort((a,b)=>b.acc*(1+b.saf)-a.acc*(1+a.saf))[0],cur=model(g,g.api.mid);
+  if(best&&(!cur||best.acc*(1+best.saf)>cur.acc*(1+cur.saf)*1.02))deploy(g,best.id)}}
+
+/* ---------- upgrades ---------- */
+function upState(g,id){const u=UP[id];if(!u)return null;const lv=g.up[id],max=u.max(g),maxed=lv>=max,need=!maxed&&u.tier?Math.min(3,u.tier(lv)):0;
+ return {lv,max,cost:maxed?0:Math.round(u.cost(lv)*(u.hw?fx(g,'gpu'):1)),lock:need>g.tier?`Unlocks at ${TIERS[need].n}`:'',maxed}}
+function buy(g,id){const s=upState(g,id);if(!s||g.over)return {ok:false,why:''};if(s.lock)return {ok:false,why:s.lock+'.'};
+ if(s.maxed)return {ok:false,why:id==='gpu'&&s.lv<16?`Reach ${TIERS[Math.min(3,g.tier+1)].n} to fit more GPUs.`:'Already maxed.'};if(g.cash<s.cost)return {ok:false,why:`Needs ${money(s.cost)}.`};
+ g.cash-=s.cost;g.up[id]++;if(id==='cluster')g.slots.push(newSlot());
+ const u=UP[id];beat(g,'buy',u.sal?`Hired a ${u.n.toLowerCase()} (${money(u.sal)}/s salary). ${u.d}`:`Bought ${u.n.toLowerCase()}${u.max(g)>1?` (level ${g.up[id]})`:''}.`);return {ok:true,cost:s.cost}}
+
+/* ---------- one tick of the world ---------- */
+function step(g,dt){if(g.over)return;dt=Math.min(dt,.5);g.t+=dt;const t=g.t;
+ g.fx=g.fx.filter(f=>f.until>t);
+ const pw=power(g),cost=(pw+salary(g))*dt;g.cash-=cost;g.st.power+=pw*dt;
+ const am=model(g,g.api.mid),tgt=apiTarget(g,am);g.api.rate+=(tgt-g.api.rate)*(1-Math.exp(-dt/20));if(!am&&g.api.rate<.01)g.api.rate=0;g.cash+=g.api.rate*dt;g.st.earned+=g.api.rate*dt;
+ if(am&&rng(g)<(1-am.saf)*.0025*fx(g,'hall')*dt){g.api.rate*=.6;g.rep=Math.max(0,g.rep-1);g.st.incidents++;beat(g,'incident',`An API user caught ${am.name} hallucinating: it ${pick(g,HALL)}. Traffic dips, −1 reputation.`)}
+ g.data.lab*=Math.exp(-.0008*dt);// labels slowly go stale as the world changes (data drift)
+ if(!g.job&&g.up.de){const k=dePick(g);if(!canJob(g,k))g.job={kind:k,p:0,dur:jobDur(g,k)}}
+ if(g.job){g.job.p+=dt/g.job.dur;if(g.job.p>=1){const k=g.job.kind;g.job=null;applyJob(g,k,1,g.up.de?'Data engineer':'You')}}
+ if(!g.intern)g.intern={kind:internPick(g),p:0,dur:R(g,3.8,4.8)};
+ g.intern.p+=dt/g.intern.dur;if(g.intern.p>=1){const k=g.intern.kind;g.intern=null;applyJob(g,k,.35,'Intern')}
+ g.slots.forEach((s,si)=>{if(!s.on)return;s.e=Math.min(s.ep,s.e+dt/s.eSec);s.pc+=dt;
+  if(s.pc>=1||s.e>=s.ep){s.pc=Math.max(0,s.pc-1);addPt(g,s,s.e)}
+  const fe=Math.floor(s.e+1e-9);if(fe>s.lastE&&s.e<s.ep-1e-9){s.lastE=fe;epochDone(g,si,s)}
+  if(s.on&&s.e>=s.ep-1e-9){s.lastE=s.ep;finishTrain(g,si,'done')}});
+ for(const m of [...g.models])if(m.job){m.job.p+=dt/m.job.dur;if(m.job.p>=1)jobDone(g,m)}
+ automate(g);
+ if(t>=g.nextC){if(g.contracts.length<4){const c=genContract(g);g.contracts.push(c);beat(g,'contract',`New contract: ${c.client} wants a model that ${c.task}. Needs ${reqText(c)}. Pays ${money(c.pay)}.`);g.nextC=t+R(g,13,21)}else g.nextC=t+5}
+ for(const c of [...g.contracts]){const left=c.exp-t;if(!c.warn&&left<=15){c.warn=true;beat(g,'deadline',`${c.client}'s offer expires in 15 s.`)}
+  if(left<=0){g.contracts=g.contracts.filter(x=>x!==c);beat(g,'expired',`${c.client} stopped waiting and hired someone else.`)}}
+ for(const r of g.reviews.filter(r=>t>=r.t)){g.reviews=g.reviews.filter(x=>x!==r);review(g,r)}
+ if(t>=g.nextNews){news(g);g.nextNews=t+R(g,15,25)}
+ while(g.tier<3&&g.rep>=TIERS[g.tier+1].rep){g.tier++;beat(g,'tier',`Your lab is now a ${TIERS[g.tier].n}! ${['','Medium models, ML and safety hires, quantization and a second cluster unlocked.','Large models, the account manager and faster chips unlocked.','Huge models unlocked. 100 reputation makes you a frontier lab.'][g.tier]}`)}
+ g.st.peak=Math.max(g.st.peak,g.rep);
+ if(g.rep>=GOAL&&!g.won){g.won=true;g.wonT=t;beat(g,'win',`100 reputation: your lab is a frontier lab! Took ${fmtS(t)}.`)}
+ if(g.cash<0){if(g.debtT<0){g.debtT=t;g.debtW=0;beat(g,'debt',`Cash ran out. Get back above $0 within ${DEBT} s or the bank closes the lab.`)}
+  const left=DEBT-(t-g.debtT),w=[60,30,10].filter(x=>left<=x).length;if(w>g.debtW){g.debtW=w;beat(g,'debt',`${Math.ceil(left)} s left to get back above $0.`)}
+  if(left<=0){g.over=true;g.why='The bank closed your lab after two minutes in debt.';beat(g,'over',g.why)}}
+ else if(g.debtT>=0){g.debtT=-1;beat(g,'debt','Back above $0. The bank relaxes.')}}
+
+/* ---------- time away: closed form, capped at 2 h, never replayed tick by tick ---------- */
+function offline(g,sec){sec=clamp(+sec||0,0,OFFMAX);if(sec<5||g.over)return null;const c0=g.cash,sum={sec,rev:0,cost:0,trained:[],done:0};
+ const am=model(g,g.api.mid),tgt=apiTarget(g,am),r0=g.api.rate,ek=Math.exp(-sec/20);
+ sum.rev=tgt*sec+(r0-tgt)*20*(1-ek);g.api.rate=tgt+(r0-tgt)*ek;
+ sum.cost=(idlePow(g)+salary(g))*sec;
+ g.slots.forEach((s,si)=>{if(!s.on)return;const S=SIZES[s.size];let end=Math.min(s.ep,s.e+sec/s.eSec);
+  if(g.up.ml){let prev=curve(s.size,s.snap,Math.max(0,s.lastE)/S.tau)[1],rise=0;for(let e=s.lastE+1;e<=Math.floor(end);e++){const v=curve(s.size,s.snap,e/S.tau)[1];rise=v>prev*1.01?rise+1:0;prev=v;if(rise>=2){end=e;break}}}
+  const a=(end-s.e)*s.eSec,n=Math.min(40,Math.ceil(end-s.e)*4);sum.cost+=slotPow(g)*a;
+  for(let i=1;i<=n;i++)addPt(g,s,s.e+(end-s.e)*i/n);s.e=end;s.lastE=Math.floor(end);
+  if(end>=s.ep-1e-9||g.up.ml&&end<s.ep){const m=finishTrain(g,si,end<s.ep?'early':'done');if(m)sum.trained.push(m.name)}});
+ for(const m of g.models)if(m.job){jobDone(g,m);sum.done++}
+ const d=g.data,C=cap(g),J=.35/4.3+(g.up.de?(1+.25*g.up.pipe)/3.3:0);// full-size data jobs per second
+ d.n=Math.min(C,d.n+C*.1*J/3*sec);d.lab=.95+(d.lab-.95)*Math.exp(-J/3*.14*C/d.n*sec);d.dup=.05+(d.dup-.05)*Math.exp(-J/3*.65*sec);
+ g.t+=sec;g.contracts=g.contracts.filter(c=>c.exp>g.t+20);for(const r of g.reviews.splice(0))review(g,r);
+ g.fx=g.fx.filter(f=>f.until>g.t);g.nextC=g.t+3;g.nextNews=g.t+12;g.job=null;g.intern=null;
+ const rd=g.cash-c0,lim=Math.max(0,c0)*.25;let net=sum.rev-sum.cost;// rd: reviews that came in
+ if(net<-lim){sum.cost=sum.rev+lim;sum.dim=true;net=-lim}// power-save: time away never costs more than a quarter of your cash
+ g.cash=c0>=0?Math.max(0,c0+net+rd):Math.max(c0,c0+net+rd);if(g.cash>=0)g.debtT=-1;
+ automate(g);return sum}
+
+/* ---------- saves: fix() repairs anything missing or broken ---------- */
+const newStats=()=>({runs:0,wins:0,bestRep:0,fastWin:0,contracts:0,shipped:0,trained:0,incidents:0});
+const newSave=()=>({v:1,g:null,stats:newStats(),set:{},last:0});
+function mold(def,raw){if(Array.isArray(def))return Array.isArray(raw)?raw:def.slice();
+ if(def&&typeof def==='object'){const o={},r=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};for(const k in def)o[k]=mold(def[k],r[k]);return o}
+ if(typeof def==='number')return typeof raw==='number'&&isFinite(raw)?raw:def;
+ if(typeof def==='boolean')return typeof raw==='boolean'?raw:def;
+ if(typeof def==='string')return typeof raw==='string'?raw.slice(0,400):def;return def}
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x),arr=x=>Array.isArray(x)?x.filter(isObj):[];
+const T_MODEL={id:0,size:0,name:'Model',acc:.5,lab:.5,dup:0,meas:-1,lat:0,saf:.5,rt:0,dep:false,t:0,ep:0},T_CON={id:0,client:'a client',task:'sorts emails',acc:.6,lat:0,saf:0,pay:100,rep:1,sens:1,exp:0,tier:0,warn:false,t0:0};
+const UMAX={gpu:16,gen:3,cluster:3,cool:4,pipe:5,ckpt:1,quant:2,de:1,ml:1,sr:1,am:1};
+function fixModel(x){const m=mold(T_MODEL,x);m.size=clamp(Math.round(m.size),0,4);m.acc=clamp(m.acc,.05,.999);m.dup=clamp(m.dup,0,.95);m.lab=clamp(m.lab,0,1);m.saf=clamp(m.saf,0,.999);m.rt=clamp(Math.round(m.rt),0,3);
+ m.meas=m.meas<0?-1:clamp(m.meas,.05,.999);m.job=isObj(x.job)&&['eval','rt'].includes(x.job.k)?{k:x.job.k,p:clamp(+x.job.p||0,0,1),dur:clamp(+x.job.dur||3,.5,60)}:null;if(m.job&&m.job.k==='rt'&&m.meas<0)m.job=null;return m}
+function fixGame(raw){if(!isObj(raw))return null;const g=mold(newGame(1,true),raw);
+ g.seed=(g.seed>>>0)||1;g.rs=g.rs|0;for(const k in UMAX)g.up[k]=clamp(Math.floor(g.up[k]),k==='gpu'?1:0,UMAX[k]);
+ g.cash=clamp(g.cash,-1e12,1e15);g.rep=clamp(g.rep,0,1e6);g.tier=clamp(Math.max(tierOf(g.rep),Math.floor(g.tier)),0,3);g.t=Math.max(0,g.t);
+ const d=g.data;d.n=clamp(d.n,.5,cap(g));d.lab=clamp(d.lab,0,.99);d.dup=clamp(d.dup,0,.9);
+ const fj=j=>isObj(j)&&JOBS.includes(j.kind)?{kind:j.kind,p:clamp(+j.p||0,0,1),dur:clamp(+j.dur||3,.3,30)}:null;g.job=fj(raw.job);g.intern=fj(raw.intern);
+ g.cfg.size=clamp(Math.round(g.cfg.size),0,4);g.cfg.ep=clamp(Math.round(g.cfg.ep),0,2);
+ const rs=Array.isArray(raw.slots)?raw.slots:[];g.slots=[];for(let i=0;i<=g.up.cluster;i++){const r=isObj(rs[i])?rs[i]:{},s=mold(newSlot(),r);
+  s.size=clamp(Math.round(s.size),0,4);s.epi=clamp(Math.round(s.epi),0,2);s.ep=clamp(Math.round(s.ep),1,40);s.e=clamp(s.e,0,s.ep);s.eSec=clamp(s.eSec,.3,1e6);s.lastE=clamp(Math.floor(s.lastE),0,s.ep);
+  s.pts=arr(r.pts).slice(-400).map(p=>mold({e:0,t:1,v:1},p));s.best=s.pts.length?clamp(Math.floor(s.best),0,s.pts.length-1):-1;
+  s.snap=isObj(r.snap)?{n:clamp(+r.snap.n||1,.5,1e5),lab:clamp(+r.snap.lab||0,0,1),dup:clamp(+r.snap.dup||0,0,.95)}:null;if(s.on&&(!s.snap||!s.pts.length))s.on=false;g.slots.push(s)}
+ g.sel=clamp(Math.floor(g.sel),0,g.slots.length-1);
+ const ids=new Set();g.models=arr(raw.models).map(fixModel).filter(m=>m.id>0&&!ids.has(m.id)&&ids.add(m.id)).slice(0,REG);
+ if(!model(g,g.api.mid))g.api.mid=0;g.models.forEach(m=>m.dep=m.id===g.api.mid);g.api.rate=clamp(g.api.rate,0,1e9);
+ g.contracts=arr(raw.contracts).map(c=>mold(T_CON,c)).slice(0,4);
+ g.reviews=arr(raw.reviews).filter(r=>isObj(r.c)&&isObj(r.m)).map(r=>({t:+r.t||0,c:mold(T_CON,r.c),m:fixModel(r.m)})).slice(0,10);
+ g.fx=arr(raw.fx).map(f=>mold({k:'pow',m:1,until:0,n:''},f)).filter(f=>f.m>0&&f.m<5);
+ g.beats=arr(raw.beats).map(b=>mold({t:0,kind:'',text:''},b)).slice(-80);g.bn=Math.max(g.bn,g.beats.length);
+ const rv=Array.isArray(raw.ver)?raw.ver:[];g.ver=[0,1,2,3,4].map(i=>Math.max(0,Math.floor(+rv[i]||0)));
+ g.nid=Math.max(Math.floor(g.nid),1,...g.models.map(m=>m.id+1),...g.reviews.map(r=>r.m.id+1));g.cid=Math.max(Math.floor(g.cid),1,...g.contracts.map(c=>c.id+1));
+ for(const k in g.st)g.st[k]=Math.max(0,g.st[k]);return g}
+function fix(s){if(!isObj(s))return newSave();const o=newSave();o.stats=mold(newStats(),s.stats);for(const k in o.stats)o.stats[k]=Math.max(0,o.stats[k]);
+ o.last=typeof s.last==='number'&&isFinite(s.last)?s.last:0;try{o.g=fixGame(s.g)}catch(e){o.g=null}return o}
+
+return {KEY,DT,L0,SIZES,EPM,EPN,TIERS,GOAL,GEN,CAP,UPS,UP,JOBS,OFFMAX,DEBT,REG,pct,fmtK,money,fmtS,clamp,
+ newGame,newSave,newStats,fix,fixGame,step,offline,beat,startJob,canJob,startTrain,stopTrain,evalModel,redTeam,delModel,deliver,deploy,qualifies,matches,
+ buy,upState,curve,accAt,compute,cap,power,salary,slotPow,latOf,unlocked,fitOf,epochSec,epochsOf,model,tierOf,autoSize,reqText,apiTarget,fx}})();
+if(typeof module!=='undefined')module.exports=MT;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const {money,pct,fmtK,fmtS,SIZES,TIERS}=MT;
+let S;try{S=MT.fix(JSON.parse(localStorage.getItem(MT.KEY)))}catch(e){S=MT.newSave()}
+const save=()=>{if(S.g)S.last=Date.now();try{localStorage.setItem(MT.KEY,JSON.stringify(S))}catch(e){}};
+let G=S.g,scr='title',paused=false,seenBn=G?G.bn:0,acc=0,last=0,hiddenAt=0,dirty=true,saveT=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-title').hidden=id!=='title';$('#s-play').hidden=id!=='play';$('#b-menu').hidden=id!=='play';$('#b-pause').hidden=id!=='play';
+ if(id==='title'){paused=false;drawTitle()}pauseUI();dirty=true}
+function drawTitle(){const t=S.stats,live=G&&!G.over;$('#b-cont').hidden=!live;
+ $('#b-new').innerHTML=`<kbd>N</kbd>${live?'Start over':'New lab'}`;$('#b-new').className='btn'+(live?'':' pri');
+ $('#lstats').innerHTML=t.runs?`Labs started <b>${t.runs}</b> · frontier labs <b>${t.wins}</b>${t.fastWin?` (fastest ${fmtS(t.fastWin)})`:''} · best reputation <b>${Math.floor(t.bestRep)}</b> · happy clients <b>${t.contracts}</b> · models trained <b>${t.trained}</b>`+
+  (live?`<br>Current lab: ${TIERS[G.tier].n}, ${money(G.cash)}, reputation ${Math.floor(G.rep)}.`:''):'No labs yet. Your first one is waiting.'}
+$('#b-cont').onclick=()=>go('play');
+$('#b-new').onclick=()=>{if(G&&!G.over&&!confirm('Close your current lab and start a new one?'))return;newLab()};
+$('#b-menu').onclick=()=>{save();go('title')};
+function newLab(){G=S.g=MT.newGame((Math.random()*2**32)>>>0);S.stats.runs++;seenBn=0;$('#log').innerHTML='';$('#ov').hidden=true;save();go('play');drain()}
+
+/* ---------- pause ---------- */
+function setPause(p){paused=p;pauseUI()}
+function pauseUI(){$('#paused').hidden=!(paused&&scr==='play');$('#b-pause').innerHTML=`<kbd>P</kbd>${paused?'Resume':'Pause'}`}
+$('#b-pause').onclick=()=>setPause(!paused);
+
+/* ---------- actions ---------- */
+function act(a){if(!G||G.over)return;const [k,v]=a.split(':'),n=+v;let r={ok:true};
+ if(k==='job')r=MT.startJob(G,v);else if(k==='size'){if(MT.unlocked(G,n))G.cfg.size=n;else r={ok:false,why:`${SIZES[n].n} models unlock at the ${TIERS[SIZES[n].tier].n} stage.`}}
+ else if(k==='ep')G.cfg.ep=n;else if(k==='slot')G.sel=n;else if(k==='train')r=MT.startTrain(G,G.sel,G.cfg.size,G.cfg.ep);else if(k==='stop')r=MT.stopTrain(G,G.sel);
+ else if(k==='eval')r=MT.evalModel(G,n);else if(k==='rt')r=MT.redTeam(G,n);else if(k==='dep')r=MT.deploy(G,n);
+ else if(k==='del'){const m=MT.model(G,n);if(m&&confirm(`Delete ${m.name}? You can always train another.`))r=MT.delModel(G,n);else return}
+ else if(k==='deliver')r=MT.deliver(G,n);else if(k==='buy')r=MT.buy(G,v);
+ if(!r.ok&&r.why){toast(r.why,'k-bad');say(r.why)}
+ dirty=true;drain();render();save()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act)});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.closest&&e.target.closest('input,textarea,select')))return;const k=e.key.toLowerCase();
+ if(!$('#ov').hidden){if(k==='escape'&&$('#ov').dataset.close==='1')closeOv();return}
+ if(scr==='title'){if(k==='enter'&&G&&!G.over&&e.target===document.body){go('play');e.preventDefault()}else if(k==='n')$('#b-new').click();return}
+ if(k==='p'||k==='escape'){setPause(!paused);e.preventDefault();return}
+ if(paused||!G)return;
+ const map={'1':'job:collect','2':'job:label','3':'job:dedup',t:'train',s:'stop'};
+ if(map[k]){act(map[k]);e.preventDefault();return}
+ if(k==='e'){const m=G.models.find(m=>m.meas<0&&!m.job);if(m)act('eval:'+m.id);else say('No model is waiting for evaluation.');return}
+ if(k==='r'){const m=G.models.filter(m=>m.meas>=0&&!m.job&&m.rt<3).sort((a,b)=>b.meas-a.meas)[0];if(m)act('rt:'+m.id);else say('No evaluated model can be red-teamed right now.');return}
+ if(k==='d'){const c=G.contracts.find(c=>MT.matches(G,c).length);if(c)act('deliver:'+c.id);else say('No model meets any contract yet.');return}
+ if(k==='['||k===']'){let i=G.cfg.size+(k===']'?1:-1);if(i>=0&&i<5&&MT.unlocked(G,i))act('size:'+i)}});
+
+/* ---------- beats: every one shows in the log; the bigger ones also pop a toast ---------- */
+const KCLS={data:'',epoch:'k-ac',train:'k-ac',trained:'k-good',overfit:'k-bad',eval:'k-vi',safety:'k-vi',contract:'k-cy',deadline:'k-bad',expired:'k-bad',ship:'k-good',review:'k-good',
+ incident:'k-bad',news:'k-ac',deploy:'k-cy',buy:'k-ac',tier:'k-good',win:'k-good',debt:'k-bad',over:'k-bad',start:'k-ac'};
+const TOAST=new Set(['trained','overfit','eval','contract','review','incident','news','tier','win','debt','over','deadline']);
+const PANEL={data:'#p-data',epoch:'#p-train',train:'#p-train',trained:'#p-train',overfit:'#p-train',eval:'#p-mod',safety:'#p-mod',deploy:'#p-mod',contract:'#p-con',deadline:'#p-con',expired:'#p-con',ship:'#p-con',review:'#p-con',incident:'#p-con',buy:'#p-up',news:'#fx'};
+function drain(){if(!G)return;const n=G.bn-seenBn;if(n<=0)return;const list=G.beats.slice(-Math.min(n,G.beats.length));seenBn=G.bn;
+ const ol=$('#log');for(const b of list){const li=document.createElement('li');li.className=KCLS[b.kind]||'';li.innerHTML=`<time>${clock(b.t)}</time>${esc(b.text)}`;ol.prepend(li)}
+ while(ol.children.length>60)ol.lastChild.remove();
+ for(const b of list.slice(-4)){if(TOAST.has(b.kind))toast(b.text,KCLS[b.kind]);const p=PANEL[b.kind];if(p)pulse($(p),/bad/.test(KCLS[b.kind]))}
+ const imp=list.filter(b=>TOAST.has(b.kind)).pop();if(imp)say(imp.text);
+ if(list.some(b=>b.kind==='review'))S.stats.contracts+=list.filter(b=>b.kind==='review').length;
+ for(const b of list){if(b.kind==='trained')S.stats.trained++;if(b.kind==='ship')S.stats.shipped++;if(b.kind==='incident')S.stats.incidents++;
+  if(b.kind==='win'){S.stats.wins++;S.stats.fastWin=S.stats.fastWin?Math.min(S.stats.fastWin,G.wonT):G.wonT;setTimeout(result,400)}if(b.kind==='over')setTimeout(result,400)}
+ S.stats.bestRep=Math.max(S.stats.bestRep,G.rep);dirty=true}
+const clock=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function pulse(el,bad){if(!el||RM.matches)return;el.classList.remove('pulse','bad');void el.offsetWidth;el.classList.add('pulse');if(bad)el.classList.add('bad')}
+function toast(t,cls){const box=$('#toasts'),d=document.createElement('div');d.className='toast '+(cls||'');d.textContent=t;box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.remove(),4200)}
+function say(t){$('#live').textContent=t}
+
+/* ---------- rendering ---------- */
+function setHTML(el,h){if(el._h===h)return;const a=document.activeElement,k=a&&el.contains(a)?a.dataset.k:null;el.innerHTML=h;el._h=h;if(k){const n=el.querySelector(`[data-k="${k}"]`);if(n)n.focus()}}
+function hud(){const g=G,net=g.api.rate-MT.power(g)-MT.salary(g);
+ $('#h-cash').textContent=money(g.cash);$('#h-cash').className=g.cash<0?'rd':'ac';
+ $('#h-rate').innerHTML=g.debtT>=0?`<span class="rd">debt: ${Math.ceil(MT.DEBT-(g.t-g.debtT))} s left</span>`:`${net>=0?'+':'−'}${Math.abs(net)<100?'$'+Math.abs(net).toFixed(2):money(Math.abs(net))}/s`;
+ const T=g.tier,next=T<3?TIERS[T+1].rep:MT.GOAL,prev=TIERS[T].rep;
+ $('#h-rep').textContent=Math.floor(g.rep)+(g.won?' ★':'');$('#h-repb').style.width=Math.min(100,(g.rep-prev)/(next-prev)*100)+'%';
+ $('#h-tier').textContent=TIERS[T].n;$('#h-next').textContent=g.won?'frontier lab reached':`next at ${next} rep`;
+ $('#h-gpu').textContent=`${g.up.gpu} ${MT.GEN[g.up.gen].n} GPU${g.up.gpu>1?'s':''}${g.slots.length>1?' × '+g.slots.length:''}`;
+ $('#h-pow').textContent='$'+MT.power(g).toFixed(2)+'/s';
+ const am=MT.model(g,g.api.mid);$('#h-api').textContent=am?`${am.name} +$${g.api.rate.toFixed(2)}/s`:'off';
+ setHTML($('#fx'),g.fx.map(f=>{const good=(f.k==='pow'||f.k==='gpu')?f.m<1:(f.k==='hall'||f.k==='leak')?false:f.m>1;return `<span class="chip ${good?'good':'bad'}">${esc(f.n)} · ${Math.ceil(f.until-g.t)}s</span>`}).join('')+(g.bonus?'<span class="chip good">Open dataset ready: next Collect ×2</span>':''))}
+function renderData(){const g=G,d=g.data,C=MT.cap(g);
+ $('#d-cap').textContent=`storage ${fmtK(C)} · pipeline level ${g.up.pipe}`;
+ $('#d-n').textContent=fmtK(d.n);$('#d-nb').style.width=d.n/C*100+'%';$('#d-lab').textContent=pct(d.lab);$('#d-labb').style.width=d.lab*100+'%';$('#d-dup').textContent=pct(d.dup);$('#d-dupb').style.width=Math.min(100,d.dup*200)+'%';
+ for(const b of document.querySelectorAll('#jobs .job')){const k=b.dataset.act.split(':')[1],run=g.job&&g.job.kind===k,w=MT.canJob(g,k);
+  b.classList.toggle('run',!!run);b.disabled=!!g.job&&!run||!g.job&&!!w;b.title=run?'Click to help it along':w||'';b.querySelector('.pb').style.width=run?g.job.p*100+'%':'0'}
+ const i=g.intern;$('#d-note').innerHTML=`Intern: ${i?{collect:'collecting',label:'labelling',dedup:'deduplicating'}[i.kind]+'… '+Math.round(i.p*100)+'%':'thinking'}${g.up.de?' · Data engineer runs the bench':''}${g.job&&!g.up.de?' · <span class="ac">click the running job to speed it up</span>':''}`}
+function renderTrain(){const g=G,s=g.slots[g.sel],busy=s.on;
+ setHTML($('#t-tabs'),g.slots.length>1?g.slots.map((x,i)=>`<button class="tab ${i===g.sel?'on':''} ${x.on?'busy':''}" data-act="slot:${i}" data-k="slot${i}">Cluster ${i+1}</button>`).join(''):'');
+ setHTML($('#t-sizes'),SIZES.map((S,i)=>{const ok=MT.unlocked(g,i),f=MT.fitOf(g,i),fit=f>=1?['fit-ok','enough data']:f>=.6?['fit-mid','a bit short']:['fit-bad','will overfit'];
+  return `<button class="btn sz ${g.cfg.size===i?'on':''}" data-act="size:${i}" data-k="sz${i}" aria-pressed="${g.cfg.size===i}" ${ok&&!busy?'':'disabled'} title="${esc(S.n)}: up to about ${pct(S.acc)} with perfect data. Wants ${fmtK(S.need)} clean examples. About ${Math.round(MT.latOf(g,i))} ms per answer.">
+  <b>${S.n}</b><small>${S.p} params</small><small>${ok?`<span class="${fit[0]}">${fit[1]}</span>`:'🔒 '+TIERS[S.tier].n}</small></button>`}).join(''));
+ const sz=g.cfg.size,eta=MT.epochSec(g,sz)*MT.epochsOf(sz,g.cfg.ep);
+ setHTML($('#t-eps'),`<span class="dim" style="font-size:13px">Epochs</span>`+MT.EPN.map((n,i)=>`<button class="btn sm ${g.cfg.ep===i?'on':''}" data-act="ep:${i}" data-k="ep${i}" aria-pressed="${g.cfg.ep===i}" ${busy?'disabled':''}>${n} · ${MT.epochsOf(sz,i)}</button>`).join('')+
+  `<span class="sp"></span><button class="btn pri" data-act="train" data-k="train" ${busy?'disabled':''} title="About ${fmtS(eta)}"><kbd>T</kbd>Train · ~${fmtS(eta)}</button><button class="btn" data-act="stop" data-k="stop" ${busy?'':'disabled'}><kbd>S</kbd>Stop</button>`);
+ $('#t-cost').textContent=`${MT.compute(g).toFixed(1)} compute · $${MT.slotPow(g).toFixed(2)}/s while training`;
+ $('#t-pb').style.width=busy?s.e/s.ep*100+'%':(s.kept>=0?'100%':'0');
+ const p=s.pts[s.pts.length-1],b=s.pts[s.best];
+ $('#t-read').innerHTML=busy?`<b>${esc(s.name)}</b> · epoch <b>${s.e.toFixed(1)}</b> / ${s.ep} · train <b>${p.t.toFixed(3)}</b> · val <b class="cy">${p.v.toFixed(3)}</b> · best val ${b.v.toFixed(3)} · ${fmtS((s.ep-s.e)*s.eSec)} left`:
+  s.kept>=0?`Last run: <b>${esc(s.name)}</b>, kept epoch ${s.kept.toFixed(1)}. Pick a size and press Train for the next one.`:'Pick a model size and press <b>Train</b>. Bigger models can reach higher accuracy but need more clean data and compute.'}
+function reqs(c,m){const ok=(x)=>m&&x?' ok':'';return `<span class="req${ok(m&&m.meas>=c.acc)}">acc ≥ ${pct(c.acc)}</span>${c.lat?`<span class="req${ok(m&&m.lat<=c.lat)}">≤ ${c.lat} ms</span>`:''}${c.saf?`<span class="req${ok(m&&m.rt&&m.saf>=c.saf)}">safety ≥ ${pct(c.saf)}</span>`:''}`}
+function renderCons(){const g=G;$('#c-next').textContent=g.contracts.length>=4?'board full':`next in ~${Math.max(0,Math.ceil(g.nextC-g.t))} s`;
+ setHTML($('#cons'),g.contracts.length?g.contracts.map(c=>{const ms=MT.matches(g,c),best=g.models.filter(m=>m.meas>=0).sort((a,b)=>b.meas-a.meas)[0],why=ms.length?'':best?MT.qualifies(g,best,c):g.models.length?'Evaluate a model first':'Train and evaluate a model first';
+  return `<div class="con" data-c="${c.id}"><div class="top"><b>${esc(c.client[0].toUpperCase()+c.client.slice(1))}</b><span class="dim">wants a model that ${esc(c.task)}</span><span class="pay">${money(c.pay)} · +${c.rep} rep</span></div>
+  <div class="reqs">${reqs(c,ms[0])}${c.saf&&c.sens>1?'<span class="req dim">sensitive</span>':''}</div><span class="bar"><i></i></span>
+  <div class="row"><button class="btn sm ${ms.length?'pri':''}" data-act="deliver:${c.id}" data-k="dl${c.id}" ${ms.length?'':'disabled'}><kbd>D</kbd>${ms.length?`Deliver ${esc(ms[0].name)}`:'Deliver'}</button><span class="dim" style="font-size:12.5px">${esc(why)}</span><span class="sp"></span><small class="dim left"></small></div></div>`}).join(''):
+  '<div class="empty">No offers right now. Clients post new contracts every 15 seconds or so.</div>');
+ for(const el of document.querySelectorAll('#cons .con')){const c=g.contracts.find(x=>x.id===+el.dataset.c);if(!c)continue;const left=c.exp-g.t,tot=c.exp-c.t0;
+  el.classList.toggle('hot',left<=15);el.querySelector('.bar i').style.width=Math.max(0,left/tot*100)+'%';el.querySelector('.left').textContent=Math.ceil(left)+' s left'}}
+function renderMods(){const g=G;$('#m-count').textContent=`${g.models.length} / ${MT.REG} in registry`;
+ setHTML($('#mods'),g.models.length?g.models.slice().reverse().map(m=>{const S=SIZES[m.size],job=m.job;
+  const st=job?(job.k==='eval'?'<span class="vi">benchmarking…</span>':'<span class="vi">red-teaming…</span>'):m.dep?'<span class="cy">on the API</span>':m.meas<0?'<span class="ac">needs evaluation</span>':'<span class="gr">ready</span>';
+  return `<div class="mrow" data-m="${m.id}"><div class="top"><b>${esc(m.name)}</b><span class="dim">${S.p} · ${pct(m.lab)} labelled data</span><span class="st">${st}</span></div>
+  <div class="kv"><span>benchmark <b>${m.meas<0?'?':pct(m.meas)}</b></span><span>latency <b>${m.meas<0?'?':Math.round(m.lat)+' ms'}</b></span><span>safety <b>${m.rt?pct(m.saf):'untested'}</b>${m.rt?` <small>(${m.rt} pass${m.rt>1?'es':''})</small>`:''}</span></div>
+  ${job?'<span class="bar"><i></i></span>':''}<div class="row">${m.meas<0?`<button class="btn sm pri" data-act="eval:${m.id}" data-k="ev${m.id}" ${job?'disabled':''}><kbd>E</kbd>Evaluate</button>`:
+  `<button class="btn sm" data-act="rt:${m.id}" data-k="rt${m.id}" ${job||m.rt>=3?'disabled':''} title="A red team tries to make the model misbehave, then you patch what they find"><kbd>R</kbd>Red-team${m.rt?' again':''}</button><button class="btn sm" data-act="dep:${m.id}" data-k="dp${m.id}" ${m.dep||job?'disabled':''}>${m.dep?'Serving':'Serve on API'}</button>`}
+  <span class="sp"></span><button class="btn sm" data-act="del:${m.id}" data-k="dx${m.id}" aria-label="Delete ${esc(m.name)}" ${job?'disabled':''}>✕</button></div></div>`}).join(''):'<div class="empty">No models yet. Train one on the left.</div>');
+ for(const el of document.querySelectorAll('#mods .mrow')){const m=MT.model(g,+el.dataset.m),i=el.querySelector('.bar i');if(m&&m.job&&i)i.style.width=m.job.p*100+'%'}}
+function renderUps(){const g=G;setHTML($('#ups'),MT.UPS.map(u=>{const s=MT.upState(g,u.id);if(u.max(g)===1&&s.lv>=1)return `<button class="btn up" disabled data-k="up-${u.id}"><b>${u.n}</b><small>${u.sal?'on the team':'owned'} ✓</small><small>${esc(u.d)}</small></button>`;
+  const lvTxt=u.id==='gpu'?`${s.lv} / ${s.max}`:u.max(g)>1||u.id==='gen'?`level ${s.lv}`:'';const can=!s.lock&&!s.maxed&&g.cash>=s.cost;
+  return `<button class="btn up" data-act="buy:${u.id}" data-k="up-${u.id}" ${can?'':'disabled'}><b>${u.n} <small class="dim">${lvTxt}</small></b><span class="c">${s.lock?'🔒 '+esc(s.lock):s.maxed?'maxed for now':money(s.cost)+(u.sal?` + $${u.sal.toFixed(2)}/s`:'')}</span><small>${esc(u.d)}</small></button>`}).join(''))}
+function render(){if(!G||scr!=='play')return;hud();renderData();renderTrain();renderCons();renderMods();renderUps();dirty=false}
+
+/* ---------- the loss chart: dark like a terminal screen in both modes ---------- */
+const cv=$('#chart'),cx=cv.getContext('2d');
+function drawChart(){if(!G||scr!=='play')return;const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.max(200,Math.round(r.width)),H=Math.max(120,Math.round(r.height));
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}cx.setTransform(dpr,0,0,dpr,0,0);
+ cx.fillStyle='#05070b';cx.fillRect(0,0,W,H);const s=G.slots[G.sel],L=36,Rt=10,T=12,B=22,pw=W-L-Rt,ph=H-T-B,ymax=MT.L0*1.04;
+ const X=e=>L+e/Math.max(1,s.ep)*pw,Y=v=>T+ph-Math.sqrt(Math.max(0,v)/ymax)*ph;
+ cx.font='10px ui-monospace,Consolas,monospace';cx.textAlign='right';cx.textBaseline='middle';
+ for(const v of [0,.05,.2,.5,1,2]){const y=Y(v);cx.strokeStyle='#14202b';cx.lineWidth=1;cx.beginPath();cx.moveTo(L,y);cx.lineTo(W-Rt,y);cx.stroke();cx.fillStyle='#5d6f82';cx.fillText(String(v),L-5,y)}
+ cx.textAlign='center';cx.textBaseline='top';const ep=Math.max(1,s.ep),stp=ep>12?4:ep>6?2:1;for(let e=0;e<=ep;e+=stp){cx.fillStyle='#5d6f82';cx.fillText(String(e),X(e),T+ph+5)}
+ cx.textAlign='left';cx.textBaseline='bottom';cx.fillStyle='#5d6f82';cx.fillText('loss ↑   epochs →',L+6,T+ph-3);
+ if(!s.pts.length){cx.fillStyle='#7d8fa3';cx.textAlign='center';cx.textBaseline='middle';cx.font='13px ui-monospace,Consolas,monospace';cx.fillText('No training yet: the loss curves draw here',L+pw/2,T+ph/2);return}
+ const b=s.pts[s.best],cur=s.pts[s.pts.length-1];
+ if(b&&cur.e>b.e&&cur.v>b.v*1.06){cx.fillStyle='rgba(255,93,108,.12)';cx.fillRect(X(b.e),T,X(cur.e)-X(b.e),ph);cx.fillStyle='#ff7b88';cx.textAlign='left';cx.textBaseline='top';cx.font='11px ui-monospace,Consolas,monospace';cx.fillText('overfitting: val rising',Math.min(X(b.e)+4,W-Rt-150),T+3)}
+ const line=(key,col,w)=>{cx.strokeStyle=col;cx.lineWidth=w;cx.lineJoin='round';cx.beginPath();s.pts.forEach((p,i)=>{const x=X(p.e),y=Y(p[key]);i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()};
+ if(!s.on){cx.globalAlpha=.75}line('t','#ffcc4d',2);line('v','#4fd6ff',2);cx.globalAlpha=1;
+ for(const [k,c] of [['t','#ffcc4d'],['v','#4fd6ff']]){cx.fillStyle=c;cx.beginPath();cx.arc(X(cur.e),Y(cur[k]),3,0,6.283);cx.fill()}
+ if(b){cx.strokeStyle='#6ef2a0';cx.lineWidth=2;cx.beginPath();cx.arc(X(b.e),Y(b.v),5.5,0,6.283);cx.stroke()}
+ if(s.kept>=0&&!s.on){cx.strokeStyle='rgba(110,242,160,.55)';cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(X(s.kept),T);cx.lineTo(X(s.kept),T+ph);cx.stroke();cx.setLineDash([])}
+ if(s.on){cx.strokeStyle='rgba(255,255,255,.18)';cx.setLineDash([3,5]);cx.beginPath();cx.moveTo(X(s.e),T);cx.lineTo(X(s.e),T+ph);cx.stroke();cx.setLineDash([])}
+ cx.font='11px ui-monospace,Consolas,monospace';cx.textBaseline='top';cx.textAlign='right';const lx=W-Rt-4;
+ cx.fillStyle='#ffcc4d';cx.fillText('— train loss',lx,T+3);cx.fillStyle='#4fd6ff';cx.fillText('— val loss',lx,T+17);cx.fillStyle='#6ef2a0';cx.fillText('○ best val',lx,T+31)}
+
+/* ---------- result and away screens ---------- */
+function closeOv(){$('#ov').hidden=true;$('#ov').dataset.close=''}
+function result(){if(!G)return;const g=G,won=g.won&&!g.over;save();
+ $('#ov').innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="Result"><h3 class="${won?'gr':'rd'}">${won?'Frontier lab!':'Lab closed'}</h3><p class="dim" style="margin:0">${won?`You reached 100 reputation in ${fmtS(g.wonT)}.`:esc(g.why)}</p>
+  <dl><dt>Time</dt><dd>${fmtS(won?g.wonT:g.t)}</dd><dt>Reputation</dt><dd>${Math.floor(g.rep)} (peak ${Math.floor(g.st.peak)})</dd><dt>Stage</dt><dd>${TIERS[g.tier].n}</dd><dt>Models trained</dt><dd>${g.st.trained}</dd>
+  <dt>Happy clients</dt><dd>${g.st.contracts}</dd><dt>Incidents</dt><dd>${g.st.incidents}</dd><dt>Earned</dt><dd>${money(g.st.earned)}</dd><dt>Power bills</dt><dd>${money(g.st.power)}</dd><dt>Best time to frontier</dt><dd>${S.stats.fastWin?fmtS(S.stats.fastWin):'–'}</dd></dl>
+  <div class="row center">${won?'<button class="btn pri" data-o="keep">Keep running</button>':''}<button class="btn ${won?'':'pri'}" data-o="new">New lab</button><button class="btn" data-o="menu">Menu</button></div></div>`;
+ $('#ov').hidden=false;$('#ov').dataset.close=won?'1':'';const f=$('#ov .pri');f&&f.focus()}
+function away(sum){if(!sum)return;$('#ov').innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="While you were away"><h3 class="ac">While you were away</h3><p class="dim" style="margin:0">${fmtS(sum.sec)}${sum.sec>=MT.OFFMAX?' (the most that counts)':''} passed in the lab.</p>
+  <dl><dt>API income</dt><dd class="gr">+${money(sum.rev)}</dd><dt>Power and salaries</dt><dd class="rd">−${money(sum.cost)}</dd>${sum.trained.length?`<dt>Finished training</dt><dd>${esc(sum.trained.join(', '))}</dd>`:''}${sum.done?`<dt>Model jobs done</dt><dd>${sum.done}</dd>`:''}<dt>Cash now</dt><dd>${money(G.cash)}</dd></dl>
+  <p class="dim" style="font-size:13px;margin:0 0 12px">${sum.dim?'Bills outran income, so the lab dropped to power-save: time away never costs more than a quarter of your cash. ':''}The intern kept the dataset tidy. Old offers expired and new clients are lining up.</p><div class="row center"><button class="btn pri" data-o="close">Back to work</button></div></div>`;
+ $('#ov').hidden=false;$('#ov').dataset.close='1';$('#ov .pri').focus()}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;closeOv();if(o==='new')newLab();else if(o==='menu')go('title')});
+function catchUp(sec){if(!G||G.over||sec<10)return;const sum=MT.offline(G,sec);drain();render();save();if(sum&&sec>=60)away(sum)}
+
+/* ---------- loop ---------- */
+let rT=0;
+function frame(now){const dt=Math.min(1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'&&!paused&&!G.over&&$('#ov').hidden){acc+=dt;while(acc>=MT.DT){MT.step(G,MT.DT);acc-=MT.DT}}else acc=0;
+ if(G&&scr==='play'){drain();if(now-rT>200||dirty){rT=now;render()}drawChart()}
+ if(now-saveT>5000){saveT=now;if(G)save()}
+ requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){const sec=(Date.now()-hiddenAt)/1000;hiddenAt=0;last=0;if(scr==='play'&&!paused)catchUp(sec)}});
+addEventListener('beforeunload',save);
+
+/* ---------- console tricks: cash.add(n) / cash.set(n) ---------- */
+function trick(get,put){const f=(n,abs)=>{n=+n;if(!isFinite(n))return `cash.${abs?'set':'add'}(number)`;if(!G||G.over)return 'Start a lab first.';put(abs?n:get()+n);dirty=true;save();return get()};return {add:n=>f(n,false),set:n=>f(n,true),get value(){return get()}}}
+window.cash=trick(()=>G?G.cash:0,v=>{G.cash=v;if(v>=0)G.debtT=-1});
+window.__console=['cash'];
+
+if(G){const ol=$('#log');for(const b of G.beats){const li=document.createElement('li');li.className=KCLS[b.kind]||'';li.innerHTML=`<time>${clock(b.t)}</time>${esc(b.text)}`;ol.prepend(li)}seenBn=G.bn}
+if(G&&!G.over&&S.last){const sec=(Date.now()-S.last)/1000;if(sec>=10){go('play');catchUp(sec)}else go('title')}else go('title');
+requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='modeltrainer',NAME='Model Trainer',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

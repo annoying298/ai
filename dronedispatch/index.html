@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['dronedispatch']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drone Dispatch</title>
+<meta name="claude:search" content="A real-time drone delivery dispatch game. Orders for medicine, hot food and parcels pop up at shops around a top-down city map, and you send your drones to pick them up and drop them off before the deadline while managing battery, charging pads, drifting wind, rain and no-fly zones. Shifts with money targets and stars, a shop for new drones and upgrades, dark night-city map with glowing yellow quadcopters.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#f5e663;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--cy:#4fd6ff;--med:#ff6b81;--food:#ffa94d;--par:#7fb8ff}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#8a7b00;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--cy:#0a7aab;--med:#c9304e;--food:#b35f00;--par:#2565b5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.oc:focus-visible,.dc:focus-visible,.shop button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:#2a2708;border-color:var(--ac);color:#fff8c4}
+:root[data-mode=light] .btn.pri{background:#fbf6cf;color:#4a4200}
+.btn.on{border-color:var(--ac);color:var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1240px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+h2 small{font-size:11px;letter-spacing:.04em;color:var(--dim);text-transform:none;font-weight:400}
+/* menu */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(28px,6vw,52px);letter-spacing:.22em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(245,230,99,.35);margin:0 0 6px;padding-left:.22em}
+:root[data-mode=light] .hero .logo{text-shadow:none}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.hero .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 6px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.best{margin:16px auto 0;max-width:520px}
+.best ol{margin:0;padding-left:22px;font-size:14px}.best li{margin:2px 0}
+/* play */
+.play{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.hud{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px}
+.hud>div{display:flex;flex-direction:column}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px}
+.bar{position:relative;width:150px;height:7px;background:var(--pane2);border-radius:4px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);width:0}
+.bar.earn{width:190px;overflow:visible}.bar.earn i{border-radius:4px}.bar.earn s{position:absolute;top:-4px;width:2px;height:15px;background:var(--gd);text-decoration:none}
+.wrap{position:relative}
+canvas{display:block;width:100%;aspect-ratio:8/5;background:#06080c;border:1px solid var(--line);border-radius:10px;touch-action:manipulation;cursor:pointer}
+.toasts{position:absolute;left:0;right:0;top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 10px}
+.toast{background:rgba(10,14,20,.92);color:#e9eef5;border:1px solid #3a4756;border-left:3px solid var(--k,#f5e663);border-radius:7px;padding:6px 12px;font-size:13px;max-width:92%;animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+.status{min-height:22px;font-size:13.5px;color:var(--dim)}
+.status b{color:var(--ink)}
+.side{display:flex;flex-direction:column;gap:12px}
+.list{display:flex;flex-direction:column;gap:6px;max-height:330px;overflow:auto;padding:2px}
+.oc,.dc{display:block;width:100%;text-align:left;background:var(--pane2);border:1px solid var(--line);border-left:4px solid var(--k);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:12.5px;line-height:1.35}
+.oc:hover,.dc:hover{border-color:var(--ac);border-left-color:var(--k)}
+.oc.sel,.dc.sel{border-color:var(--ac);border-left-color:var(--k);box-shadow:inset 0 0 0 1px var(--ac)}
+.oc .t1,.dc .t1{display:flex;gap:8px;justify-content:space-between}
+.oc .tl{font-weight:700}.oc .tl.hot{color:var(--rd)}
+.oc .tb{height:3px;background:var(--line);border-radius:2px;margin-top:4px;overflow:hidden}.oc .tb i{display:block;height:100%;background:var(--k)}
+.oc.asg{opacity:.75}
+.dc{--k:var(--ac)}
+.dc .bt{display:inline-block;width:44px;height:7px;border:1px solid var(--dim);border-radius:2px;vertical-align:0;margin-right:5px;position:relative}
+.dc .bt i{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1px}
+.dc .eta{margin-top:3px}
+.dc.no{opacity:.6}
+.empty{color:var(--dim);font-size:13px;padding:4px 2px}
+.feed ol{list-style:none;margin:0;padding:0;font-size:12.5px;max-height:170px;overflow:hidden}
+.feed li{padding:2px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px}
+.feed li span:first-child{color:var(--dim);flex:none}
+.feed li.new{animation:fl .8s ease-out}
+@keyframes fl{from{background:rgba(245,230,99,.18)}to{background:transparent}}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.74);border-radius:10px;padding:12px;overflow:auto}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:18px 22px;max-width:430px;width:100%;text-align:center}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.big{font-size:32px;color:var(--gd);letter-spacing:.2em;margin:4px 0 8px}
+.big i{font-style:normal;color:var(--line)}
+dl.res{display:grid;grid-template-columns:1fr auto;gap:3px 14px;text-align:left;margin:10px 0 14px;font-size:14px}dl.res dt{color:var(--dim)}dl.res dd{margin:0;text-align:right}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+/* shop */
+.shopw{max-width:900px;margin:0 auto}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:12px 0}
+.shop button{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:98px}
+.shop button:hover:not(:disabled){border-color:var(--ac)}
+.shop button:disabled{opacity:.5;cursor:not-allowed}
+.shop .nm{font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.shop .ds{color:var(--dim);font-size:13px}
+.shop .pr{margin-top:auto;color:var(--gd);font-weight:700}
+.fleet{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+.fleet span{border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--pane2)}
+.summary{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+@media (max-width:980px){.play{display:flex;flex-direction:column;align-items:stretch;gap:10px}.maincol{display:contents}.side{order:2}#feedbox{order:3;margin-top:0!important}.list{max-height:300px}.hud{margin:0}.ctl{margin:0}}
+@media (max-width:600px){main{padding:10px}.hud{gap:10px}.hud b{font-size:15px}.bar{width:110px}.bar.earn{width:140px}header{padding:8px 10px;gap:8px}header h1{font-size:15px;letter-spacing:.12em}}
+@media (prefers-reduced-motion:reduce){.toast,.feed li.new{animation:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>DRONE DISPATCH</h1>
+ <button class="btn sm" id="b-menu" hidden>Menu</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+</header>
+<main>
+ <section id="s-menu">
+  <div class="hero"><div class="logo">DRONE DISPATCH</div>
+   <p>You run a fleet of delivery drones over a busy city. Medicine, hot food and parcels need to go out on time, while the wind shifts, rain rolls in and the sky closes for helicopters and concerts.</p>
+   <div class="row"><button class="btn pri" id="b-cont" hidden></button><button class="btn" id="b-new"><kbd>N</kbd>New run</button></div>
+   <p class="dim" id="m-best"></p>
+  </div>
+  <div class="how">
+   <div class="box"><h2>Dispatch</h2><p><b>Click an order</b> (on the map or in the list), then <b>click a drone</b>. Each drone shows its arrival time first. Keys: <b>↑ ↓</b> pick an order, <b>1–6</b> send it. A drone can hold <b>two jobs</b>.</p></div>
+   <div class="box"><h2>Fly smart</h2><p>Batteries drain with distance, weight and <b>headwind</b>. Drones top up at <b>charging pads</b> on their own when a trip needs it. Run one flat and it crashes: recovery costs money and time.</p></div>
+   <div class="box"><h2>Beat the shift</h2><p>Each 2-minute shift has a <b>money target</b>. Medical orders are urgent, food cools down, parcels are heavy. Earn stars, buy drones and upgrades, and see how many shifts you last.</p></div>
+  </div>
+  <div class="box best" id="m-top" hidden><h2>Best runs</h2><ol id="m-topl"></ol></div>
+ </section>
+
+ <section id="s-play" hidden>
+  <div class="play">
+   <div class="maincol">
+    <div class="hud">
+     <div><small>Shift</small><b id="u-s">1</b></div>
+     <div><small>Time left</small><b id="u-t">2:00</b><span class="bar"><i id="u-tb"></i></span></div>
+     <div><small>Earned / target</small><b id="u-e">$0 / $0</b><span class="bar earn" id="u-eb"><i></i><s style="left:57%"></s><s style="left:77%"></s></span></div>
+     <div><small>Bank</small><b id="u-w" class="gd">$0</b></div>
+     <div><small>On time</small><b id="u-on">0</b></div>
+    </div>
+    <div class="wrap"><canvas id="cv" width="960" height="600" aria-label="City map with shops, orders, drones and weather"></canvas><div class="toasts" id="toasts"></div><div class="ov" id="ov" hidden></div></div>
+    <div class="ctl">
+     <button class="btn" id="b-pause"><kbd>P</kbd>Pause</button>
+     <button class="btn" id="b-chg" disabled title="Send the selected drone to charge fully before its next pickup"><kbd>C</kbd>Charge drone</button>
+     <button class="btn" id="b-un" disabled title="Take the selected order back from its drone"><kbd>X</kbd>Unassign</button>
+     <span class="sp"></span>
+     <span class="dim" style="font-size:12.5px">Esc clears the selection</span>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="box feed" id="feedbox" style="margin-top:8px"><h2>Dispatch radio</h2><ol id="feed"></ol></div>
+   </div>
+   <div class="side">
+    <div class="box"><h2>Orders <small>↑ ↓ to pick</small></h2><div class="list" id="olist"></div></div>
+    <div class="box"><h2>Drones <small>1–6 to send</small></h2><div class="list" id="dlist"></div></div>
+   </div>
+  </div>
+ </section>
+
+ <section id="s-shop" hidden>
+  <div class="shopw">
+   <div class="box summary"><div><h2 id="sh-h">Shift complete</h2><div id="sh-sum" class="dim"></div></div><div style="text-align:right"><small class="dim">BANK</small><div class="gd" style="font-size:24px;font-weight:700" id="sh-w">$0</div></div></div>
+   <div class="shop" id="shop"></div>
+   <div class="box"><h2>Your fleet</h2><div class="fleet" id="fleet"></div><p class="dim" style="margin:10px 0 0;font-size:13px" id="sh-next"></p></div>
+   <div class="row" style="margin-top:14px"><button class="btn pri" id="b-go"><kbd>Enter</kbd>Start shift</button></div>
+  </div>
+ </section>
+
+ <section id="s-over" hidden>
+  <div class="shopw" style="max-width:520px">
+   <div class="box" style="text-align:center"><h2 style="font-size:18px">Run over</h2><p class="dim" id="o-why" style="margin:0"></p>
+    <div class="big" id="o-score">$0</div>
+    <dl class="res" id="o-dl"></dl>
+    <div class="row"><button class="btn pri" id="b-again"><kbd>Enter</kbd>New run</button><button class="btn" id="b-omenu">Menu</button></div>
+   </div>
+  </div>
+ </section>
+</main>
+
+<script id="core">
+/* ---------- rules and simulation: no page access, so node can test it ---------- */
+const DD=(()=>{
+const W=960,H=600,T_SHIFT=120,TICK=1/30,KEY='dronedispatch.save.v1',MAXQ=2,MAXD=6,MAXWAIT=12,ANN=8,RES=3,DOWN_T=15,RECOVER=35,HOVER=.7,DWELL=1,BASE=1,KMH=.9;
+const STARS=[1,1.35,1.75];
+function rng(seed){let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const P=(id,n,x,y,o)=>Object.assign({id,n,x,y},o||{});
+const HOSP=P('hosp','City Hospital',760,100);
+const SHOPS=[P('ph','Pharmacy',300,180,{ty:'med'}),P('lab','Clinic Lab',690,440,{ty:'med'}),P('nd','Noodle Bar',170,420,{ty:'food'}),P('pz','Pizza Oven',600,140,{ty:'food'}),
+ P('tc','Taco Truck',820,260,{ty:'food'}),P('bk','Bakery',380,510,{ty:'food'}),P('po','Post Office',120,150,{ty:'parcel'}),P('wh','Warehouse',860,520,{ty:'parcel'})];
+const HOMES=[['Elm St',70,290],['Birch Ave',80,545],['Cedar Ct',215,250],['Dock Rd',250,560],['Fern Way',345,330],['Grove Ln',430,100],['Harbor St',520,460],['Ivy Pl',560,565],['Juniper Dr',650,300],
+ ['Kite Hill',710,210],['Lark St',890,70],['Maple Row',905,380],['North Quay',780,360],['Oak Sq',490,195],['Pine Ct',290,440],['Quarry Rd',620,40],['Reed St',200,60]].map((h,i)=>P('h'+i,((i*37)%89+2)+' '+h[0],h[1],h[2]));
+/* the depot pad is free; the rest are bought in this order */
+const PADS=[P('p0','Depot',470,320),P('p1','Market',660,230),P('p2','West End',150,300),P('p3','Docklands',760,500),P('p4','Old Town',290,80),P('p5','East Pier',905,290),P('p6','Southside',130,520)];
+const SITES=[{n:'Stadium',x:575,y:345,r:62,why:'Concert at the stadium'},{n:'Helipad',x:860,y:175,r:55,why:'Air ambulance landing at the helipad'},
+ {n:'City Hall',x:260,y:360,r:55,why:'Parade at City Hall'},{n:'Park',x:395,y:250,r:55,why:'Fireworks test in the park'}];
+const MODELS={sparrow:{n:'Sparrow',cap:2.5,spd:62,bat:1,cost:180,d:'All-rounder. Carries 2.5 kg.'},heron:{n:'Heron',cap:6,spd:46,bat:1.4,cost:300,d:'Slow heavy lifter with a big battery. Carries 6 kg.'},
+ swift:{n:'Swift',cap:1.2,spd:86,bat:.8,cost:260,d:'Very fast, small battery. Carries 1.2 kg: perfect for medicine.'}};
+const TY={med:{n:'Medical',w:[.3,1],dl:[36,46],late:.2,fine:15},food:{n:'Food',w:[.8,2.2],dl:[50,62],late:.3,fine:0},parcel:{n:'Parcel',w:[1,5],dl:[80,100],late:.5,fine:0},
+ er:{n:'Emergency',w:[.6,.6],dl:[32,32],late:0,fine:50}};
+const SHOP=[{k:'sparrow',n:'Sparrow drone'},{k:'heron',n:'Heron drone'},{k:'swift',n:'Swift drone'},
+ {k:'bat',n:'Bigger batteries',max:3,cost:[150,260,400],d:'+25% flight time for every drone.'},
+ {k:'mot',n:'Stronger motors',max:3,cost:[180,300,450],d:'+8% airspeed for every drone.'},
+ {k:'chg',n:'Fast chargers',max:2,cost:[140,240],d:'Pads charge 50% faster.'},
+ {k:'pad',n:'New charging pad',max:PADS.length-1,cost:[120,170,220,280,340,400],d:''}];
+const target=s=>Math.round(160*Math.pow(1.36,s-1)/10)*10;
+const fresh=(o,t)=>Math.max(.45,Math.min(1,1-(t-o.born-12)/70));// food stays hot for 12 s, then cools
+const kmh=v=>Math.round(v*KMH);
+
+/* ---------- save ---------- */
+const newRun=seed=>({seed:(seed>>>0)||1,shift:1,wallet:0,score:0,stars:0,drones:['sparrow','sparrow'],up:{bat:0,mot:0,chg:0},pads:0,hist:[],del:0});
+const newSave=()=>({v:1,run:null,stats:{runs:0,best:0,bestShift:0,bestStars:0,delivered:0,top:[]}});
+const num=(v,d,lo,hi)=>{v=+v;if(!isFinite(v))v=d;if(lo!=null&&v<lo)v=lo;if(hi!=null&&v>hi)v=hi;return v};
+function fixRun(r){if(!r||typeof r!=='object'||Array.isArray(r))return null;const o=newRun(num(r.seed,1,1,4294967295)>>>0);
+ o.shift=num(r.shift,1,1,999)|0;o.wallet=Math.round(num(r.wallet,0,0,1e9));o.score=Math.round(num(r.score,0,0,1e12));o.stars=num(r.stars,0,0,1e5)|0;o.del=num(r.del,0,0,1e9)|0;
+ if(Array.isArray(r.drones)){const d=r.drones.filter(m=>typeof m==='string'&&MODELS.hasOwnProperty(m)).slice(0,MAXD);if(d.length)o.drones=d}
+ const u=r.up&&typeof r.up==='object'?r.up:{};o.up={bat:num(u.bat,0,0,3)|0,mot:num(u.mot,0,0,3)|0,chg:num(u.chg,0,0,2)|0};
+ o.pads=num(r.pads,0,0,PADS.length-1)|0;o.hist=Array.isArray(r.hist)?r.hist.filter(h=>Array.isArray(h)&&h.length===3&&h.every(x=>isFinite(+x))).slice(-60):[];return o}
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ const st=s.stats&&typeof s.stats==='object'?s.stats:{};for(const k of ['runs','best','bestShift','bestStars','delivered'])d.stats[k]=Math.round(num(st[k],0,0,1e12));
+ if(Array.isArray(st.top))d.stats.top=st.top.filter(x=>x&&typeof x==='object'&&isFinite(+x.score)).map(x=>({score:Math.round(num(x.score,0,0,1e12)),shift:num(x.shift,1,1,999)|0,stars:num(x.stars,0,0,1e5)|0,date:typeof x.date==='string'?x.date.slice(0,10):''})).sort((a,b)=>b.score-a.score).slice(0,5);
+ d.run=fixRun(s.run);return d}
+function endRun(sv,run,date){const t=sv.stats;t.runs++;if(run.score>t.best)t.best=run.score;if(run.shift-1>t.bestShift)t.bestShift=run.shift-1;if(run.stars>t.bestStars)t.bestStars=run.stars;
+ t.top.push({score:run.score,shift:run.shift-1,stars:run.stars,date:date||''});t.top.sort((a,b)=>b.score-a.score);t.top=t.top.slice(0,5);sv.run=null;return t}
+
+/* ---------- shop ---------- */
+function offer(run,k){const it=SHOP.find(x=>x.k===k);if(!it)return null;
+ if(MODELS[k]){const M=MODELS[k],full=run.drones.length>=MAXD;return {k,n:it.n,d:M.d+` ${kmh(M.spd)} km/h.`,cost:M.cost,lv:null,ok:!full&&run.wallet>=M.cost,why:full?`Fleet is full (${MAXD})`:run.wallet<M.cost?'Not enough money':''}}
+ const lv=k==='pad'?run.pads:run.up[k],max=it.max,done=lv>=max,cost=done?0:it.cost[lv];
+ const d=k==='pad'?(done?'Every pad site is built.':`Builds a pad at ${PADS[lv+1].n}. Drones charge at the nearest pad.`):it.d;
+ return {k,n:it.n,d,cost,lv,max,ok:!done&&run.wallet>=cost,why:done?'Maxed out':run.wallet<cost?'Not enough money':''}}
+const offers=run=>SHOP.map(x=>offer(run,x.k));
+function buy(run,k){const o=offer(run,k);if(!o)return {ok:false,why:'Unknown item'};if(!o.ok)return {ok:false,why:o.why};run.wallet-=o.cost;
+ if(MODELS[k])run.drones.push(k);else if(k==='pad')run.pads++;else run.up[k]++;return {ok:true,cost:o.cost}}
+
+/* ---------- weather, zones and routing ---------- */
+function windAt(g,x,y){let wx=0,wy=0;for(const z of g.wind){const dx=x-z.x,dy=y-z.y,q=(dx*dx+dy*dy)/(z.r*z.r);if(q<1){const f=1-q;wx+=z.wx*f;wy+=z.wy*f}}return [wx,wy]}
+const inRain=(g,x,y)=>g.rain.some(z=>(x-z.x)**2+(y-z.y)**2<z.r*z.r);
+const zonesFor=g=>g.nfz.filter(z=>z.ann&&!z.over);
+function segHit(a,b,z){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,s=Math.max(0,Math.min(1,((z.x-a.x)*dx+(z.y-a.y)*dy)/l)),x=a.x+s*dx,y=a.y+s*dy;return {s,x,y,d:Math.hypot(x-z.x,y-z.y)}}
+const clampPt=p=>({x:Math.max(12,Math.min(W-12,p.x)),y:Math.max(12,Math.min(H-12,p.y))});
+/* straight line, bent around any no-fly zone that is on or announced */
+function route(g,a,b){const Z=zonesFor(g),path=[{x:a.x,y:a.y}];
+ for(const z of Z){const dx=a.x-z.x,dy=a.y-z.y,d=Math.hypot(dx,dy);if(d<z.r+4){const ux=d>1?dx/d:1,uy=d>1?dy/d:0;path.push(clampPt({x:z.x+ux*(z.r+14),y:z.y+uy*(z.r+14)}))}}
+ path.push({x:b.x,y:b.y});if(!Z.length)return path;
+ for(let it=0;it<12;it++){let fixd=false;
+  for(let i=0;i<path.length-1&&!fixd;i++){const p=path[i],q=path[i+1];
+   for(const z of Z){if(Math.hypot(p.x-z.x,p.y-z.y)<z.r+3||Math.hypot(q.x-z.x,q.y-z.y)<z.r+3)continue;const h=segHit(p,q,z);if(h.d>=z.r+5||h.s<=0||h.s>=1)continue;
+    let nx=h.x-z.x,ny=h.y-z.y,l=Math.hypot(nx,ny);if(l<1){nx=-(q.y-p.y);ny=q.x-p.x;l=Math.hypot(nx,ny)||1}nx/=l;ny/=l;const R=(z.r+18)*1.12;
+    let c={x:z.x+nx*R,y:z.y+ny*R};if(c.x<12||c.y<12||c.x>W-12||c.y>H-12)c={x:z.x-nx*R,y:z.y-ny*R};path.splice(i+1,0,clampPt(c));fixd=true;break}}
+  if(!fixd)break}
+ return path}
+const plen=path=>{let L=0;for(let i=0;i+1<path.length;i++)L+=Math.hypot(path[i+1].x-path[i].x,path[i+1].y-path[i].y);return L};
+
+/* ---------- drones: flight model and planning ---------- */
+function prm(g,d){const M=MODELS[d.m];return {spd:M.spd*(1+.08*g.up.mot),cap:M.cap,bm:M.bat*(1+.25*g.up.bat)}}
+const crate=g=>5*(1+.5*g.up.chg);
+const drain=(p,load,r)=>BASE*(1+.8*load/p.cap)*(r?1.2:1)/p.bm;
+const gspd=(g,p,x,y,ux,uy,r)=>{const w=windAt(g,x,y),v=p.spd*(r?.75:1);return Math.max(.35*p.spd,v+w[0]*ux+w[1]*uy)};
+function legE(g,d,a,b,load){const p=prm(g,d),path=route(g,a,b);let t=0,e=0;
+ for(let i=0;i+1<path.length;i++){const A=path[i],B=path[i+1],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);if(L<.01)continue;const ux=dx/L,uy=dy/L,n=Math.max(1,Math.ceil(L/30)),sl=L/n;
+  for(let k=0;k<n;k++){const f=(k+.5)/n,x=A.x+dx*f,y=A.y+dy*f,r=inRain(g,x,y),gs=gspd(g,p,x,y,ux,uy,r);t+=sl/gs;e+=drain(p,load,r)*sl/gs}}
+ return {t,e}}
+function nearPad(g,pt){let best=g.pads[0],bd=Infinity;for(const p of g.pads){const d=Math.hypot(p.x-pt.x,p.y-pt.y);if(d<bd){bd=d;best=p}}return best}
+/* battery a job needs from a spot: fly to pickup and carry it over, plus a small reserve. The trip home to a pad is NOT included,
+   so a drone sent far away on a low battery can run flat on its way back: the drone list warns about that */
+function needFrom(g,d,from,j){const p=prm(g,d);return legE(g,d,from,j.from,0).e+legE(g,d,j.from,j.to,j.w).e+DWELL*HOVER*(drain(p,0)+drain(p,j.w))+RES}
+const homeE=(g,d,pt)=>legE(g,d,pt,nearPad(g,pt),0).e;
+function plan(g,d,extra){const p0=prm(g,d);let pos={x:d.x,y:d.y},b=d.bat,t=g.t,chg=false;const out=[];
+ if(d.st==='down'){t+=d.tm;pos=g.pads[0];b=40}
+ const js=d.jobs.slice();if(extra)js.push(extra);
+ js.forEach((j,ix)=>{const cur=ix===0;
+  if(cur&&d.st==='drop'){t+=d.dw;out.push({j,t,b});return}
+  if(cur&&d.st==='pick')t+=d.dw;
+  if(j.st==='car'||(cur&&d.st==='pick')){const L=legE(g,d,pos,j.to,j.w);t+=L.t+DWELL;b-=L.e+DWELL*HOVER*drain(p0,j.w);pos=j.to;out.push({j,t,b});return}
+  const need=needFrom(g,d,pos,j),force=cur&&d.force;
+  if((b<need&&b<99.5)||force){const pad=nearPad(g,pos),L=legE(g,d,pos,pad,0);t+=L.t;b-=L.e;pos=pad;const tg=force?100:Math.min(100,needFrom(g,d,pad,j)+8);if(tg>b){t+=(tg-b)/crate(g);b=tg}chg=true}
+  const L1=legE(g,d,pos,j.from,0),L2=legE(g,d,j.from,j.to,j.w);t+=L1.t+DWELL+L2.t+DWELL;b-=L1.e+L2.e+DWELL*HOVER*(drain(p0,0)+drain(p0,j.w));pos=j.to;out.push({j,t,b})});
+ return {out,chg}}
+function fly(g,d,st,to){d.st=st;d.goal={x:to.x,y:to.y};d.path=route(g,d,to).slice(1);d.low=false}
+function chargeTarget(g,d,pad){const j=d.jobs[0];if(!j||d.force)return 100;return Math.min(100,needFrom(g,d,pad,j)+8)}
+function goPad(g,d){const pad=nearPad(g,d);if(Math.hypot(pad.x-d.x,pad.y-d.y)<4){d.st='charge';d.path=[];d.goal=null;d.tgtBat=chargeTarget(g,d,pad);d.full=d.bat>=99.99;return}fly(g,d,'toPad',pad)}
+function decide(g,d){d.path=[];if(d.st==='down')return;const j=d.jobs[0];
+ if(!j){d.force=false;goPad(g,d);return}
+ if(j.st==='car'){fly(g,d,'toDrop',j.to);return}
+ if(d.force){goPad(g,d);return}
+ if(d.bat>=99.5||d.bat>=needFrom(g,d,d,j)){fly(g,d,'toPick',j.from);return}
+ goPad(g,d)}
+
+/* ---------- shift setup ---------- */
+function beat(g,kind,text){g.beats.push({t:+(g.t0+g.t).toFixed(3),kind,text})}
+const ev=(g,...a)=>g.ev.push(a);
+function newShift(run,t0){const s=run.shift,R=rng((run.seed*7919+s*104729)>>>0);
+ const g={run,s,t:0,t0:t0||0,T:T_SHIFT,R,orders:[],oid:1,drones:[],wind:[],rain:[],nfz:[],sched:[],beats:[],ev:[],earned:0,streak:0,starHit:0,done:false,res:null,rush:0,
+  st:{del:0,on:0,late:0,exp:0,dec:0,down:0,bonus:0,fines:0,er:0,erOk:0,orders:0},tgt:target(s),up:run.up,pads:PADS.slice(0,1+run.pads),
+  nextOrder:1.2,nextWind:3+R()*5,dlS:Math.max(.72,1-.035*(s-1)),mean:Math.max(1.5,3.7-.22*(s-1)),maxWind:Math.min(4,1+Math.ceil(s/2)),wmag:Math.min(38,12+3*s),warned10:false};
+ run.drones.forEach((m,i)=>{const p=g.pads[i%g.pads.length];g.drones.push({i,m,x:p.x,y:p.y,bat:100,st:'charge',tgtBat:100,full:true,path:[],goal:null,jobs:[],dw:0,force:false,tm:0,low:false,hd:-Math.PI/2})});
+ const sch=(t,k,o)=>g.sched.push(Object.assign({t,k},o||{}));
+ const tr=40+R()*15,rl=22+Math.min(14,2*s);sch(tr-10,'rushA');sch(tr,'rush',{len:rl});sch(tr+rl,'rushE');
+ const n=Math.min(3,1+Math.floor(s/2)),span=(T_SHIFT-48)/n;let last=-1;
+ for(let k=0;k<n;k++){let si=Math.floor(R()*SITES.length);if(si===last)si=(si+1)%SITES.length;last=si;const S=SITES[si],t1=16+k*span+R()*Math.max(1,span-34),dur=22+R()*14;
+  g.nfz.push({n:S.n,x:S.x,y:S.y,r:S.r,why:S.why,t1,t2:t1+dur,ann:false,on:false,over:false})}
+ const ne=s>=4?2:1;for(let k=0;k<ne;k++)sch(50+k*30+R()*(ne>1?20:T_SHIFT-90),'er');
+ const nr=s>=5?2:s>=2?1:0;for(let k=0;k<nr;k++)sch(8+k*45+R()*25,'rain');
+ g.sched.sort((a,b)=>a.t-b.t);
+ beat(g,'shift',`Shift ${s} starts. Target $${g.tgt}.`);return g}
+
+/* ---------- orders ---------- */
+const pick=(R,a)=>a[Math.floor(R()*a.length)];
+const rnd=(R,a,b)=>a+(b-a)*R();
+const waiting=g=>g.orders.filter(o=>o.st==='wait').length;
+/* parcels mostly fit the strongest drone you own; now and then a heavy one shows up as a hint to buy a Heron */
+const maxCap=g=>Math.max(...g.drones.map(d=>MODELS[d.m].cap));
+function mkOrder(g,ty,from,to){const R=g.R,T=TY[ty],hi=ty==='parcel'&&R()>.15?Math.max(T.w[0]+.5,Math.min(T.w[1],maxCap(g))):T.w[1],w=Math.round(rnd(R,T.w[0],hi)*10)/10,dist=Math.hypot(from.x-to.x,from.y-to.y);
+ const pay0=Math.round(ty==='med'?26+dist*.045:ty==='food'?12+dist*.035:ty==='parcel'?10+w*4+dist*.035:110);
+ const life=ty==='er'?T.dl[0]:rnd(R,T.dl[0],T.dl[1])*g.dlS;
+ const o={id:g.oid++,ty,from,to,w,pay0,born:g.t,dl:g.t+life,life,st:'wait',d:-1,warned:false,late:false,tp:0,paid:0};g.orders.push(o);g.st.orders++;return o}
+function spawnOrder(g){const R=g.R;
+ if(waiting(g)>=MAXWAIT){g.st.dec++;beat(g,'miss','A customer gave up: too many orders waiting.');return null}
+ const x=R(),ty=g.rush?(x<.75?'food':x<.88?'med':'parcel'):(x<.2?'med':x<.62?'food':'parcel');
+ const from=pick(R,SHOPS.filter(s=>s.ty===ty)),to=ty==='med'&&R()<.35?HOSP:pick(R,HOMES);
+ const o=mkOrder(g,ty,from,to);beat(g,'order',`${TY[ty].n} order at ${from.n} for ${to.n}: $${o.pay0}, ${o.w} kg.`);ev(g,'order',from.x,from.y,o.id);return o}
+function nextGap(g){const m=g.mean*(g.rush?.45:1),R=g.R;return Math.min(4.4,.6-Math.log(1-R()*.999)*Math.max(.3,m-.6))}
+function failOrder(g,o,why){o.st='fail';g.st.exp++;g.streak=0;const f=TY[o.ty].fine;if(f){g.earned-=f;g.st.fines+=f}
+ if(o.d>=0){const d=g.drones[o.d],ix=d.jobs.indexOf(o);if(ix>=0){d.jobs.splice(ix,1);if(ix===0&&d.st!=='down'&&d.st!=='drop')decide(g,d)}}
+ beat(g,'expire',`${TY[o.ty].n} order from ${o.from.n} ${why}${f?`: fine $${f}`:''}.`);ev(g,'fail',o.from.x,o.from.y)}
+function deliver(g,d,o){const T=TY[o.ty];let pay=o.pay0,fr=o.ty==='food'?fresh(o,g.t):1;pay*=fr;const late=g.t>o.dl;if(late)pay*=T.late;pay=Math.round(pay);
+ o.st='done';o.paid=pay;g.earned+=pay;g.st.del++;
+ const tag=o.ty==='food'?(fr>=.8?' (hot)':fr>=.6?' (warm)':' (cold)'):'';
+ if(late){g.st.late++;g.streak=0;if(o.ty==='er'){g.earned-=25;g.st.fines+=25}}else{g.st.on++;g.streak++;if(o.ty==='er')g.st.erOk++}
+ beat(g,'drop',`Drone ${d.i+1} delivered to ${o.to.n}${late?' late':''}: +$${pay}${tag}.`);ev(g,'pay',o.to.x,o.to.y,pay,late);
+ if(!late&&g.streak>=5&&g.streak%5===0){const b=Math.min(30,2*g.streak);g.earned+=b;g.st.bonus+=b;beat(g,'streak',`${g.streak} on-time deliveries in a row! Bonus $${b}.`);ev(g,'streak',o.to.x,o.to.y,b)}}
+function crash(g,d){d.st='down';d.tm=DOWN_T;d.path=[];d.goal=null;d.bat=0;g.st.down++;g.earned-=RECOVER;g.st.fines+=RECOVER;g.streak=0;
+ const js=d.jobs;d.jobs=[];for(const o of js){if(o.st==='car'){o.d=-1;failOrder(g,o,'was lost in the crash')}else{o.st='wait';o.d=-1}}
+ beat(g,'down',`Drone ${d.i+1} ran out of battery and went down! Recovery crew sent: $${RECOVER}.`);ev(g,'down',d.x,d.y)}
+
+/* ---------- player actions ---------- */
+const byId=(g,id)=>g.orders.find(o=>o.id===id)||null;
+function eta(g,oid,di){const o=byId(g,oid),d=g.drones[di];if(!o||!d)return {ok:false,why:''};
+ if(o.st!=='wait')return {ok:false,why:o.st==='asg'?`Already with drone ${o.d+1}`:'Not waiting'};
+ const p=prm(g,d);if(o.w>p.cap+1e-9)return {ok:false,heavy:true,why:`Too heavy: ${o.w} kg, carries ${p.cap} kg`};
+ if(d.jobs.length>=MAXQ)return {ok:false,why:`Queue full (${MAXQ} jobs)`};
+ if(needFrom(g,d,nearPad(g,o.from),o)>100)return {ok:false,why:'Too far for this battery'};
+ const pl=plan(g,d,o),L=pl.out[pl.out.length-1],home=homeE(g,d,o.to);return {ok:true,eta:L.t-g.t,late:L.t>o.dl,bat:L.b,chg:pl.chg,home,risky:L.b<home+2}}
+function assign(g,oid,di){const e=eta(g,oid,di);if(!e.ok)return e;const o=byId(g,oid),d=g.drones[di];o.st='asg';o.d=di;d.jobs.push(o);
+ if(d.jobs.length===1&&(d.st==='charge'||d.st==='toPad'))decide(g,d);return e}
+function unassign(g,oid){const o=byId(g,oid);if(!o||o.st!=='asg')return {ok:false,why:o&&o.st==='car'?'Already picked up':'Not assigned'};const d=g.drones[o.d],ix=d.jobs.indexOf(o);
+ if(ix===0&&d.st==='pick')return {ok:false,why:'Being picked up right now'};d.jobs.splice(ix,1);o.st='wait';o.d=-1;if(ix===0&&(d.st==='toPick'||d.st==='toPad'||d.st==='charge'))decide(g,d);return {ok:true,d:d.i}}
+function chargeNow(g,di){const d=g.drones[di];if(!d||d.st==='down')return {ok:false,why:'That drone is down'};if(d.bat>=99.5&&d.st==='charge')return {ok:false,why:'Already full'};
+ d.force=true;if(d.st==='toPick'||d.st==='toPad'||d.st==='charge')decide(g,d);return {ok:true}}
+
+/* ---------- the clock ---------- */
+function reroute(g){for(const d of g.drones)if(d.goal&&(d.st==='toPick'||d.st==='toDrop'||d.st==='toPad'))d.path=route(g,d,d.goal).slice(1)}
+const SIDE=['west','north','east','south'],DIRN=['east','south-east','south','south-west','west','north-west','north','north-east'];
+const dirName=(x,y)=>DIRN[((Math.round(Math.atan2(y,x)/(Math.PI/4))%8)+8)%8];
+function edgeZone(g,r,spd){const R=g.R,side=Math.floor(R()*4),a=[0,Math.PI/2,Math.PI,-Math.PI/2][side]+(R()-.5)*.7,vx=Math.cos(a)*spd,vy=Math.sin(a)*spd;
+ let x=side===0?-r*.55:side===2?W+r*.55:rnd(R,150,W-150),y=side===1?-r*.55:side===3?H+r*.55:rnd(R,120,H-120);return {x,y,r,vx,vy,side,a,in:false}}
+function spawnWind(g){const R=g.R,z=edgeZone(g,rnd(R,130,180),rnd(R,9,15)),b=z.a+(R()-.5)*1.2,m=g.wmag*rnd(R,.75,1.25);z.wx=Math.cos(b)*m;z.wy=Math.sin(b)*m;g.wind.push(z);
+ beat(g,'weather',`Gusts of ${kmh(m)} km/h blowing ${dirName(z.wx,z.wy)} drift in from the ${SIDE[z.side]}.`)}
+function spawnRain(g){const R=g.R,z=edgeZone(g,rnd(R,150,195),rnd(R,10,14));g.rain.push(z);
+ beat(g,'weather',`Rain front moving in from the ${SIDE[z.side]}: drones fly 25% slower and use more battery in rain.`)}
+const offMap=z=>z.x<-z.r-2||z.y<-z.r-2||z.x>W+z.r+2||z.y>H+z.r+2;
+function step(g,dt){if(g.done)return;g.t+=dt;const t=g.t;
+ while(g.sched.length&&g.sched[0].t<=t){const e=g.sched.shift();
+  if(e.k==='rushA')beat(g,'event','Lunch rush in 10 s: food orders are about to pour in.');
+  else if(e.k==='rush'){g.rush=t+e.len;g.nextOrder=Math.min(g.nextOrder,t+.4);beat(g,'event',`Lunch rush! Food orders pour in for ${Math.round(e.len)} s.`)}
+  else if(e.k==='rushE'){g.rush=0;beat(g,'event','Lunch rush is over.')}
+  else if(e.k==='er'){const o=mkOrder(g,'er',pick(g.R,SHOPS.filter(s=>s.ty==='med')),HOSP);g.st.er++;beat(g,'event',`EMERGENCY: blood for ${HOSP.n} from ${o.from.n} in ${o.life} s. Pays $${o.pay0}, fine $${TY.er.fine} if missed.`);ev(g,'er',o.from.x,o.from.y,o.id)}
+  else if(e.k==='rain')spawnRain(g)}
+ // weather drifts
+ for(const L of [g.wind,g.rain])for(let i=L.length-1;i>=0;i--){const z=L[i];z.x+=z.vx*dt;z.y+=z.vy*dt;if(!z.in&&!offMap(z)&&z.x>0&&z.y>0&&z.x<W&&z.y<H)z.in=true;
+  if(z.in&&offMap(z)){L.splice(i,1);beat(g,'weather',L===g.wind?'A gust front has blown past.':'The rain has passed.')}}
+ if(t>=g.nextWind){if(g.wind.length<g.maxWind)spawnWind(g);g.nextWind=t+Math.max(9,26-2*g.s)*rnd(g.R,.7,1.3)}
+ // no-fly zones
+ for(const z of g.nfz){if(!z.ann&&t>=z.t1-ANN){z.ann=true;beat(g,'nfz',`${z.why} in ${ANN} s: no-fly zone over the ${z.n}.`);reroute(g)}
+  if(!z.on&&!z.over&&t>=z.t1){z.on=true;beat(g,'nfz',`No-fly zone over the ${z.n} is active for ${Math.round(z.t2-z.t1)} s.`);reroute(g)}
+  if(z.on&&t>=z.t2){z.on=false;z.over=true;beat(g,'nfz',`No-fly zone over the ${z.n} lifted.`);reroute(g)}}
+ // orders arrive and age
+ if(t>=g.nextOrder&&t<g.T-.5){spawnOrder(g);g.nextOrder=t+nextGap(g)}
+ for(const o of g.orders){if(o.st==='done'||o.st==='fail')continue;const left=o.dl-t;
+  if(o.st==='car'){if(!o.late&&left<0){o.late=true;beat(g,'late',`Drone ${o.d+1} is running late with the ${TY[o.ty].n.toLowerCase()} for ${o.to.n}.`)}continue}
+  if(left<=0){const d=o.d>=0?g.drones[o.d]:null;if(d&&d.st==='pick'&&d.jobs[0]===o)continue;failOrder(g,o,o.st==='wait'?'was cancelled: nobody came':'was cancelled: the drone was too slow');continue}
+  if(!o.warned&&left<=10){o.warned=true;beat(g,'warn',`${TY[o.ty].n} order at ${o.from.n}: 10 s left${o.st==='wait'?', still unassigned':''}.`)}}
+ // drones
+ for(const d of g.drones){const p=prm(g,d);
+  if(d.st==='down'){d.tm-=dt;if(d.tm<=0){const p0=g.pads[0];d.x=p0.x;d.y=p0.y;d.bat=40;d.st='charge';beat(g,'recover',`Drone ${d.i+1} is back at the depot with 40% battery.`);ev(g,'recover',d.x,d.y);decide(g,d)}continue}
+  if(d.st==='charge'){d.bat=Math.min(100,d.bat+crate(g)*dt);
+   if(d.jobs.length||d.force){if(d.bat>=d.tgtBat-1e-6){if(d.force&&d.bat>=99.99)d.force=false;if(!d.force){decide(g,d);if(d.st!=='charge'){beat(g,'ready',`Drone ${d.i+1} charged to ${Math.round(d.bat)}% and is heading out.`)}}}}
+   else if(d.bat>=99.99&&!d.full){d.full=true;beat(g,'ready',`Drone ${d.i+1} is fully charged and ready.`)}continue}
+  if(d.st==='pick'||d.st==='drop'){const j=d.jobs[0];d.bat-=drain(p,d.st==='drop'?j.w:0)*HOVER*dt;d.dw-=dt;if(d.bat<=0){crash(g,d);continue}
+   if(d.dw<=0){if(d.st==='pick'){j.st='car';j.tp=t;beat(g,'pick',`Drone ${d.i+1} picked up the ${TY[j.ty].n.toLowerCase()} at ${j.from.n}.`);ev(g,'pick',d.x,d.y);fly(g,d,'toDrop',j.to)}
+    else{d.jobs.shift();deliver(g,d,j);decide(g,d)}}continue}
+  // flying
+  const load=d.st==='toDrop'&&d.jobs[0]?d.jobs[0].w:0;let mv=0;
+  while(d.path.length){const q=d.path[0],dx=q.x-d.x,dy=q.y-d.y,L=Math.hypot(dx,dy);if(L<.5){d.path.shift();continue}
+   const ux=dx/L,uy=dy/L,r=inRain(g,d.x,d.y),gs=gspd(g,p,d.x,d.y,ux,uy,r),rem=dt-mv;if(rem<=1e-9)break;const s=Math.min(L,gs*rem);d.x+=ux*s;d.y+=uy*s;d.hd=Math.atan2(uy,ux);
+   const used=s/gs;mv+=used;d.bat-=drain(p,load,r)*used;if(s>=L-1e-9)d.path.shift();else break}
+  if(d.bat<=0){crash(g,d);continue}
+  if(d.bat<15&&!d.low){d.low=true;beat(g,'warn',`Drone ${d.i+1} battery low: ${Math.max(0,Math.round(d.bat))}%.`)}
+  if(!d.path.length){if(d.st==='toPick'){d.st='pick';d.dw=DWELL}else if(d.st==='toDrop'){d.st='drop';d.dw=DWELL*.8}else if(d.st==='toPad'){d.st='charge';d.tgtBat=chargeTarget(g,d,nearPad(g,d));d.full=false}}}
+ // milestones
+ while(g.starHit<3&&g.earned>=g.tgt*STARS[g.starHit]){g.starHit++;beat(g,'star',g.starHit===1?`Target reached: $${g.tgt}! One star.`:`${'★'.repeat(g.starHit)} Now at $${Math.round(g.earned)}.`)}
+ if(!g.warned10&&t>=g.T-10){g.warned10=true;beat(g,'shift','10 seconds left in the shift.')}
+ if(t>=g.T)finish(g)}
+function finish(g){g.done=true;const e=Math.round(g.earned),S=g.st;let stars=0;for(const k of STARS)if(e>=g.tgt*k)stars++;
+ g.res={s:g.s,earned:e,tgt:g.tgt,stars,pass:stars>0,del:S.del,on:S.on,late:S.late,exp:S.exp,dec:S.dec,down:S.down,bonus:S.bonus,fines:S.fines,er:S.er,erOk:S.erOk,orders:S.orders};
+ beat(g,'shift',stars?`Shift ${g.s} complete: ${'★'.repeat(stars)}, $${e} earned.`:`Shift ${g.s} missed its target: $${e} of $${g.tgt}.`);return g.res}
+function applyResult(run,res){run.wallet=Math.max(0,run.wallet+res.earned);run.score+=Math.max(0,res.earned);run.stars+=res.stars;run.del+=res.del;run.hist.push([res.s,res.earned,res.stars]);if(res.pass)run.shift++;return res.pass}
+function simulate(g,sec){const n=Math.round(sec/TICK);for(let i=0;i<n&&!g.done;i++)step(g,TICK);return g}
+return {W,H,T_SHIFT,TICK,KEY,MAXQ,MAXD,MAXWAIT,ANN,STARS,HOSP,SHOPS,HOMES,PADS,SITES,MODELS,TY,SHOP,RECOVER,target,fresh,kmh,rng,newRun,newSave,fix,fixRun,endRun,offer,offers,buy,
+ windAt,inRain,route,plen,prm,crate,legE,nearPad,needFrom,plan,newShift,step,finish,applyResult,simulate,eta,assign,unassign,chargeNow,byId,waiting}})();
+if(typeof module!=='undefined')module.exports=DD;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=DD.fix(JSON.parse(localStorage.getItem(DD.KEY)))}catch(e){S=DD.newSave()}
+const save=()=>{try{localStorage.setItem(DD.KEY,JSON.stringify(S))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const TC={med:'#ff6b81',food:'#ffa94d',parcel:'#7fb8ff',er:'#ff3b5c'},AC='#f5e663';
+const KC={order:'#7fb8ff',pick:'#6ef2a0',drop:'#6ef2a0',expire:'#ff5d6c',late:'#ff9a3c',warn:'#ffcc4d',weather:'#4fd6ff',nfz:'#ff5d6c',event:'#f5e663',star:'#ffcc4d',streak:'#ffcc4d',down:'#ff5d6c',recover:'#6ef2a0',ready:'#9fb4c8',shift:'#f5e663',miss:'#ff9a3c'};
+const KV={order:'--par',pick:'--gr',drop:'--gr',recover:'--gr',expire:'--rd',nfz:'--rd',down:'--rd',late:'--food',miss:'--food',warn:'--gd',star:'--gd',streak:'--gd',weather:'--cy',event:'--ac',shift:'--ac',ready:'--dim'};// feed colours follow the theme
+let scr='menu',G=null,RUN=null,lastBeat=0,sel={o:null,d:null},paused=false,acc=0,last=0,fx=[],shake=0,lastRes=null,tAbs=0;
+const cv=$('#cv'),g=cv.getContext('2d'),W=DD.W,H=DD.H;
+
+
+/* ---------- screens ---------- */
+function go(id){scr=id;for(const s of ['menu','play','shop','over'])$('#s-'+s).hidden=s!==id;$('#b-menu').hidden=id==='menu';
+ if(id==='menu')drawMenu();if(id==='shop')drawShop();window.scrollTo(0,0)}
+const money=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const stars=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
+function drawMenu(){const r=S.run,c=$('#b-cont');c.hidden=!r;if(r)c.innerHTML=`<kbd>Enter</kbd>Continue: shift ${r.shift}, ${money(r.wallet)} in the bank`;
+ const t=S.stats;$('#m-best').textContent=t.runs?`Best run ${money(t.best)} · most shifts cleared ${t.bestShift} · ${t.delivered} deliveries in total`:'Your best runs will show up here.';
+ $('#m-top').hidden=!t.top.length;$('#m-topl').innerHTML=t.top.map(x=>`<li><b class="gd">${money(x.score)}</b> <span class="dim">· ${x.shift} shift${x.shift===1?'':'s'} · ${x.stars}★${x.date?' · '+esc(x.date):''}</span></li>`).join('')}
+$('#b-menu').onclick=()=>{if(scr==='play'&&G&&!G.done){if(!confirm('Leave this shift? It will restart from the beginning when you continue.'))return}G=null;go('menu')};
+$('#b-cont').onclick=()=>{RUN=S.run;if(!RUN)return;if(RUN.hist.length&&lastRes===null)go('shop');else startShift()};
+$('#b-new').onclick=newRun;
+function newRun(){if(S.run&&S.run.hist.length&&!confirm('Start over? Your current run will end and count as finished.')){return}if(S.run&&S.run.hist.length)DD.endRun(S,S.run,today());
+ RUN=S.run=DD.newRun((Math.random()*4294967295)>>>0);lastRes=null;save();startShift()}
+const today=()=>new Date().toISOString().slice(0,10);
+
+function startShift(){G=DD.newShift(RUN,0);lastBeat=0;sel={o:null,d:null};paused=false;fx=[];acc=0;$('#ov').hidden=true;$('#feed').innerHTML='';$('#toasts').innerHTML='';
+ oEls.clear();$('#olist').innerHTML='';$('#dlist').innerHTML='';dRender='';go('play');pauseBtn();say(`Shift ${G.s}: earn <b>${money(G.tgt)}</b> in 2 minutes. Click an order, then a drone.`);ctlBtns()}
+
+/* ---------- shop ---------- */
+function drawShop(){const r=RUN,res=lastRes;$('#sh-w').textContent=money(r.wallet);
+ $('#sh-h').innerHTML=res?`Shift ${res.s} complete <span class="gd">${'★'.repeat(res.stars)}</span>`:`Ready for shift ${r.shift}`;
+ $('#sh-sum').innerHTML=res?`Earned ${money(res.earned)} (target ${money(res.tgt)}) · ${res.on} on time, ${res.late} late, ${res.exp+res.dec} missed${res.down?` · ${res.down} crash${res.down>1?'es':''}`:''}`:`Run score ${money(r.score)} · ${r.stars} stars`;
+ $('#shop').innerHTML=DD.offers(r).map((o,i)=>`<button data-k="${o.k}" ${o.ok?'':'disabled'} aria-label="${esc(o.n)}, ${o.cost?money(o.cost):''} ${esc(o.why)}"><span class="nm"><span><kbd>${i+1}</kbd>${esc(o.n)}</span>${o.lv!=null?`<span class="dim">${o.lv}/${o.max}</span>`:''}</span><span class="ds">${esc(o.d)}</span><span class="pr">${o.why==='Maxed out'||o.why.startsWith('Fleet')?`<span class="dim">${esc(o.why)}</span>`:money(o.cost)}</span></button>`).join('');
+ $('#fleet').innerHTML=r.drones.map((m,i)=>`<span><b class="ac">${i+1}</b> ${DD.MODELS[m].n}</span>`).join('')+`<span class="dim">Pads: ${1+r.pads} · Battery +${r.up.bat*25}% · Motors +${r.up.mot*8}% · Chargers ${['normal','fast','very fast'][r.up.chg]}</span>`;
+ $('#sh-next').textContent=`Shift ${r.shift} target: ${money(DD.target(r.shift))}. Stars at ${DD.STARS.map(k=>money(DD.target(r.shift)*k)).join(', ')}.`;
+ $('#b-go').innerHTML=`<kbd>Enter</kbd>Start shift ${r.shift}`;setTimeout(()=>$('#b-go').focus(),0)}
+$('#shop').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)doBuy(b.dataset.k)});
+function doBuy(k){const r=DD.buy(RUN,k);if(r.ok){save();drawShop();const b=$(`#shop [data-k="${k}"]`);if(b&&!b.disabled)b.focus()}}
+$('#b-go').onclick=()=>{if(!RUN){go('menu');return}lastRes=null;startShift()};
+/* ---------- result ---------- */
+function showOver(res){const r=RUN;DD.endRun(S,r,today());save();
+ $('#o-why').textContent=`Shift ${res.s} needed ${money(res.tgt)} and you earned ${money(res.earned)}.`;$('#o-score').textContent=money(r.score);
+ const best=S.stats.best===r.score&&r.score>0;
+ $('#o-dl').innerHTML=`<dt>Shifts cleared</dt><dd>${r.shift-1}</dd><dt>Stars</dt><dd class="gd">${r.stars} ★</dd><dt>Deliveries</dt><dd>${r.del}</dd><dt>Fleet</dt><dd>${r.drones.length} drones</dd><dt>Best run</dt><dd>${money(S.stats.best)}${best?' <span class="gr">new!</span>':''}</dd>`;
+ go('over');setTimeout(()=>$('#b-again').focus(),0)}
+$('#b-again').onclick=newRun;$('#b-omenu').onclick=()=>go('menu');
+
+/* ---------- selection and actions ---------- */
+let sayT=0;function say(m){$('#status').innerHTML=m;sayT=performance.now()}
+function selOrder(id){sel.o=sel.o===id?null:id;sel.d=null;const o=sel.o&&DD.byId(G,sel.o);
+ if(o)say(o.st==='wait'?`<b>${DD.TY[o.ty].n}</b> from ${esc(o.from.n)} to ${esc(o.to.n)}: now pick a drone (1–${G.drones.length}).`:o.st==='asg'?`With drone ${o.d+1}. Press X to take it back.`:`Drone ${o.d+1} is carrying it.`);ctlBtns();dRender=''}
+function selDrone(i){sel.d=sel.d===i?null:i;sel.o=null;const d=G.drones[i];if(sel.d!=null)say(`Drone ${i+1} selected. Press C to send it to charge fully before its next pickup.`);ctlBtns();dRender=''}
+function send(i){const o=DD.byId(G,sel.o);if(!o)return;const r=DD.assign(G,o.id,i);
+ if(r.ok){say(`Sent to drone ${i+1}: drop-off in about ${Math.round(r.eta)} s${r.late?' <span class="rd">(after the deadline)</span>':''}${r.chg?', charging first':''}.${r.risky?' <span class="rd">Battery will be very low afterwards: press C to charge it after this job.</span>':''}`);sel.o=null;fx.push({k:'ring',x:G.drones[i].x,y:G.drones[i].y,t:performance.now(),c:AC})}
+ else{say(`<span class="rd">Drone ${i+1}: ${esc(r.why)}</span>`);const d=G.drones[i];fx.push({k:'ring',x:d.x,y:d.y,t:performance.now(),c:'#ff5d6c'})}ctlBtns();dRender=''}
+function droneKey(i){if(!G||i>=G.drones.length)return;const o=sel.o&&DD.byId(G,sel.o);if(o&&o.st==='wait')send(i);else selDrone(i)}
+function doCharge(){if(sel.d==null)return;const r=DD.chargeNow(G,sel.d);say(r.ok?`Drone ${sel.d+1} will charge to full before its next pickup.`:`<span class="rd">${esc(r.why)}</span>`);dRender=''}
+function doUn(){const o=sel.o&&DD.byId(G,sel.o);if(!o)return;const r=DD.unassign(G,o.id);say(r.ok?`Order taken back from drone ${r.d+1}. Pick another drone.`:`<span class="rd">${esc(r.why)}</span>`);ctlBtns();dRender=''}
+function ctlBtns(){const o=sel.o&&G&&DD.byId(G,sel.o);$('#b-un').disabled=!(o&&o.st==='asg');$('#b-chg').disabled=sel.d==null}
+function pauseBtn(){$('#b-pause').innerHTML=`<kbd>P</kbd>${paused?'Resume':'Pause'}`}
+function setPause(p){if(!G||G.done)return;paused=p;pauseBtn();if(p)say('Paused. Press P to resume.');else say('Back to work.')}
+$('#b-pause').onclick=()=>setPause(!paused);$('#b-chg').onclick=doCharge;$('#b-un').onclick=doUn;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scr==='play'&&G&&!G.done&&!paused)setPause(true)});
+
+/* ---------- order and drone lists (kept as live elements so clicks survive updates) ---------- */
+const oEls=new Map();let dRender='',lastList=0;
+const live=()=>G.orders.filter(o=>o.st==='wait'||o.st==='asg'||o.st==='car');
+function sortedOrders(){return live().sort((a,b)=>(a.st==='wait'?0:1)-(b.st==='wait'?0:1)||a.dl-b.dl)}
+function drawLists(){const box=$('#olist'),L=sortedOrders(),seen=new Set();
+ L.forEach((o,ix)=>{seen.add(o.id);let el=oEls.get(o.id);if(!el){el=document.createElement('button');el.className='oc';el.dataset.o=o.id;el.style.setProperty('--k',TC[o.ty]);oEls.set(o.id,el)}
+  const left=Math.max(0,o.dl-G.t),T=DD.TY[o.ty],pay=o.ty==='food'?Math.round(o.pay0*DD.fresh(o,G.t)):o.pay0,who=o.st==='wait'?'':o.st==='asg'?` · <span class="ac">drone ${o.d+1}</span>`:` · <span class="gr">drone ${o.d+1} carrying</span>`;
+  const h=`<span class="t1"><span><b>${T.n}</b> ${o.w} kg${who}</span><span class="tl ${left<10?'hot':''}">${o.late?'late':Math.ceil(left)+' s'}</span></span><span class="dim">${esc(o.from.n)} → ${esc(o.to.n)}</span> <span class="gd">$${pay}</span><span class="tb"><i style="width:${Math.min(100,left/o.life*100)}%"></i></span>`;
+  if(el._h!==h){el.innerHTML=h;el._h=h}el.classList.toggle('sel',sel.o===o.id);el.classList.toggle('asg',o.st!=='wait');el.setAttribute('aria-pressed',sel.o===o.id);
+  el.setAttribute('aria-label',`${T.n} order, ${esc(o.from.n)} to ${esc(o.to.n)}, ${o.w} kilograms, $${pay}, ${Math.ceil(left)} seconds left${o.st!=='wait'?', with drone '+(o.d+1):''}`);
+  if(box.children[ix]!==el)box.insertBefore(el,box.children[ix]||null)});
+ for(const [id,el] of oEls)if(!seen.has(id)){el.remove();oEls.delete(id)}
+ let em=box.querySelector('.empty');if(!L.length&&!em){em=document.createElement('div');em.className='empty';em.textContent='No orders right now. New ones pop up at the shops.';box.appendChild(em)}else if(L.length&&em)em.remove();
+ // drones
+ const o=sel.o&&DD.byId(G,sel.o),dl=$('#dlist');
+ const cards=G.drones.map((d,i)=>{const p=DD.prm(G,d),b=Math.max(0,d.bat),bc=b>50?'#6ef2a0':b>25?'#ffcc4d':'#ff5d6c';
+  const stT={charge:d.jobs.length||d.force?'Charging for the next job':d.bat>=99.9?'Ready on the pad':'Charging',toPad:'Flying to a pad',toPick:'Flying to '+(d.jobs[0]?d.jobs[0].from.n:'pickup'),pick:'Picking up',toDrop:'Delivering to '+(d.jobs[0]?d.jobs[0].to.n:''),drop:'Dropping off',down:`Down: back in ${Math.ceil(d.tm)} s`}[d.st]||'';
+  let e='',no=false;if(o&&o.st==='wait'){const r=DD.eta(G,o.id,i);if(r.ok)e=`<div class="eta ${r.late?'rd':'gr'}">→ ETA ${Math.round(r.eta)} s ${r.late?'· late':'· on time'}${r.chg?' · charges first':''} · ${Math.max(0,Math.round(r.bat))}% left</div>${r.risky?`<div class="eta rd">⚠ may run flat before reaching a pad</div>`:''}`;else{e=`<div class="eta dim">${esc(r.why)}</div>`;no=true}}
+  return [sel.d===i,no,`<span class="t1"><span><kbd>${i+1}</kbd><b>${DD.MODELS[d.m].n}</b> <span class="dim">${p.cap} kg</span></span><span><span class="bt"><i style="width:${Math.round(b*.4)}px;background:${bc}"></i></span>${Math.round(b)}%</span></span><span class="dim">${esc(stT)} · jobs ${d.jobs.length}/${DD.MAXQ}</span>${e}`]});
+ if(dl.children.length!==cards.length){dl.innerHTML=cards.map((c,i)=>`<button class="dc" data-d="${i}"></button>`).join('')}
+ cards.forEach(([on,no,h],i)=>{const el=dl.children[i];if(el._h!==h){el.innerHTML=h;el._h=h}el.classList.toggle('sel',on);el.classList.toggle('no',no);el.setAttribute('aria-pressed',on)});dRender='x'}
+$('#olist').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b&&G)selOrder(+b.dataset.o)});
+$('#dlist').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b&&G&&!G.done)droneKey(+b.dataset.d)});
+
+/* ---------- map input ---------- */
+let UIS=1;
+function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+function markers(){const m=[],by={};for(const o of G.orders){if(o.st!=='wait'&&o.st!=='asg')continue;(by[o.from.id]=by[o.from.id]||[]).push(o)}
+ for(const k in by){const L=by[k],n=L.length,sp=22*UIS;L.forEach((o,i)=>m.push({o,x:o.from.x+(i-(n-1)/2)*sp,y:o.from.y-26*UIS}))}return m}
+cv.addEventListener('pointerdown',e=>{if(!G||G.done||scr!=='play')return;const p=pt(e);
+ if(paused){setPause(false);return}
+ let best=null,bd=20*UIS;for(const m of markers()){const d=Math.hypot(m.x-p[0],m.y-p[1]);if(d<bd){bd=d;best=m}}
+ if(best){selOrder(best.o.id);return}
+ let bdr=null;bd=22*UIS;G.drones.forEach((d,i)=>{const q=dronePos(d,i),dd=Math.hypot(q.x-p[0],q.y-p[1]);if(dd<bd){bd=dd;bdr=i}});
+ if(bdr!=null){droneKey(bdr);return}
+ if(sel.o||sel.d!=null){sel.o=null;sel.d=null;ctlBtns();dRender='';say('Selection cleared.')}});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(scr==='menu'){if(k==='enter'&&S.run&&document.activeElement===document.body){e.preventDefault();$('#b-cont').click()}else if(k==='n'){newRun()}return}
+ if(scr==='shop'){if(/^[1-7]$/.test(k)){const it=DD.SHOP[+k-1];if(it)doBuy(it.k)}else if(k==='enter'&&document.activeElement===document.body){$('#b-go').click()}return}
+ if(scr==='over'){if(k==='enter'&&document.activeElement===document.body)newRun();return}
+ if(scr!=='play'||!G)return;
+ if(G.done){return}
+ if(k==='p'||(k===' '&&!(e.target.closest&&e.target.closest('button')))){e.preventDefault();setPause(!paused);return}
+ if(k==='escape'){if(sel.o||sel.d!=null){sel.o=null;sel.d=null;ctlBtns();dRender='';say('Selection cleared.')}else setPause(!paused);return}
+ if(paused)return;
+ if(k==='arrowdown'||k==='arrowup'){e.preventDefault();const L=sortedOrders().filter(o=>o.st==='wait');if(!L.length){say('No orders are waiting.');return}
+  let ix=L.findIndex(o=>o.id===sel.o);ix=ix<0?(k==='arrowdown'?0:L.length-1):(ix+(k==='arrowdown'?1:-1)+L.length)%L.length;sel.o=null;selOrder(L[ix].id);return}
+ if(/^[1-6]$/.test(k)){droneKey(+k-1);return}
+ if(k==='c')doCharge();else if(k==='x'||k==='delete'||k==='backspace'){e.preventDefault();doUn()}});
+
+/* ---------- beats: every one lands in the radio feed, the big ones also as a toast ---------- */
+const TOAST=new Set(['event','nfz','star','streak','down','recover','shift','weather','late']);
+const fmtT=t=>{const s=Math.max(0,Math.ceil(G.T-t));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function takeBeats(now){const B=G.beats;for(;lastBeat<B.length;lastBeat++){const b=B[lastBeat],tt=b.t-G.t0;
+  const li=document.createElement('li');li.className='new';li.innerHTML=`<span>${fmtT(tt)}</span><span style="color:var(${KV[b.kind]||'--ink'})">${esc(b.text)}</span>`;const f=$('#feed');f.insertBefore(li,f.firstChild);while(f.children.length>8)f.lastChild.remove();
+  if(TOAST.has(b.kind))toast(b.text,KC[b.kind]);if(['event','nfz','star','down','shift'].includes(b.kind))say(esc(b.text));
+  if(b.kind==='down'&&!RM.matches)shake=now+350}
+ for(const e of G.ev.splice(0)){const [k,x,y,a,b]=e;
+  if(k==='pay')fx.push({k:'txt',x,y,t:now,s:(b?'+$':'+$')+a,c:b?'#ff9a3c':'#6ef2a0'},{k:'ring',x,y,t:now,c:'#6ef2a0'});
+  else if(k==='streak')fx.push({k:'txt',x,y:y-18,t:now+200,s:'streak +$'+a,c:'#ffcc4d'});
+  else if(k==='fail')fx.push({k:'ring',x,y,t:now,c:'#ff5d6c'});
+  else if(k==='down')fx.push({k:'ring',x,y,t:now,c:'#ff5d6c',big:1});
+  else if(k==='order'||k==='er')fx.push({k:'pop',x,y:y-26,t:now,c:k==='er'?TC.er:'#cfe3f5'});
+  else fx.push({k:'ring',x,y,t:now,c:k==='pick'?'#6ef2a0':'#cfe3f5'})}}
+function toast(t,c){const box=$('#toasts'),d=document.createElement('div');d.className='toast';d.style.setProperty('--k',c||AC);d.textContent=t;box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.remove(),3200)}
+
+/* ---------- HUD ---------- */
+function hud(){const s=G;$('#u-s').textContent=s.s;$('#u-t').textContent=fmtT(s.t);$('#u-tb').style.width=Math.min(100,s.t/s.T*100)+'%';$('#u-tb').style.background=s.T-s.t<=10?'var(--rd)':'';
+ const e=Math.round(s.earned),top=s.tgt*1.75;$('#u-e').innerHTML=`<span class="${e>=s.tgt?'gr':''}">${money(e)}</span> / ${money(s.tgt)}`;$('#u-eb i').style.width=Math.max(0,Math.min(100,e/top*100))+'%';
+ const sk=$('#u-eb').querySelectorAll('s');sk[0].style.left=(100/1.75)+'%';sk[1].style.left=(135/1.75)+'%';
+ $('#u-w').textContent=money(RUN.wallet);$('#u-on').textContent=`${s.st.on}${s.st.late?` (+${s.st.late} late)`:''}`}
+
+/* ---------- drawing ---------- */
+const bg=document.createElement('canvas');
+function buildBg(){const k=2;bg.width=W*k;bg.height=H*k;const c=bg.getContext('2d');c.scale(k,k);const R=DD.rng(77);
+ c.fillStyle='#080b10';c.fillRect(0,0,W,H);
+ // river
+ c.fillStyle='#0a1622';c.beginPath();c.moveTo(0,232);c.bezierCurveTo(90,210,120,190,140,205);c.lineTo(140,222);c.bezierCurveTo(110,214,80,236,0,250);c.fill();
+ const cw=96,ch=100,sw=12;
+ for(let gx=0;gx<10;gx++)for(let gy=0;gy<6;gy++){const x0=gx*cw+sw/2,y0=gy*ch+sw/2,w=cw-sw,h=ch-sw;
+  const park=DD.SITES.some(s=>s.n==='Park'&&s.x>x0-20&&s.x<x0+w+20&&s.y>y0&&s.y<y0+h)||(gx===7&&gy===4);
+  if(park){c.fillStyle='#0b1a12';c.fillRect(x0,y0,w,h);c.fillStyle='#10261a';for(let i=0;i<12;i++){c.beginPath();c.arc(x0+6+R()*(w-12),y0+6+R()*(h-12),3+R()*4,0,6.283);c.fill()}continue}
+  c.fillStyle='#0c1118';c.fillRect(x0,y0,w,h);
+  let yy=y0+3;while(yy<y0+h-12){const bh=12+R()*24,hh=Math.min(bh,y0+h-3-yy);let xx=x0+3;while(xx<x0+w-10){const bw=Math.min(14+R()*30,x0+w-3-xx);c.fillStyle=['#111823','#131b27','#0f151e','#151e2a'][Math.floor(R()*4)];c.fillRect(xx,yy,bw-2,hh-2);
+    if(R()<.35){c.fillStyle='rgba(245,230,99,.10)';c.fillRect(xx+2+R()*(bw-6),yy+2+R()*(hh-6),2,2)}xx+=bw}yy+=hh}}
+ c.strokeStyle='#121a24';c.lineWidth=1;for(let x=0;x<=W;x+=cw){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}for(let y=0;y<=H;y+=ch){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
+ // homes
+ for(const h of DD.HOMES){c.fillStyle='#24303d';c.beginPath();c.moveTo(h.x-6,h.y+5);c.lineTo(h.x-6,h.y-1);c.lineTo(h.x,h.y-7);c.lineTo(h.x+6,h.y-1);c.lineTo(h.x+6,h.y+5);c.closePath();c.fill()}}
+buildBg();
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function text(s,x,y,c,sz=11,al='center',bold){g.font=`${bold?'bold ':''}${Math.round(sz*UIS)}px ui-monospace,Consolas,monospace`;g.textAlign=al;g.fillStyle='rgba(6,8,12,.75)';const w=g.measureText(s).width;
+ const ox=al==='center'?-w/2:al==='right'?-w:0;g.fillRect(x+ox-3,y-sz*UIS+1,w+6,sz*UIS+4);g.fillStyle=c;g.fillText(s,x,y)}
+function icon(ty,x,y,r){g.strokeStyle='#0a0d12';g.fillStyle='#0a0d12';g.lineWidth=2.2*UIS;
+ if(ty==='med'||ty==='er'){g.fillRect(x-r*.55,y-r*.17,r*1.1,r*.34);g.fillRect(x-r*.17,y-r*.55,r*.34,r*1.1)}
+ else if(ty==='food'){g.beginPath();g.arc(x,y-r*.05,r*.5,0,Math.PI);g.fill();g.beginPath();g.moveTo(x-r*.2,y-r*.25);g.lineTo(x-r*.1,y-r*.6);g.moveTo(x+r*.15,y-r*.25);g.lineTo(x+r*.25,y-r*.6);g.stroke()}
+ else{g.strokeRect(x-r*.45,y-r*.4,r*.9,r*.8);g.beginPath();g.moveTo(x,y-r*.4);g.lineTo(x,y+r*.4);g.stroke()}}
+function dronePos(d,i){if(d.st==='charge'){const same=G.drones.filter(e=>e.st==='charge'&&Math.hypot(e.x-d.x,e.y-d.y)<4),k=same.indexOf(d),n=same.length;
+  if(n>1){const a=k/n*6.283-1.57;return {x:d.x+Math.cos(a)*22,y:d.y+Math.sin(a)*22}}}return {x:d.x,y:d.y}}
+function draw(now){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(300,Math.round(r.width*dpr));
+ if(cv.width!==w){cv.width=w;cv.height=Math.round(w*H/W)}UIS=Math.max(1,Math.min(1.9,640/Math.max(1,r.width)));const k=cv.width/W;
+ let sx=0,sy=0;if(now<shake){sx=(Math.random()-.5)*6;sy=(Math.random()-.5)*6}g.setTransform(k,0,0,k,sx*k,sy*k);
+ g.drawImage(bg,0,0,W,H);const t=G.t,anim=!RM.matches,sec=now/1000;
+ // weather
+ for(const z of G.rain){const gr=g.createRadialGradient(z.x,z.y,0,z.x,z.y,z.r);gr.addColorStop(0,'rgba(70,130,255,.20)');gr.addColorStop(1,'rgba(70,130,255,.03)');g.fillStyle=gr;g.beginPath();g.arc(z.x,z.y,z.r,0,6.283);g.fill();
+  g.save();g.beginPath();g.arc(z.x,z.y,z.r,0,6.283);g.clip();g.strokeStyle='rgba(140,180,255,.35)';g.lineWidth=1;g.beginPath();for(let i=0;i<70;i++){const px=z.x-z.r+((i*73.3)%(2*z.r)),py0=z.y-z.r+((i*41.7+(anim?sec*160:0))%(2*z.r));g.moveTo(px,py0);g.lineTo(px-3,py0+9)}g.stroke();g.restore()}
+ for(const z of G.wind){const m=Math.hypot(z.wx,z.wy),ux=z.wx/m,uy=z.wy/m;g.strokeStyle='rgba(79,214,255,.14)';g.setLineDash([4,6]);g.lineWidth=1;g.beginPath();g.arc(z.x,z.y,z.r,0,6.283);g.stroke();g.setLineDash([]);
+  const off=anim?(sec*m*.6)%44:0;g.lineWidth=1.6;
+  for(let ax=-z.r;ax<=z.r;ax+=44)for(let ay=-z.r;ay<=z.r;ay+=44){const px=z.x+ax+ux*off,py=z.y+ay+uy*off,q=((px-z.x)**2+(py-z.y)**2)/(z.r*z.r);if(q>=.92)continue;const f=1-q,L=8+m*.35*f;
+   g.strokeStyle=`rgba(79,214,255,${.12+.5*f})`;g.beginPath();g.moveTo(px-ux*L,py-uy*L);g.lineTo(px+ux*L,py+uy*L);g.lineTo(px+ux*L-(ux*5-uy*4),py+uy*L-(uy*5+ux*4));g.moveTo(px+ux*L,py+uy*L);g.lineTo(px+ux*L-(ux*5+uy*4),py+uy*L-(uy*5-ux*4));g.stroke()}
+  if(z.x>20&&z.x<W-20&&z.y>20&&z.y<H-20)text(DD.kmh(m)+' km/h',z.x,z.y-z.r*.55,'#4fd6ff',10)}
+ // no-fly zones
+ for(const z of G.nfz){if(!z.ann||z.over)continue;
+  if(z.on){g.fillStyle='rgba(255,60,80,.13)';g.beginPath();g.arc(z.x,z.y,z.r,0,6.283);g.fill();g.save();g.beginPath();g.arc(z.x,z.y,z.r,0,6.283);g.clip();g.strokeStyle='rgba(255,93,108,.22)';g.lineWidth=2;g.beginPath();for(let i=-z.r*2;i<z.r*2;i+=12){g.moveTo(z.x+i,z.y-z.r);g.lineTo(z.x+i+z.r*2,z.y+z.r)}g.stroke();g.restore();
+   g.strokeStyle='#ff5d6c';g.lineWidth=2;g.beginPath();g.arc(z.x,z.y,z.r,0,6.283);g.stroke();text(`NO-FLY ${z.n.toUpperCase()} · ${Math.ceil(z.t2-t)}s`,z.x,z.y+4,'#ff8a96',10,'center',1)}
+  else{const bl=anim?.5+.5*Math.sin(sec*8):1;g.strokeStyle=`rgba(255,93,108,${.4+.5*bl})`;g.lineWidth=2;g.setLineDash([8,6]);g.beginPath();g.arc(z.x,z.y,z.r,0,6.283);g.stroke();g.setLineDash([]);text(`NO-FLY IN ${Math.ceil(z.t1-t)}s`,z.x,z.y+4,'#ff8a96',10,'center',1)}}
+ // destinations of live orders
+ const so=sel.o&&DD.byId(G,sel.o);
+ for(const o of G.orders){if(o.st!=='wait'&&o.st!=='asg'&&o.st!=='car')continue;const c=TC[o.ty],x=o.to.x,y=o.to.y,on=so===o;g.strokeStyle=c;g.globalAlpha=on?1:.45;g.lineWidth=on?2:1.3;
+  g.beginPath();g.moveTo(x,y-9);g.lineTo(x+9,y);g.lineTo(x,y+9);g.lineTo(x-9,y);g.closePath();g.stroke();g.globalAlpha=1}
+ // pads and pad sites
+ DD.PADS.forEach((p,i)=>{const own=i<G.pads.length;if(!own){g.strokeStyle='rgba(125,143,163,.25)';g.setLineDash([3,4]);g.lineWidth=1;g.beginPath();g.arc(p.x,p.y,11,0,6.283);g.stroke();g.setLineDash([]);return}
+  g.fillStyle='#10202a';g.strokeStyle='#4fd6ff';g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,i?13:17,0,6.283);g.fill();g.stroke();g.fillStyle='#4fd6ff';g.beginPath();g.moveTo(p.x+2,p.y-8);g.lineTo(p.x-4,p.y+1);g.lineTo(p.x,p.y+1);g.lineTo(p.x-2,p.y+8);g.lineTo(p.x+4,p.y-1);g.lineTo(p.x,p.y-1);g.closePath();g.fill();
+  if(UIS<1.5||!i)text(i?p.n+' pad':'DEPOT',p.x,p.y+(i?26:31),'#7fd9f5',9)});
+ // shops and hospital
+ for(const s of DD.SHOPS){const c=TC[s.ty];g.fillStyle='#0d1218';g.strokeStyle=c;g.lineWidth=2;rr(s.x-12,s.y-10,24,20,4);g.fill();g.stroke();g.fillStyle=c;g.globalAlpha=.9;g.fillRect(s.x-12,s.y-10,24,6);g.globalAlpha=1;
+  if(UIS<1.5)text(s.n,s.x,s.y+24,'#aebdcc',9)}
+ {const h=DD.HOSP;g.fillStyle='#2a0d14';g.strokeStyle=TC.er;g.lineWidth=2;rr(h.x-15,h.y-15,30,30,4);g.fill();g.stroke();g.fillStyle='#fff';g.font=`bold 18px ui-monospace,monospace`;g.textAlign='center';g.fillText('H',h.x,h.y+6);if(UIS<1.5)text(h.n,h.x,h.y+29,'#ffb3c0',9)}
+ // selected order route
+ if(so&&(so.st==='wait'||so.st==='asg')){const pth=DD.route(G,so.from,so.to);g.strokeStyle=TC[so.ty];g.setLineDash([6,6]);g.lineWidth=2;g.beginPath();g.moveTo(pth[0].x,pth[0].y);for(const q of pth.slice(1))g.lineTo(q.x,q.y);g.stroke();g.setLineDash([]);
+  text(`drop: ${so.to.n}`,so.to.x,so.to.y-14,TC[so.ty],10)}
+ // drone paths
+ G.drones.forEach((d,i)=>{if(!d.goal||!d.path.length)return;const on=sel.d===i;g.strokeStyle=on?AC:'rgba(245,230,99,.22)';g.lineWidth=on?2:1;g.setLineDash([3,5]);g.beginPath();g.moveTo(d.x,d.y);for(const q of d.path)g.lineTo(q.x,q.y);g.stroke();g.setLineDash([])});
+ // order markers
+ for(const m of markers()){const o=m.o,c=TC[o.ty],R=11*UIS,left=o.dl-t,fr=Math.max(0,Math.min(1,left/o.life)),hot=left<10,on=sel.o===o.id;
+  if(o.ty==='er'&&anim){g.strokeStyle=TC.er;g.globalAlpha=.4+.4*Math.sin(sec*10);g.lineWidth=3;g.beginPath();g.arc(m.x,m.y,R+8,0,6.283);g.stroke();g.globalAlpha=1}
+  g.strokeStyle='#1f2d3a';g.lineWidth=3*UIS;g.beginPath();g.arc(m.x,m.y,R+3.5*UIS,0,6.283);g.stroke();
+  g.strokeStyle=hot?(anim&&Math.sin(sec*12)>0?'#ff5d6c':'#ffcc4d'):'#e8eef6';g.beginPath();g.arc(m.x,m.y,R+3.5*UIS,-1.5708,-1.5708+fr*6.283);g.stroke();
+  g.fillStyle=c;g.globalAlpha=o.st==='asg'?.55:1;g.beginPath();g.arc(m.x,m.y,R,0,6.283);g.fill();g.globalAlpha=1;icon(o.ty,m.x,m.y,R);
+  if(o.st==='asg'){g.fillStyle=AC;g.beginPath();g.arc(m.x+R*.85,m.y-R*.85,6.5*UIS,0,6.283);g.fill();g.fillStyle='#0a0d12';g.font=`bold ${Math.round(9*UIS)}px ui-monospace,monospace`;g.textAlign='center';g.fillText(o.d+1,m.x+R*.85,m.y-R*.85+3*UIS)}
+  if(on){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(m.x,m.y,R+8*UIS,0,6.283);g.stroke()}}
+ // drones
+ G.drones.forEach((d,i)=>{const q=dronePos(d,i),x=q.x,y=q.y,s=UIS,down=d.st==='down',on=sel.d===i;
+  if(down){const bl=anim?.5+.5*Math.sin(sec*9):1;g.strokeStyle=`rgba(255,93,108,${bl})`;g.lineWidth=3;g.beginPath();g.moveTo(x-8,y-8);g.lineTo(x+8,y+8);g.moveTo(x+8,y-8);g.lineTo(x-8,y+8);g.stroke();text(`#${i+1} ${Math.ceil(d.tm)}s`,x,y-14,'#ff8a96',10);return}
+  const fly=d.st!=='charge',col=AC;
+  if(fly){g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x+4,y+7,9*s,4*s,0,0,6.283);g.fill()}
+  g.save();g.translate(x,y);g.rotate(d.hd+1.5708);g.strokeStyle=col;g.lineWidth=2.2;const a=8*s;
+  g.beginPath();g.moveTo(-a,-a);g.lineTo(a,a);g.moveTo(a,-a);g.lineTo(-a,a);g.stroke();
+  for(const [ux,uy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){g.strokeStyle='rgba(245,230,99,.5)';g.lineWidth=1;g.beginPath();g.arc(ux*a,uy*a,4.5*s,0,6.283);g.stroke();
+   const sp=fly&&anim?sec*40*(ux*uy):.6;g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();g.moveTo(ux*a+Math.cos(sp)*4*s,uy*a+Math.sin(sp)*4*s);g.lineTo(ux*a-Math.cos(sp)*4*s,uy*a-Math.sin(sp)*4*s);g.stroke()}
+  g.fillStyle=col;g.fillRect(-3.5*s,-3.5*s,7*s,7*s);g.fillStyle='#ff5d6c';g.fillRect(-1.2*s,-5*s,2.4*s,2*s);g.restore();
+  const j=d.jobs[0];if(j&&j.st==='car'){g.fillStyle=TC[j.ty];g.fillRect(x-4*s,y+6*s,8*s,6*s);g.strokeStyle='#0a0d12';g.lineWidth=1;g.strokeRect(x-4*s,y+6*s,8*s,6*s)}
+  if(on){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,17*s,0,6.283);g.stroke()}
+  const b=Math.max(0,d.bat)/100;g.fillStyle='#0a0d12';g.fillRect(x-10*s,y+14*s,20*s,4*s);g.fillStyle=b>.5?'#6ef2a0':b>.25?'#ffcc4d':'#ff5d6c';g.fillRect(x-9.5*s,y+14.5*s,19*s*b,3*s);
+  g.font=`bold ${Math.round(10*s)}px ui-monospace,monospace`;g.textAlign='left';g.fillStyle='#0a0d12';g.fillText(i+1,x+9*s+1,y-7*s+1);g.fillStyle=col;g.fillText(i+1,x+9*s,y-7*s);
+  if(so&&so.st==='wait'){const e=DD.eta(G,so.id,i);text(e.ok?Math.round(e.eta)+'s'+(e.risky?' ⚠':''):'×',x,y-15*s,e.ok?(e.late||e.risky?'#ff8a96':'#6ef2a0'):'#7d8fa3',10,'center',1)}});
+ // effects
+ const keep=[];for(const f of fx){const age=(now-f.t)/(f.k==='txt'?1100:f.big?900:550);if(age<0){keep.push(f);continue}if(age>=1)continue;keep.push(f);g.globalAlpha=1-age;
+  if(f.k==='ring'){g.strokeStyle=f.c;g.lineWidth=2;g.beginPath();g.arc(f.x,f.y,(f.big?14:8)+age*(f.big?40:22),0,6.283);g.stroke()}
+  else if(f.k==='pop'){g.strokeStyle=f.c;g.lineWidth=2;g.beginPath();g.arc(f.x,f.y,12*UIS+age*16,0,6.283);g.stroke()}
+  else{g.font=`bold ${Math.round(13*UIS)}px ui-monospace,monospace`;g.textAlign='center';g.fillStyle=f.c;g.fillText(f.s,f.x,f.y-14-(anim?age*26:0))}g.globalAlpha=1}fx=keep.slice(-80);
+ if(paused){g.fillStyle='rgba(3,5,9,.55)';g.fillRect(0,0,W,H);g.fillStyle=AC;g.font='bold 28px ui-monospace,monospace';g.textAlign='center';g.fillText('PAUSED',W/2,H/2);g.font='14px ui-monospace,monospace';g.fillStyle='#cfd8e3';g.fillText('Press P or tap the map to resume',W/2,H/2+28)}}
+
+/* ---------- shift end ---------- */
+function shiftOver(){const res=G.res;lastRes=res;const pass=DD.applyResult(RUN,res);S.stats.delivered+=res.del;save();sel={o:null,d:null};ctlBtns();
+ $('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Shift result"><h3 class="${pass?'gr':'rd'}">${pass?`Shift ${res.s} complete`:'Target missed'}</h3><div class="big" aria-label="${res.stars} of 3 stars">${stars(res.stars)}</div>
+  <dl class="res"><dt>Earned</dt><dd class="${pass?'gr':'rd'}">${money(res.earned)} <span class="dim">/ ${money(res.tgt)}</span></dd><dt>Delivered</dt><dd>${res.on} on time${res.late?`, ${res.late} late`:''}</dd>
+  <dt>Missed orders</dt><dd>${res.exp+res.dec}</dd>${res.er?`<dt>Emergencies</dt><dd>${res.erOk} / ${res.er}</dd>`:''}${res.bonus?`<dt>Streak bonus</dt><dd class="gd">${money(res.bonus)}</dd>`:''}${res.fines?`<dt>Fines and recovery</dt><dd class="rd">${money(-res.fines)}</dd>`:''}</dl>
+  <div class="row">${pass?`<button class="btn pri" data-o="shop"><kbd>Enter</kbd>To the shop</button>`:`<button class="btn pri" data-o="over"><kbd>Enter</kbd>See your run</button>`}</div></div>`;
+ $('#ov').hidden=false;setTimeout(()=>{const b=$('#ov [data-o]');b&&b.focus()},0)}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;$('#ov').hidden=true;if(b.dataset.o==='shop')go('shop');else showOver(lastRes)});
+
+/* ---------- loop ---------- */
+let rafAt=0;
+function frame(now,timer){if(!timer)rafAt=performance.now();const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(!paused&&!G.done){acc+=dt;let n=0;while(acc>=DD.TICK&&n<10&&!G.done){DD.step(G,DD.TICK);acc-=DD.TICK;n++}if(n>=10)acc=0}
+  takeBeats(now);draw(now);hud();if(now-lastList>200||dRender===''){drawLists();lastList=now}
+  if(sel.o){const o=DD.byId(G,sel.o);if(!o||o.st==='done'||o.st==='fail'){sel.o=null;ctlBtns();dRender=''}}
+  if(G.done&&$('#ov').hidden&&lastRes!==G.res)shiftOver()}
+ if(!timer)requestAnimationFrame(frame)}
+// some embedded or background views stop animation frames while still visible: keep the shift running from a timer then
+setInterval(()=>{if(!document.hidden&&performance.now()-rafAt>250)frame(performance.now(),true)},50);
+addEventListener('beforeunload',()=>{save()});
+
+/* ---------- console cheats ---------- */
+function trick(name,get,put,what){const f=(n,abs)=>{n=+n;if(!isFinite(n))return `${name}.${abs?'set':'add'}(number)`;const err=put(abs?n:get()+n);if(err)return err;save();if(scr==='shop')drawShop();console.log(`${what} now ${get()}. We saw nothing.`);return get()};
+ return {add:n=>f(n,false),set:n=>f(n,true),get value(){return get()}}}
+window.cash=trick('cash',()=>RUN?RUN.wallet:0,v=>{if(!RUN)return 'No run in progress: start a run first.';RUN.wallet=Math.max(0,Math.round(v))},'Bank is');
+window.__console=['cash'];
+
+go('menu');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='dronedispatch',NAME='Drone Dispatch',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

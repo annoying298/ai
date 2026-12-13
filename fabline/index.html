@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['fabline']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fab Line</title>
+<meta name="claude:search" content="Fab Line is a chip-factory idle and automation game. Wafers glide through nine animated stations (clean, deposit, lithography, etch, ion implant, metallize, test, dice and package) while you purge particle alerts, time mask alignments, sign customer orders for phone, car and AI chips, and climb process nodes from 180 nm to 3 nm. It looks like a dark cleanroom control screen in salmon tones, with glowing wafers and a live wafer map of good and bad dies.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#ffb4a2;--acd:#3a221c;--acx:#ffe9e3;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d}
+:root[data-mode=light]{color-scheme:light;--bg:#f3eeec;--pane:#fff;--pane2:#f1e9e6;--line:#dccfca;--ink:#1d1715;--dim:#6b5d58;--ac:#b0503a;--acd:#fbe6e0;--acx:#6b2616;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.hcash{color:var(--gd);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer;text-align:left}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,canvas:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acd);border-color:var(--ac);color:var(--acx)}
+.btn.warn{border-color:var(--rd);color:var(--rd);box-shadow:0 0 0 1px var(--rd) inset}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1180px;margin:0 auto;padding:14px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}.cy{color:var(--cy)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:14px 0 8px;font-weight:600}
+/* title */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(30px,7vw,56px);letter-spacing:.24em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(255,180,162,.35);margin:0 0 6px;padding-left:.24em}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.hero .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 6px}
+.hero .row .btn{font-size:16px;padding:10px 18px}
+.tstats{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;color:var(--dim);font-size:13px;margin:6px 0 18px}
+.tstats b{color:var(--ink)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.fact{max-width:760px;margin:16px auto 0;font-size:13px;color:var(--dim);text-align:center}
+/* play */
+.kpis{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px}
+.kpis div{display:flex;flex-direction:column}
+.kpis small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.kpis b{font-size:17px}
+.goal{flex:1;min-width:200px}
+.gbar{height:6px;background:var(--pane2);border-radius:3px;margin-top:5px;overflow:hidden;display:flex;gap:2px}.gbar i{flex:1;background:var(--line)}.gbar i.on{background:var(--ac)}
+.wrap{position:relative}
+#cv{display:block;width:100%;background:#06080c;border:1px solid var(--line);border-radius:10px;touch-action:manipulation}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin:10px 0 6px}
+.meter{display:flex;flex-direction:column;gap:5px;background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;flex:1 1 230px}
+.meter .top{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.meter small{font-size:11px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.mbar{height:6px;background:var(--pane2);border-radius:3px;overflow:hidden}.mbar i{display:block;height:100%;width:0;background:var(--gr);transition:width .2s}
+#al{display:block;width:100%;height:40px;background:#06080c;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{min-height:22px;font-size:13.5px;color:var(--ink);margin:2px 0 2px}
+.hint{min-height:20px;font-size:12.5px;color:var(--dim);margin:0 0 10px}
+.cols{display:grid;grid-template-columns:1.05fr 1fr 1.15fr;gap:12px;align-items:start}
+@media (max-width:1020px){.cols{grid-template-columns:1fr 1fr}.cols .shopbox{grid-column:1 / -1}}
+@media (max-width:680px){.cols{grid-template-columns:1fr}.kpis{gap:10px}.kpis b{font-size:15px}main{padding:10px}}
+.ord{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--pane2)}
+.ord .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ord .nm{font-weight:700}
+.ord .meta{font-size:12.5px;color:var(--dim)}
+.ord .bar{height:5px;background:var(--bg);border-radius:3px;margin:6px 0 2px;overflow:hidden}.ord .bar i{display:block;height:100%;background:var(--ac)}
+.ord .bar.tm i{background:var(--cy)}.ord .bar.late i{background:var(--rd)}
+.ord .act{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.empty{color:var(--dim);font-size:13px;margin:0 0 8px}
+#wm{display:block;width:180px;height:180px;margin:0 auto}
+.wmt{text-align:center;font-size:13px;color:var(--dim);margin:4px 0 0}
+#log{list-style:none;margin:0;padding:0;font-size:12.5px;max-height:230px;overflow:auto}
+#log li{padding:3px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px}
+#log li span:first-child{color:var(--dim);flex:none}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs .btn[aria-selected=true]{border-color:var(--ac);color:var(--ac)}
+.item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)}
+.item:last-child{border-bottom:0}
+.item .nm{font-weight:700}.item .d{font-size:12.5px;color:var(--dim)}
+.item .btn{flex:none;min-width:96px;text-align:center}
+.tag{font-size:11px;padding:0 5px;border:1px solid var(--line);border-radius:4px;color:var(--dim);margin-left:4px;font-weight:400}
+.tag.bn{color:var(--rd);border-color:var(--rd)}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.74);border-radius:10px;padding:12px;overflow:auto}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:18px 22px;max-width:440px;width:100%;text-align:center}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px;color:var(--ac)}
+.ov .big{font-size:34px;color:var(--gd);letter-spacing:.2em;margin:4px 0 8px}.ov .big i{font-style:normal;color:var(--line)}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;margin:10px 0 14px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.toasts{position:fixed;right:14px;top:64px;display:flex;flex-direction:column;gap:6px;z-index:50;pointer-events:none;max-width:min(340px,calc(100vw - 28px))}
+.toast{background:var(--pane);border:1px solid var(--ac);border-left-width:4px;border-radius:8px;padding:8px 12px;font-size:13.5px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tin .25s ease-out}
+.toast.bad{border-color:var(--rd)}.toast.good{border-color:var(--gr)}
+@keyframes tin{from{transform:translateX(30px);opacity:0}}
+.snk{position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:60;background:var(--pane);border:1px solid var(--ac);border-radius:10px;padding:12px 16px;text-align:center;max-width:300px}
+.snk h3{margin:0;color:var(--ac)}.snk p{margin:6px 0}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}.mbar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>FAB LINE</h1>
+ <button class="btn sm" id="b-menu" hidden>Menu</button>
+ <span class="hcash" id="h-cash" hidden></span>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+</header>
+<main>
+ <section id="s-title">
+  <div class="hero"><div class="logo">FAB LINE</div>
+   <p>Run a chip factory. Wafers glide through nine stations, come out as chips, and ship to phone makers, car makers and AI labs. Keep the cleanroom spotless, keep the masks aligned, and climb from 180 nm all the way to 3 nm.</p>
+   <div class="row" id="t-btns"></div>
+   <div class="tstats" id="t-stats"></div></div>
+  <div class="how">
+   <div class="box"><h2>Run the line</h2><p>Each wafer visits every station in turn. The <b>slowest station</b> sets the pace, so upgrade the one marked <b>bottleneck</b>. Test shows every wafer's <b>good and bad dies</b>; good dies become chips.</p></div>
+   <div class="box"><h2>Protect the yield</h2><p>A <b>particle alert</b> makes dust build up and kills dies: hit <b>Purge</b>. The litho mask slowly drifts out of line: hit <b>Align</b> as the marker crosses the centre. Automation can do both for you later.</p></div>
+   <div class="box"><h2>Ship and grow</h2><p>Sign <b>orders</b> and fill them before the deadline for the best price; spare chips sell cheaply on the spot market. Buy new tools to reach smaller <b>process nodes</b>. Your goal: ship an order at <b>3 nm</b>.</p></div>
+  </div>
+  <p class="fact">Real chips loop through deposit, litho and etch dozens of times, one layer at a time. Here each station stands for a whole loop. Node names like "7 nm" are generation labels now, not the size of any one feature.</p>
+ </section>
+ <section id="s-play" hidden>
+  <div class="kpis">
+   <div><small>Cash</small><b id="u-cash" class="gd">$0</b></div>
+   <div><small>Node</small><b id="u-node" class="ac">180 nm</b></div>
+   <div><small>Yield now</small><b id="u-y">–</b></div>
+   <div><small>Wafers/min</small><b id="u-wpm">–</b></div>
+   <div><small>Reputation</small><b id="u-rep" class="gd">★★★</b></div>
+   <div class="goal"><small>Goal: ship at 3 nm</small><span class="gbar" id="u-goal"></span></div>
+  </div>
+  <div class="wrap"><canvas id="cv" aria-label="The production line. Wafers move from station to station."></canvas><div class="ov" id="ov" hidden></div></div>
+  <div class="acts">
+   <div class="meter" id="m-part"><div class="top"><small>Particles</small><span id="u-part" class="dim">clean</span>
+    <button class="btn sm" id="b-purge" title="Flush the cleanroom air"><kbd>U</kbd>Purge</button></div><div class="mbar"><i id="u-partb"></i></div></div>
+   <div class="meter" id="m-ov"><div class="top"><small>Mask overlay</small><span id="u-ov" class="dim">–</span>
+    <button class="btn sm" id="b-align" title="Lock the mask alignment when the marker is centred"><kbd>A</kbd>Align</button></div><canvas id="al" aria-label="Alignment marker. Press Align when it crosses the centre line."></canvas></div>
+   <div class="ctl"><button class="btn" id="b-pause"><kbd>P</kbd>Pause</button></div>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="hint" id="hint"></div>
+  <div class="cols">
+   <div class="box"><h2>Orders</h2><div id="orders"></div><h3>Offers <span class="dim" style="text-transform:none;letter-spacing:0">(keys 1 to 3 sign)</span></h3><div id="offers"></div></div>
+   <div class="box"><h2>Last wafer tested</h2><canvas id="wm" width="180" height="180" aria-label="Wafer map of the last tested wafer"></canvas><p class="wmt" id="wm-t">waiting for the first wafer…</p><h3>Fab log</h3><ol id="log"></ol></div>
+   <div class="box shopbox"><h2>Upgrades</h2><div class="tabs" role="tablist" id="tabs"></div><div id="shop"></div></div>
+  </div>
+ </section>
+</main>
+<div class="toasts" id="toasts"></div>
+
+<script id="core">
+/* ---------- rules and simulation: no page access, so node can run it headless ---------- */
+const FL=(()=>{
+const KEY='fabline.save.v1',TICK=.05,OFFCAP=4*3600,MAXL=10,SLIDE=.35,MAXOFF=3,MAXORD=3;
+const ST=[
+ {id:'clean',n:'Clean',t:2.0,c0:40,d:'Chemical baths and a spin rinse strip particles and stray oxide off the bare wafer.'},
+ {id:'dep',n:'Deposit',t:2.8,c0:55,d:'Grows or deposits a thin film (oxide, nitride, polysilicon), a few atoms to a micron thick.'},
+ {id:'litho',n:'Litho',t:3.8,c0:70,d:'Coats light-sensitive resist, then shines light through a mask to print the circuit pattern.'},
+ {id:'etch',n:'Etch',t:3.0,c0:60,d:'A plasma eats away the film wherever the resist left it uncovered.'},
+ {id:'imp',n:'Implant',t:2.6,c0:50,d:'Fires dopant ions (boron, phosphorus) into the silicon to make transistors.'},
+ {id:'metal',n:'Metallize',t:3.2,c0:60,d:'Lays down the metal wires that connect the transistors.'},
+ {id:'test',n:'Test',t:2.4,c0:45,d:'A probe card touches every die and marks it good or bad on a wafer map.'},
+ {id:'dice',n:'Dice',t:1.6,c0:30,d:'A diamond saw cuts the wafer into separate dies.'},
+ {id:'pack',n:'Package',t:2.2,c0:40,d:'Good dies are mounted, wire-bonded and sealed into finished chips.'}];
+/* val: price of one good die. grid: dies across the wafer. y0 to ym: yield as the process matures over lw wafers.
+   cs: how much particles hurt (finer lines die from smaller specks). os: how much overlay error hurts. */
+const NODES=[
+ {n:'180 nm',val:3,grid:7,y0:.74,ym:.95,lw:30,cs:.55,os:.14,light:'KrF laser, 248 nm',lc:'#c99bff',wire:'aluminium',tools:[],qc:0},
+ {n:'90 nm',val:8,grid:8,y0:.62,ym:.93,lw:45,cs:.62,os:.18,light:'ArF laser, 193 nm',lc:'#9aa6ff',wire:'copper',qc:1500,
+  tools:[{id:'arf',n:'ArF scanner',st:2,c:2500,d:'Deep-UV light at 193 nm prints finer lines than the old 248 nm laser.'},
+   {id:'cu',n:'Copper wiring',st:5,c:2000,d:'Copper conducts better than aluminium, so thinner wires stay fast.'}]},
+ {n:'28 nm',val:20,grid:9,y0:.5,ym:.91,lw:60,cs:.7,os:.22,light:'ArF immersion, 193 nm',lc:'#7fc8ff',wire:'copper',qc:18000,
+  tools:[{id:'imm',n:'Immersion litho',st:2,c:25000,d:'A film of water under the lens bends the light more, so 193 nm prints even finer.'},
+   {id:'hk',n:'High-k metal gate',st:1,c:20000,d:'A hafnium-oxide gate insulator stops current leaking through ultra-thin layers.'}]},
+ {n:'7 nm',val:55,grid:10,y0:.4,ym:.88,lw:80,cs:.8,os:.27,light:'ArF immersion, multi-patterned',lc:'#73e6ff',wire:'copper',qc:180000,
+  tools:[{id:'fin',n:'FinFET transistors',st:3,c:240000,d:'The channel stands up as a thin fin with the gate wrapped round three sides.'},
+   {id:'mp',n:'Multi-patterning',st:1,c:200000,d:'Each layer is printed in several passes to split lines finer than the light allows.'}]},
+ {n:'3 nm',val:150,grid:11,y0:.3,ym:.85,lw:100,cs:.9,os:.32,light:'EUV, 13.5 nm',lc:'#f2f6ff',wire:'copper',qc:1800000,
+  tools:[{id:'euv',n:'EUV scanner',st:2,c:2400000,d:'Extreme-ultraviolet light from a tin plasma, 13.5 nm, steered by mirrors in a vacuum.'},
+   {id:'gaa',n:'Nanosheet transistors',st:3,c:2000000,d:'Stacked silicon sheets with the gate wrapped all the way round.'}]}];
+const TOOLIDS=NODES.flatMap(N=>N.tools.map(t=>t.id));
+/* min: the coarsest node that can make it (index into NODES). m: price multiplier over the node's die price. */
+const PROD=[
+ {n:'Smart sensor',cust:'Smart-home maker',min:0,m:1.3,ic:'S'},
+ {n:'Car microcontroller',cust:'Car maker',min:0,m:1.45,ic:'C'},
+ {n:'Router chip',cust:'Network gear maker',min:1,m:1.4,ic:'R'},
+ {n:'Phone processor',cust:'Phone maker',min:2,m:1.5,ic:'P'},
+ {n:'Console graphics',cust:'Console maker',min:2,m:1.45,ic:'G'},
+ {n:'AI accelerator',cust:'AI lab',min:3,m:1.6,ic:'A'},
+ {n:'Flagship AI accelerator',cust:'AI lab',min:4,m:1.8,ic:'A'}];
+const UP=[
+ {id:'line',n:'Parallel line',c:[12000,500000],d:'Builds another full copy of the line. Twice, then three times the wafers.'},
+ {id:'iso',n:'Cleanroom class',c:[1500,20000,200000],names:['ISO 6','ISO 5','ISO 4','ISO 3'],d:'Better filters: particle alerts come less often and build up slower.'},
+ {id:'apurge',n:'Auto-purge',c:[2500],d:'Starts a purge cycle by itself a few seconds after a particle alert.'},
+ {id:'align',n:'Auto aligner',c:[1200,25000,250000],d:'Holds the mask closer to perfect on its own, so drift hurts less.'},
+ {id:'sales',n:'Sales desk',c:[4000],d:'Signs offers you can finish in time, so you do not have to.'},
+ {id:'yeng',n:'Yield engineers',c:[6000],d:'Track down defect causes faster: every new node matures in half the wafers.'}];
+const AQ=[.3,.55,.75,.92];// overlay the aligner holds on its own, per level
+
+/* small seedable PRNG; its state lives in the run so saves replay the same way */
+function rnd(g){let t=(g.rs=(g.rs+0x6D2B79F5)|0);t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+const U=(g,a,b)=>a+(b-a)*rnd(g);
+const DIES={};
+function dies(gr){if(DIES[gr])return DIES[gr];const a=[],R=gr/2;
+ for(let j=0;j<gr;j++)for(let i=0;i<gr;i++){const x=i+.5-R,y=j+.5-R,far=Math.max(Math.hypot(Math.abs(x)+.5,Math.abs(y)+.5));
+  if(far<=R+.25)a.push({i,j,e:far>R-.7})}return DIES[gr]=a}
+
+function beat(g,kind,text){g.beats.push({t:+g.t.toFixed(2),kind,text})}
+const fx=(g,...e)=>{g.fx.push(e);if(g.fx.length>80)g.fx.splice(0,g.fx.length-80)};
+const lvOf=(g,id)=>g.up[id]||0;
+const stTime=(g,i)=>ST[i].t/(1+.2*g.lv[i]);
+const times=g=>ST.map((s,i)=>stTime(g,i));
+function bottleneck(g){let b=0,bi=0;ST.forEach((s,i)=>{const x=stTime(g,i);if(x>b){b=x;bi=i}});return {t:b,i:bi}}
+const waferRate=g=>g.lines.length/bottleneck(g).t;
+function learnY(g,node){const N=NODES[node],lw=N.lw*(lvOf(g,'yeng')?.5:1);return N.ym-(N.ym-N.y0)*Math.exp(-(g.learn[node]||0)/lw)}
+const cFac=(g,node)=>1-NODES[node].cs*g.c;
+const oFac=(g,node,q)=>1-NODES[node].os*(1-q);
+const yieldNow=g=>learnY(g,g.node)*cFac(g,g.node)*oFac(g,g.node,g.q);
+const goodRate=g=>waferRate(g)*dies(NODES[g.node].grid).length*yieldNow(g);
+const spot=node=>NODES[node].val*.5;
+const floorQ=g=>AQ[lvOf(g,'align')];
+const alignOffset=t=>Math.sin(t*2*Math.PI/1.7);// where the marker is: -1..1, 0 is dead centre
+
+function newWafer(g){return {id:++g.wid,node:g.node,p:0,dn:-1,cf:1,ov:1,good:-1,n:0,mv:-9,map:null}}
+function newLine(g,fill){const s=ST.map(()=>null);if(fill){// a fab never starts empty: the line is already full of wafers
+  for(let i=ST.length-1;i>=0;i--){const w=newWafer(g);w.p=stTime(g,i)*U(g,.05,.9);s[i]=w;if(i>=2)w.ov=oFac(g,w.node,g.q);
+   if(i>=7){testWafer(g,w,true)}}}return {s}}
+function newRun(seed){seed=(seed>>>0)||1;const g={v:1,seed,rs:seed,t:0,cash:120,node:0,tools:{},rep:3,lv:ST.map(()=>0),up:{},lines:[],wid:0,
+  offers:[],orders:[],oid:0,nextOffer:2.5,c:0,cr:0,pg:0,c0:0,ap:-1,nextEv:38,warned:false,q:.62,drift:false,alignCd:0,learn:NODES.map(()=>0),maps:[],
+  stat:{wafers:0,dies:0,good:0,shipped:0,ok:0,miss:0,earned:0,purges:0,aligns:0,perfect:0},won:false,wonT:0,resSeen:false,counted:false,cheated:false,res:null,beats:[],fx:[]};
+ g.lines.push(newLine(g,true));return g}
+
+/* test station: every die is good with chance = yield, a bit worse at the edge, and particles leave clusters of dead dies */
+function testWafer(g,w,quiet){const N=NODES[w.node],D=dies(N.grid),Y=Math.max(0,learnY(g,w.node)*w.cf*w.ov);
+ const map=D.map(d=>rnd(g)<Math.min(.995,Y*(d.e?.88:1.04))?1:0);
+ const k=1-w.cf;if(k>.03&&rnd(g)<k*4){const c=D[Math.floor(rnd(g)*D.length)];D.forEach((d,ix)=>{if(Math.hypot(d.i-c.i,d.j-c.j)<1.6&&rnd(g)<.75)map[ix]=0})}
+ w.map=map;w.n=D.length;w.good=map.reduce((a,b)=>a+b,0);w.y=Y;if(quiet)return;
+ g.learn[w.node]=(g.learn[w.node]||0)+1;const S=g.stat;S.wafers++;S.dies+=w.n;S.good+=w.good;
+ g.maps.unshift({id:w.id,node:w.node,map,good:w.good,n:w.n,t:g.t});if(g.maps.length>4)g.maps.length=4;
+ const pct=Math.round(w.good/w.n*100);
+ beat(g,'wafer',`Wafer #${w.id} tested: ${w.good} of ${w.n} dies good (${pct}%)`);
+ const L=learnY(g,w.node),lw=NODES[w.node].lw*(lvOf(g,'yeng')?.5:1),n=g.learn[w.node];
+ if(n===Math.round(lw*1.5))beat(g,'yield',`The ${NODES[w.node].n} process is maturing: base yield is now ${Math.round(L*100)}%`)}
+
+function stationDone(g,w,i){const N=NODES[w.node];w.cf*=Math.pow(1-N.cs*g.c,1/ST.length);
+ if(i===2)w.ov=oFac(g,w.node,g.q);
+ if(i===6)testWafer(g,w)}
+function ship(g,w,li){let left=Math.max(0,w.good);const os=g.orders.slice().sort((a,b)=>a.due-b.due);
+ for(const o of os){if(!left)break;if(w.node<o.min)continue;const take=Math.min(left,o.qty-o.got);o.got+=take;left-=take}
+ const cash=left*spot(w.node);g.cash+=cash;g.stat.earned+=cash;g.stat.shipped+=Math.max(0,w.good);fx(g,'ship',li,w.good,cash);
+ for(const o of g.orders.slice())if(o.got>=o.qty)deliver(g,o)}
+function deliver(g,o){g.orders.splice(g.orders.indexOf(o),1);const pay=Math.round(o.qty*o.price);g.cash+=pay;g.stat.earned+=pay;g.stat.ok++;
+ g.rep=Math.min(5,g.rep+.5);const P=PROD[o.p];beat(g,'deliver',`Delivered ${o.qty} ${P.n.toLowerCase()} chips to the ${P.cust.toLowerCase()}: +$${pay.toLocaleString('en-US')}`);fx(g,'deliver',pay);
+ if(o.min===4&&!g.won)win(g)}
+function win(g){g.won=true;g.wonT=g.t;const S=g.stat,acc=S.ok+S.miss,ot=acc?S.ok/acc:1;
+ const stars=1+(g.t<=45*60?1:0)+(ot>=.9?1:0);g.res={t:g.t,stars,ot,wafers:S.wafers,shipped:S.shipped,y:S.dies?S.good/S.dies:0,earned:S.earned,ok:S.ok,miss:S.miss};
+ beat(g,'win','Your first 3 nm order has shipped. The fab is world class!')}
+
+function makeOffer(g,force){const n=g.node;let pool=PROD.filter(p=>p.min<=n&&p.min>=Math.max(0,n-2)&&p.min<4),stretch=false;
+ const goalOpen=[...g.offers,...g.orders].some(o=>o.min===4);
+ if(force===4||(n===4&&!goalOpen&&!g.won)){pool=[PROD[6]]}
+ else if(n<4&&rnd(g)<.18){const nx=PROD.filter(p=>p.min===n+1&&p.min<4);if(nx.length){pool=nx;stretch=true}}
+ else if(n===4&&rnd(g)<.35)pool=[PROD[6]];
+ if(!pool.length)pool=PROD.filter(p=>p.min<=n);
+ // newer products are likelier: customers want the best you can make
+ let tot=0;const w=pool.map(p=>{const x=1+p.min*1.5;tot+=x;return x});let r=rnd(g)*tot,P=pool[0];for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){P=pool[i];break}}
+ const pn=Math.max(P.min,n),N=NODES[pn];
+ let gr=waferRate(g)*dies(N.grid).length*(pn>n?N.y0*.8:learnY(g,n)*.9);gr=Math.max(gr,.5);
+ const qty=Math.max(8,Math.round(gr*U(g,28,65)/2)*2),dl=Math.round(qty/gr*U(g,1.7,2.4)+20);
+ const price=+(N.val*P.m*(.7+.06*g.rep)).toFixed(2);
+ const o={id:++g.oid,p:PROD.indexOf(P),min:P.min,qty,dl,price,got:0,exp:g.t+(stretch||P.min===4?75:32),born:g.t,due:0};
+ g.offers.push(o);beat(g,'offer',`New offer: ${qty} ${P.n.toLowerCase()} chips for the ${P.cust.toLowerCase()}${P.min>n?` (needs ${NODES[P.min].n})`:''}, $${Math.round(qty*price).toLocaleString('en-US')} in ${dl} s`);return o}
+function canAccept(g,id){const o=g.offers.find(x=>x.id===id);if(!o)return {ok:false,why:'That offer is gone'};
+ if(g.node<o.min)return {ok:false,why:`Needs the ${NODES[o.min].n} process first`};
+ if(g.orders.length>=MAXORD)return {ok:false,why:`You can run ${MAXORD} orders at once`};return {ok:true,o}}
+function accept(g,id,by){const c=canAccept(g,id);if(!c.ok)return c;const o=c.o;g.offers.splice(g.offers.indexOf(o),1);o.due=g.t+o.dl;g.orders.push(o);
+ const P=PROD[o.p];beat(g,'order',`${by?'Sales desk signed':'Signed'}: ${o.qty} ${P.n.toLowerCase()} chips due in ${o.dl} s`);return {ok:true}}
+function decline(g,id){const i=g.offers.findIndex(x=>x.id===id);if(i<0)return false;g.offers.splice(i,1);return true}
+/* can the line finish this offer on time, on top of what is already signed? */
+function feasible(g,o,margin){if(g.node<o.min)return false;const gr=goodRate(g);if(gr<=0)return false;margin=margin||.75;
+ const list=g.orders.map(x=>({due:x.due,need:x.qty-x.got})).concat([{due:g.t+o.dl,need:o.qty}]).sort((a,b)=>a.due-b.due);let cum=0;
+ for(const x of list){cum+=x.need;if(cum/gr>(x.due-g.t)*margin)return false}return true}// earliest deadline first, like the line itself
+
+function purge(g,auto){if(g.pg>0)return {ok:false,why:'Already purging'};if(g.c<=.001&&g.cr<=0)return {ok:false,why:'The air is already clean'};
+ g.pg=3;g.c0=g.c;g.stat.purges++;beat(g,'purge',auto?'Auto-purge started: fans flushing the cleanroom air':'Purge cycle started: fans flushing the cleanroom air');return {ok:true}}
+function align(g){if(g.alignCd>g.t)return {ok:false,why:'The stage is still settling'};const off=alignOffset(g.t),qual=Math.max(0,1-Math.abs(off)*1.25);
+ g.alignCd=g.t+1.2;g.stat.aligns++;const perfect=qual>=.94,fl=floorQ(g);g.q=perfect?1:Math.max(fl,qual,g.q-.15);if(perfect)g.stat.perfect++;
+ if(g.q>=.6)g.drift=false;const err=((1-g.q)*8+.4).toFixed(1);
+ beat(g,'align',perfect?`Perfect alignment: overlay error ${err} nm`:qual>=.7?`Mask aligned: overlay error ${err} nm`:`Sloppy alignment: overlay error ${err} nm, try again`);fx(g,'align',perfect?2:qual>=.7?1:0);return {ok:true,q:g.q,perfect}}
+
+/* shop */
+function stCost(g,i){return g.lv[i]>=MAXL?null:Math.round(ST[i].c0*Math.pow(2,g.lv[i]))}
+function upCost(g,id){const u=UP.find(x=>x.id===id);if(!u)return null;const c=u.c[lvOf(g,id)];return c==null?null:c}
+const nextNode=g=>NODES[g.node+1]||null;
+function toolCost(g,id){const N=nextNode(g);const t=N&&N.tools.find(x=>x.id===id);return t&&!g.tools[id]?t.c:null}
+const canQualify=g=>{const N=nextNode(g);return !!N&&N.tools.every(t=>g.tools[t.id])};
+function price(g,kind,id){return kind==='st'?stCost(g,id):kind==='up'?upCost(g,id):kind==='tool'?toolCost(g,id):kind==='qual'?(canQualify(g)?nextNode(g).qc:null):null}
+function buy(g,kind,id){const c=price(g,kind,id);if(c==null)return {ok:false,why:kind==='qual'?'Buy the new tools first':'Nothing more to buy there'};
+ if(g.cash<c)return {ok:false,why:'Not enough cash'};g.cash-=c;
+ if(kind==='st'){g.lv[id]++;beat(g,'buy',`${ST[id].n} tools upgraded to level ${g.lv[id]}: ${stTime(g,id).toFixed(2)} s per wafer`);fx(g,'up',id)}
+ else if(kind==='up'){const u=UP.find(x=>x.id===id);g.up[id]=lvOf(g,id)+1;
+  if(id==='line'){g.lines.push(newLine(g,false));beat(g,'buy',`Line ${g.lines.length} is running: more wafers every minute`)}
+  else beat(g,'buy',`${u.n}${u.c.length>1?` level ${g.up[id]}`:''} installed`+(id==='iso'?` (${u.names[g.up[id]]})`:''));
+  if(id==='align')g.q=Math.max(g.q,floorQ(g))}
+ else if(kind==='tool'){g.tools[id]=true;const t=nextNode(g).tools.find(x=>x.id===id);beat(g,'buy',`${t.n} installed`);fx(g,'up',t.st)}
+ else if(kind==='qual'){g.node++;const N=NODES[g.node];beat(g,'node',`${N.n} process qualified! New wafers start at ${N.n}: ${dies(N.grid).length} dies each, worth $${N.val} a die`);fx(g,'node',g.node);
+  g.nextOffer=Math.min(g.nextOffer,g.t+(g.node===4?1:3))}
+ return {ok:true,cost:c}}
+
+/* one simulation step */
+function step(g,dt){g.t+=dt;const t=g.t,S=g.stat;
+ // particles: an alert makes them build up until a purge flushes them
+ if(g.pg>0){g.pg-=dt;g.c=Math.max(0,g.c0*Math.max(0,g.pg)/3);if(g.pg<=0){g.pg=0;g.c=0;g.cr=0;g.warned=false;g.nextEv=t+U(g,40,75)*(1+.45*lvOf(g,'iso'))*(g.node>=3?.85:1);beat(g,'purged','Cleanroom air is clean again')}}
+ else if(g.cr>0){const was=g.c;g.c=Math.min(1,g.c+g.cr*dt);
+  if(was<.5&&g.c>=.5&&!g.warned){g.warned=true;beat(g,'warn','Particle count is high: dies are dying, purge now!')}
+  if(lvOf(g,'apurge')&&t>=g.ap)purge(g,true)}
+ else if(t>=g.nextEv){g.cr=.032/(1+.4*lvOf(g,'iso'));g.ap=t+5;const bay=1+Math.floor(rnd(g)*6);
+  beat(g,'contam',`Particle alert in bay ${bay}: a filter is shedding dust`)}
+ // overlay slowly drifts back toward what the aligner holds on its own
+ const fl=floorQ(g);if(g.q>fl){g.q=Math.max(fl,g.q-.011*dt);if(g.q<.6&&fl<.6&&!g.drift){g.drift=true;beat(g,'drift','The litho mask is drifting out of alignment: realign it')}}
+ // the line: wafers move on when the next station is free
+ const T=times(g);
+ g.lines.forEach((L,li)=>{const s=L.s,last=s.length-1;
+  for(let i=last;i>=0;i--){const w=s[i];if(!w)continue;
+   if(w.dn!==i){w.p+=dt;if(w.p>=T[i]){w.dn=i;stationDone(g,w,i)}}
+   if(w.dn===i){if(i===last){s[i]=null;ship(g,w,li)}else if(!s[i+1]){s[i+1]=w;s[i]=null;w.p=0;w.mv=t}}}
+  if(!s[0]){const w=newWafer(g);w.mv=t;s[0]=w}});
+ // customers
+ for(const o of g.offers.slice())if(t>=o.exp){g.offers.splice(g.offers.indexOf(o),1);beat(g,'expire',`The ${PROD[o.p].cust.toLowerCase()} gave their order to another fab`)}
+ for(const o of g.orders.slice())if(t>=o.due){g.orders.splice(g.orders.indexOf(o),1);const pay=Math.round(o.got*spot(g.node));g.cash+=pay;S.earned+=pay;S.miss++;
+  g.rep=Math.max(0,g.rep-1);beat(g,'miss',`Missed a deadline: the ${PROD[o.p].cust.toLowerCase()} cancelled (${o.got} of ${o.qty} chips sold at spot price)`)}
+ if(t>=g.nextOffer){if(g.offers.length<MAXOFF){makeOffer(g);g.nextOffer=t+U(g,9,17)*(1.3-.06*g.rep)}else g.nextOffer=t+4}
+ if(lvOf(g,'sales'))for(const o of g.offers.slice())if(t-o.born>=2&&g.orders.length<MAXORD&&feasible(g,o,.8))accept(g,o.id,true)}
+
+/* time away: worked out in one go, not simulated tick by tick */
+function offline(g,secs){const s=Math.min(OFFCAP,Math.max(0,+secs||0));if(s<10)return null;
+ const N=NODES[g.node],n=dies(N.grid).length,rate=waferRate(g),wafers=Math.floor(rate*s),ap=lvOf(g,'apurge');
+ const evIn=g.cr>0||g.pg>0?0:Math.max(0,g.nextEv-g.t),cEnd=ap?0:(g.cr>0?1:s>evIn+30?1:g.c);
+ const cAvg=ap?.04:g.cr>0?Math.min(1,g.c+.6*(1-g.c)):s>evIn?Math.min(1,(s-evIn)/s):g.c;
+ const fq=floorQ(g),n0=g.learn[g.node]||0;g.learn[g.node]=n0+wafers/2;const yL=learnY(g,g.node);g.learn[g.node]=n0+wafers;
+ const Y=Math.max(0,yL*(1-N.cs*cAvg)*(1-N.os*(1-fq))),gr=rate*n*Y;let good=Math.round(wafers*n*Y),left=good,got=0,done=0,missed=0;
+ for(const o of g.orders.slice().sort((a,b)=>a.due-b.due)){const room=Math.max(0,(o.due-g.t)*gr-(good-left)),take=Math.min(left,o.qty-o.got,Math.floor(room));
+  o.got+=take;left-=take;if(o.got>=o.qty){g.orders.splice(g.orders.indexOf(o),1);const pay=Math.round(o.qty*o.price);got+=pay;done++;g.stat.ok++;g.rep=Math.min(5,g.rep+.5);if(o.min===4&&!g.won){g.cash+=got;got=0;win(g)}}
+  else if(o.due-g.t<=s){g.orders.splice(g.orders.indexOf(o),1);got+=Math.round(o.got*spot(g.node));missed++;g.stat.miss++;g.rep=Math.max(0,g.rep-1)}
+  else o.due-=s}
+ for(const o of g.orders)o.due=Math.max(o.due,g.t+5);
+ got+=Math.round(left*spot(g.node)*(lvOf(g,'sales')?1.7:1));// a sales desk keeps signing contracts while you are away
+ g.cash+=got;const S=g.stat;S.earned+=got;S.wafers+=wafers;S.dies+=wafers*n;S.good+=good;S.shipped+=good;
+ g.offers=[];g.nextOffer=g.t+3;g.c=cEnd;g.cr=cEnd>0?Math.max(g.cr,.032/(1+.4*lvOf(g,'iso'))):0;g.pg=0;g.warned=g.c>=.5;if(!g.cr){g.nextEv=g.t+20}
+ g.q=Math.min(g.q,Math.max(fq,g.q-.011*s));g.drift=g.q<.6&&fq<.6;
+ return {secs:s,capped:+secs>OFFCAP,wafers,good,y:Y,cash:got,done,missed}}
+
+/* saves: anything missing or broken is repaired, never trusted */
+const num=(v,d,lo=-Infinity,hi=Infinity)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
+const int=(v,d,lo,hi)=>Math.round(num(v,d,lo,hi));
+const newStats=()=>({runs:0,wins:0,best:0,stars:0,shipped:0,wafers:0,perfect:0});
+const newSave=()=>({v:1,run:null,stats:newStats(),set:{tab:'line'},last:0});
+function fixWafer(w,node){if(!w||typeof w!=='object')return null;const nd=int(w.node,node,0,4),N=NODES[nd],D=dies(N.grid);
+ const o={id:int(w.id,0,0,1e9),node:nd,p:num(w.p,0,0,99),dn:int(w.dn,-1,-1,8),cf:num(w.cf,1,0,1),ov:num(w.ov,1,0,1),good:int(w.good,-1,-1,D.length),n:D.length,mv:num(w.mv,-9),map:null,y:num(w.y,0,0,1)};
+ if(Array.isArray(w.map)&&w.map.length===D.length)o.map=w.map.map(x=>x?1:0);else if(o.dn>=6){o.dn=Math.min(o.dn,5);o.good=-1}return o}
+function fixOrder(o,acc){if(!o||typeof o!=='object')return null;const p=int(o.p,-1,-1,PROD.length-1);if(p<0)return null;
+ return {id:int(o.id,0,0,1e9),p,min:PROD[p].min,qty:int(o.qty,10,1,1e7),dl:num(o.dl,60,1,1e5),price:num(o.price,1,0,1e7),got:int(o.got,0,0,1e7),exp:num(o.exp,0),born:num(o.born,0),due:num(o.due,0)}}
+function fixRun(r){const g=newRun(int(r.seed,1,1,4294967295));
+ g.rs=int(r.rs,g.seed,-2147483648,4294967295)|0;g.t=num(r.t,0,0);g.cash=num(r.cash,120,0);g.node=int(r.node,0,0,4);g.rep=num(r.rep,3,0,5);
+ g.c=num(r.c,0,0,1);g.cr=num(r.cr,0,0,1);g.pg=num(r.pg,0,0,3);g.c0=num(r.c0,0,0,1);g.ap=num(r.ap,-1);g.nextEv=num(r.nextEv,g.t+38);g.warned=!!r.warned;
+ g.q=num(r.q,.62,0,1);g.drift=!!r.drift;g.alignCd=num(r.alignCd,0);g.nextOffer=num(r.nextOffer,g.t+3);g.wid=int(r.wid,0,0,1e9);g.oid=int(r.oid,0,0,1e9);
+ g.won=!!r.won;g.wonT=num(r.wonT,0,0);g.resSeen=!!r.resSeen;g.counted=!!r.counted;g.cheated=!!r.cheated;
+ if(Array.isArray(r.lv))g.lv=ST.map((s,i)=>int(r.lv[i],0,0,MAXL));
+ if(r.up&&typeof r.up==='object')for(const u of UP){const v=int(r.up[u.id],0,0,u.c.length);if(v)g.up[u.id]=v}
+ if(r.tools&&typeof r.tools==='object')for(const id of TOOLIDS)if(r.tools[id])g.tools[id]=true;
+ for(let k=1;k<=g.node;k++)for(const t of NODES[k].tools)g.tools[t.id]=true;// a node you run needs its tools
+ if(Array.isArray(r.learn))g.learn=NODES.map((N,i)=>num(r.learn[i],0,0,1e9));
+ if(r.stat&&typeof r.stat==='object')for(const k in g.stat)g.stat[k]=num(r.stat[k],0,0);
+ const nl=1+lvOf(g,'line');
+ if(Array.isArray(r.lines)&&r.lines.length===nl&&r.lines.every(L=>L&&Array.isArray(L.s)&&L.s.length===ST.length))g.lines=r.lines.map(L=>({s:L.s.map(w=>fixWafer(w,g.node))}));
+ else{g.lines=[];for(let i=0;i<nl;i++)g.lines.push(newLine(g,true))}
+ g.offers=(Array.isArray(r.offers)?r.offers:[]).map(o=>fixOrder(o)).filter(Boolean).slice(0,MAXOFF);
+ g.orders=(Array.isArray(r.orders)?r.orders:[]).map(o=>fixOrder(o)).filter(Boolean).slice(0,MAXORD);
+ g.maps=(Array.isArray(r.maps)?r.maps:[]).filter(m=>m&&Array.isArray(m.map)).map(m=>{const nd=int(m.node,0,0,4),n=dies(NODES[nd].grid).length;return m.map.length===n?{id:int(m.id,0,0,1e9),node:nd,map:m.map.map(x=>x?1:0),good:m.map.filter(Boolean).length,n,t:num(m.t,0)}:null}).filter(Boolean).slice(0,4);
+ if(g.won&&r.res&&typeof r.res==='object'){const x=r.res;g.res={t:num(x.t,g.wonT,0),stars:int(x.stars,1,1,3),ot:num(x.ot,1,0,1),wafers:num(x.wafers,0,0),shipped:num(x.shipped,0,0),y:num(x.y,0,0,1),earned:num(x.earned,0,0),ok:num(x.ok,0,0),miss:num(x.miss,0,0)}}
+ else if(g.won){g.won=false;g.wonT=0}
+ return g}
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ if(s.stats&&typeof s.stats==='object')for(const k in d.stats)d.stats[k]=num(s.stats[k],0,0);
+ if(s.set&&typeof s.set==='object'){if(['line','fab','node'].includes(s.set.tab))d.set.tab=s.set.tab}
+ d.last=num(s.last,0,0);
+ if(s.run&&typeof s.run==='object'&&!Array.isArray(s.run)){try{d.run=fixRun(s.run)}catch(e){d.run=null}}
+ return d}
+function pack(s){const o=Object.assign({},s);if(s.run){o.run=Object.assign({},s.run);delete o.run.beats;delete o.run.fx}return o}
+
+return {KEY,TICK,OFFCAP,MAXL,SLIDE,MAXORD,ST,NODES,PROD,UP,AQ,dies,newRun,step,times,stTime,bottleneck,waferRate,learnY,yieldNow,goodRate,spot,floorQ,alignOffset,
+ makeOffer,canAccept,accept,decline,feasible,purge,align,price,buy,stCost,upCost,toolCost,canQualify,nextNode,offline,newSave,fix,pack,lvOf}})();
+if(typeof module!=='undefined')module.exports=FL;
+</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const money=v=>{v=Math.round(v||0);const a=Math.abs(v);return (v<0?'-$':'$')+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e4?(a/1e3).toFixed(1)+'k':a.toLocaleString('en-US'))};
+const clock=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const dur=t=>t>=3600?(t/3600).toFixed(1)+' h':t>=60?Math.round(t/60)+' min':Math.round(t)+' s';
+let S;try{S=FL.fix(JSON.parse(localStorage.getItem(FL.KEY)))}catch(e){S=FL.newSave()}
+let G=S.run,scr='title',paused=false,acc=0,last=0,hiddenAt=0,away=null,ovKind='',saveT=0;
+const save=()=>{if(G)S.run=G;S.last=document.hidden&&hiddenAt?hiddenAt:Date.now();try{localStorage.setItem(FL.KEY,JSON.stringify(FL.pack(S)))}catch(e){}};
+if(G&&S.last){away=FL.offline(G,(Date.now()-S.last)/1000);if(away)noteAway(away)}
+function noteAway(a){S.stats.shipped+=a.good;S.stats.wafers+=a.wafers;G.beats.length=0}
+
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-title').hidden=id!=='title';$('#s-play').hidden=id!=='play';$('#b-menu').hidden=id!=='play';$('#h-cash').hidden=id!=='play';
+ if(id==='title')drawTitle();else{paused=false;drawTabs();paintAll(true);if(away)showAway();else if(G.won&&!G.resSeen)showResult();else hideOv()}}
+function drawTitle(){const t=S.stats,b=[];
+ if(G){b.push(`<button class="btn pri" data-t="cont"><kbd>Enter</kbd>Continue fab <span class="dim">(${FL.NODES[G.node].n}, ${money(G.cash)})</span></button>`);b.push(`<button class="btn" data-t="new">New fab</button>`)}
+ else b.push(`<button class="btn pri" data-t="new"><kbd>Enter</kbd>Build your fab</button>`);
+ $('#t-btns').innerHTML=b.join('');
+ $('#t-stats').innerHTML=`<span>Fabs built <b>${t.runs}</b></span><span>Reached 3 nm <b>${t.wins}</b></span><span>Fastest <b>${t.best?clock(t.best):'–'}</b></span><span>Best rating <b class="gd">${'★'.repeat(t.stars)||'–'}</b></span><span>Chips shipped <b>${money(t.shipped).slice(1)}</b></span>`}
+$('#t-btns').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='cont')go('play');else newFab()});
+function newFab(){if(G&&!G.won&&!confirm('Start a brand-new fab? This one, and everything in it, will be scrapped.'))return;
+ G=S.run=FL.newRun((Date.now()^(Math.random()*1e9))>>>0);S.stats.runs++;away=null;logEl.innerHTML='';save();go('play');
+ say('Your fab is running. Watch the wafers, sign an offer, and upgrade the bottleneck.')}
+$('#b-menu').onclick=()=>{save();go('title')};
+
+/* ---------- overlay cards: time away, pause, the result ---------- */
+const ov=$('#ov');
+function card(h,kind){ovKind=kind;ov.innerHTML=`<div class="card" role="dialog" aria-label="${esc(kind)}">${h}</div>`;ov.hidden=false;const f=ov.querySelector('.pri')||ov.querySelector('button');f&&f.focus()}
+function hideOv(){ov.hidden=true;ovKind=''}
+function showAway(){const a=away;away=null;
+ card(`<h3>While you were away</h3><p class="dim" style="margin:0">${dur(a.secs)}${a.capped?` (counted up to ${dur(FL.OFFCAP)})`:''}. The line kept running on its own.</p>
+ <dl><dt>Wafers made</dt><dd>${a.wafers.toLocaleString('en-US')}</dd><dt>Good chips</dt><dd>${a.good.toLocaleString('en-US')}</dd><dt>Average yield</dt><dd class="${a.y<.5?'rd':''}">${Math.round(a.y*100)}%</dd>
+ <dt>Orders delivered</dt><dd>${a.done}</dd>${a.missed?`<dt>Orders missed</dt><dd class="rd">${a.missed}</dd>`:''}<dt>Earned</dt><dd class="gd">${money(a.cash)}</dd></dl>
+ ${a.y<.5&&!FL.lvOf(G,'apurge')?'<p class="dim" style="font-size:13px">Dust piled up with nobody there to purge it. <b>Auto-purge</b> fixes that.</p>':''}
+ <div class="row"><button class="btn pri" data-o="close">Back to the line</button></div>`,'Time away');save()}
+function showPause(){card(`<h3>Paused</h3><p class="dim">The line is holding every wafer where it is.</p><div class="row"><button class="btn pri" data-o="close"><kbd>P</kbd>Resume</button><button class="btn" data-o="menu">Menu</button></div>`,'Paused')}
+function showResult(){const r=G.res;if(!r)return;G.resSeen=true;
+ if(!G.counted){G.counted=true;const t=S.stats;t.wins++;if(!G.cheated){if(!t.best||r.t<t.best)t.best=Math.round(r.t);t.stars=Math.max(t.stars,r.stars)}}save();
+ card(`<h3>World-class fab</h3><p class="dim" style="margin:0">You shipped a 3 nm order. From a 180 nm line to the leading edge.</p>
+ <div class="big" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3-r.stars)}</i></div>
+ <dl><dt>Time</dt><dd>${clock(r.t)} <span class="dim">(★★ under 45:00)</span></dd><dt>Orders on time</dt><dd>${r.ok} of ${r.ok+r.miss} <span class="dim">(★★★ at 90%)</span></dd>
+ <dt>Wafers</dt><dd>${Math.round(r.wafers).toLocaleString('en-US')}</dd><dt>Chips shipped</dt><dd>${Math.round(r.shipped).toLocaleString('en-US')}</dd><dt>Average yield</dt><dd>${Math.round(r.y*100)}%</dd><dt>Earned</dt><dd class="gd">${money(r.earned)}</dd></dl>
+ ${G.cheated?'<p class="dim" style="font-size:13px">Console cash was used in this fab, so it does not count for the best time.</p>':''}<div class="row"><button class="btn pri" data-o="close">Keep running</button><button class="btn" data-o="new">New fab</button></div>`,'Result')}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='close'){paused=false;hideOv()}else if(o==='menu'){hideOv();save();go('title')}else if(o==='new'){hideOv();newFab()}});
+function togglePause(){if(scr!=='play')return;if(ovKind==='Paused'){paused=false;hideOv()}else if(!ovKind){paused=true;showPause()}}
+$('#b-pause').onclick=togglePause;
+
+/* ---------- actions ---------- */
+function act(r,okMsg){if(!r.ok)say(r.why);else if(okMsg)say(okMsg);paintAll()}
+function doPurge(){if(!G||ovKind)return;act(FL.purge(G))}
+function doAlign(){if(!G||ovKind)return;act(FL.align(G))}
+function sign(id){act(FL.accept(G,id))}
+$('#b-purge').onclick=doPurge;$('#b-align').onclick=doAlign;$('#al').addEventListener('pointerdown',e=>{e.preventDefault();doAlign()});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(scr==='title'){if(k==='enter'&&!e.target.closest('button')){e.preventDefault();(document.querySelector('#t-btns .pri')||{}).click?.()}return}
+ if(k==='p'||k==='escape'){if(k==='escape'&&ovKind&&ovKind!=='Paused'){return}e.preventDefault();togglePause();return}
+ if(ovKind)return;
+ if(k==='u'){e.preventDefault();doPurge()}else if(k==='a'){e.preventDefault();doAlign()}
+ else if(/^[1-3]$/.test(k)){const o=G.offers[+k-1];if(o)sign(o.id)}});
+
+/* ---------- panels ---------- */
+let tab=S.set.tab;
+function drawTabs(){$('#tabs').innerHTML=[['line','Stations'],['fab','Fab'],['node','Process node']].map(([k,n])=>`<button class="btn sm" role="tab" data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=S.set.tab=b.dataset.tab;drawTabs();paintAll(true)});
+function paint(el,html){if(el._h===html)return;const a=document.activeElement,k=a&&el.contains(a)?a.dataset.k:null;el.innerHTML=html;el._h=html;
+ if(k){const n=el.querySelector(`[data-k="${k}"]`);if(n&&!n.disabled)n.focus()}}
+function shopHTML(){const bn=FL.bottleneck(G).i,T=FL.times(G);
+ const it=(k,kind,id,nm,d,c,extra='')=>{const ok=c!=null&&G.cash>=c;return `<div class="item"><div><div class="nm">${nm}${extra}</div><div class="d">${d}</div></div><button class="btn sm ${ok?'pri':''}" data-k="${k}" data-buy="${kind}" data-id="${id}" ${ok?'':'disabled'}>${c==null?'done':money(c)}</button></div>`};
+ if(tab==='line')return FL.ST.map((s,i)=>it('st'+i,'st',i,`${s.n} <span class="tag">L${G.lv[i]}</span>`,`${esc(s.d)} <br>${T[i].toFixed(2)} s per wafer${G.lv[i]<FL.MAXL?` → ${(s.t/(1+.2*(G.lv[i]+1))).toFixed(2)} s`:''}`,FL.stCost(G,i),i===bn?' <span class="tag bn">bottleneck</span>':'')).join('');
+ if(tab==='fab')return FL.UP.map(u=>{const l=FL.lvOf(G,u.id),c=FL.upCost(G,u.id);
+  const now=u.id==='line'?` <span class="tag">${G.lines.length} running</span>`:u.id==='iso'?` <span class="tag">${u.names[l]}</span>`:u.c.length>1?` <span class="tag">L${l}/${u.c.length}</span>`:l?' <span class="tag">owned</span>':'';
+  return it('up'+u.id,'up',u.id,u.n+now,esc(u.d),c)}).join('');
+ const N=FL.nextNode(G),cur=FL.NODES[G.node];let h=`<p class="d dim" style="margin:0 0 8px;font-size:13px">Now running <b class="ac">${cur.n}</b>: ${FL.dies(cur.grid).length} dies a wafer at ${money(cur.val)} each, litho light ${cur.light}, ${cur.wire} wires. Base yield ${Math.round(FL.learnY(G,G.node)*100)}% and climbing as the process matures.</p>`;
+ if(!N)return h+`<p class="gr" style="margin:0">You run the leading edge. ${G.won?'Keep the orders flowing.':'Ship a flagship AI order to finish.'}</p>`;
+ h+=`<h3 style="margin-top:4px">Next: ${N.n}</h3>`+N.tools.map(t=>it('tool'+t.id,'tool',t.id,t.n+` <span class="tag">${FL.ST[t.st].n}</span>`,esc(t.d),G.tools[t.id]?null:t.c)).join('');
+ h+=it('qual','qual',0,`Qualify ${N.n}`,`Prove the new process on test wafers. Dies are worth ${money(N.val)}, ${FL.dies(N.grid).length} fit a wafer, but yield starts at ${Math.round(N.y0*100)}% while you learn it, and dust and overlay hurt more.`,FL.canQualify(G)?N.qc:null,FL.canQualify(G)?'':' <span class="tag">tools first</span>');
+ return h}
+$('#shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const kind=b.dataset.buy,id=kind==='st'?+b.dataset.id:b.dataset.id;act(FL.buy(G,kind,id));save()});
+function ordersHTML(){const gr=FL.goodRate(G);
+ const os=G.orders.map(o=>{const P=FL.PROD[o.p];return `<div class="ord"><div class="t"><span class="nm">${esc(P.n)}</span><span class="gd">${money(o.qty*o.price)}</span></div>
+  <div class="meta">${esc(P.cust)} · ${o.qty} chips · needs ${FL.NODES[o.min].n}</div>
+  <div class="bar"><i data-d="g${o.id}"></i></div><div class="bar tm" data-d="tb${o.id}"><i data-d="t${o.id}"></i></div><div class="meta" data-d="m${o.id}"></div></div>`}).join('')||'<p class="empty">No orders yet. Sign an offer below: contracts pay far more than the spot market.</p>';
+ const of=G.offers.map((o,ix)=>{const P=FL.PROD[o.p],c=FL.canAccept(G,o.id),f=c.ok&&FL.feasible(G,o,.95);
+  return `<div class="ord"><div class="t"><span class="nm">${esc(P.n)}</span><span class="gd">${money(o.qty*o.price)}</span></div>
+  <div class="meta">${esc(P.cust)} · ${o.qty} chips in ${o.dl} s · needs ${FL.NODES[o.min].n}${c.ok&&!f?' · <span class="rd">tight at your pace</span>':''}</div>
+  <div class="bar tm"><i data-d="x${o.id}"></i></div>
+  <div class="act"><button class="btn sm ${c.ok?'pri':''}" data-k="s${o.id}" data-sign="${o.id}" ${c.ok?'':'disabled'} title="${esc(c.ok?'Sign this order':c.why)}"><kbd>${ix+1}</kbd>Sign</button><button class="btn sm" data-k="d${o.id}" data-pass="${o.id}">Pass</button>${c.ok?'':`<span class="meta">${esc(c.why)}</span>`}</div></div>`}).join('')||'<p class="empty">No offers right now. Customers call every few seconds.</p>';
+ return [os,of]}
+$('#orders').parentElement.addEventListener('click',e=>{const s=e.target.closest('[data-sign]'),p=e.target.closest('[data-pass]');if(s)sign(+s.dataset.sign);else if(p){FL.decline(G,+p.dataset.pass);paintAll()}});
+function dyn(){const gr=FL.goodRate(G);
+ for(const o of G.orders){const q=k=>document.querySelector(`[data-d="${k}${o.id}"]`),gb=q('g'),tb=q('t'),m=q('m'),bar=q('tb');if(!gb)continue;const left=o.due-G.t,eta=(o.qty-o.got)/Math.max(gr,1e-6);
+  gb.style.width=(o.got/o.qty*100)+'%';tb.style.width=Math.max(0,left/o.dl*100)+'%';bar.classList.toggle('late',eta>left);
+  m.innerHTML=`${o.got} / ${o.qty} made · ${Math.max(0,Math.ceil(left))} s left${eta>left?' · <span class="rd">behind schedule</span>':''}`}
+ for(const o of G.offers){const x=document.querySelector(`[data-d="x${o.id}"]`);if(x)x.style.width=Math.max(0,(o.exp-G.t)/(o.exp-o.born)*100)+'%'}}
+function paintAll(){if(!G||scr!=='play')return;paint($('#shop'),shopHTML());const [a,b]=ordersHTML();paint($('#orders'),a);paint($('#offers'),b);dyn();hud()}
+function hud(){const y=FL.yieldNow(G);$('#u-cash').textContent=money(G.cash);$('#h-cash').textContent=money(G.cash);$('#u-node').textContent=FL.NODES[G.node].n;
+ const ye=$('#u-y');ye.textContent=Math.round(y*100)+'%';ye.className=y<.5?'rd':y<.7?'gd':'gr';
+ $('#u-wpm').textContent=(FL.waferRate(G)*60).toFixed(1);const r=Math.round(G.rep);$('#u-rep').innerHTML='★'.repeat(r)+`<span style="color:var(--line)">${'★'.repeat(5-r)}</span>`;
+ $('#u-goal').innerHTML=FL.NODES.map((N,i)=>`<i class="${i<=G.node&&(i<4||G.won)?'on':''}" title="${N.n}"></i>`).join('');
+ const pb=$('#u-partb'),pt=$('#u-part'),bp=$('#b-purge');pb.style.width=(G.c*100)+'%';pb.style.background=G.c>.5?'var(--rd)':G.c>.15?'var(--gd)':'var(--gr)';
+ pt.innerHTML=G.pg>0?'<span class="cy">purging…</span>':G.cr>0?`<span class="${G.c>.5?'rd':'gd'}">rising ${Math.round(G.c*100)}%${FL.lvOf(G,'apurge')?`, auto-purge in ${Math.max(0,Math.ceil(G.ap-G.t))} s`:''}</span>`:'clean';
+ bp.disabled=G.pg>0||(G.c<=.001&&G.cr<=0);bp.classList.toggle('warn',G.cr>0&&G.pg<=0);
+ const ot=$('#u-ov'),err=((1-G.q)*8+.4).toFixed(1);ot.innerHTML=`<span class="${G.q<.6?'rd':G.q<.85?'gd':'gr'}">${err} nm error</span>`;$('#b-align').classList.toggle('warn',G.q<.6)}
+
+/* ---------- log, status, toasts ---------- */
+const logEl=$('#log');
+function log(b){const wf=b.kind==='wafer';const top=logEl.firstElementChild;
+ if(wf&&top&&top.classList.contains('wf')){top.lastElementChild.textContent=b.text;top.firstElementChild.textContent=clock(b.t);return}
+ const li=document.createElement('li');if(wf)li.className='wf';const cls={contam:'rd',warn:'rd',miss:'rd',drift:'gd',deliver:'gr',node:'ac',win:'ac',purged:'cy',expire:'dim'}[b.kind]||'';
+ li.innerHTML=`<span>${clock(b.t)}</span><span class="${cls}">${esc(b.text)}</span>`;logEl.prepend(li);while(logEl.children.length>40)logEl.lastElementChild.remove()}
+let sayT=0;function say(m){$('#status').textContent=m;sayT=performance.now()}
+function toast(t,kind){const d=document.createElement('div');d.className='toast '+(kind||'');d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),3200);
+ const all=$('#toasts').children;if(all.length>4)all[0].remove()}
+const TOAST={contam:'bad',warn:'bad',miss:'bad',drift:'',deliver:'good',node:'good',win:'good'};
+function onBeat(b){log(b);if(b.kind!=='wafer')say(b.text);if(b.kind in TOAST)toast(b.text,TOAST[b.kind]);
+ if(b.kind==='wafer'){drawMap();S.stats.wafers++}
+ if(b.kind==='align'&&/Perfect/.test(b.text))S.stats.perfect++;
+ if(['buy','node','deliver','miss','order','win'].includes(b.kind)){paintAll();save()}
+ if(b.kind==='node')flashes.push({k:'node',t:G.t,txt:FL.NODES[G.node].n});
+ if(b.kind==='win')setTimeout(()=>{if(G.won&&!G.resSeen&&scr==='play'&&!ovKind)showResult()},1200)}
+
+/* ---------- the line, drawn ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');let W=960,H=300,narrow=false,LH=150,flashes=[],specks=[],hoverSt=-1;
+const ACC='#ffb4a2',LINEC='#2a3846';
+function layout(){const r=cv.getBoundingClientRect();narrow=r.width<620;W=narrow?480:960;LH=narrow?286:152;H=8+G.lines.length*LH;cv.style.aspectRatio=W+' / '+H;
+ const dpr=window.devicePixelRatio||1,w=Math.max(200,Math.round(r.width*dpr));if(cv.width!==w||cv.height!==Math.round(w*H/W)){cv.width=w;cv.height=Math.round(w*H/W)}cx.setTransform(cv.width/W,0,0,cv.width/W,0,0)}
+function pos(li,i){// wafer centre for station i on line li (i=-1 is the wafer store at the start)
+ const top=8+li*LH;if(!narrow){const sw=W/9;return {x:sw*(i+.5),y:top+102,top}}
+ const sw=W/5;if(i<5)return {x:sw*(i+.5),y:top+102,top};return {x:sw*(9-i+.5),y:top+102+140,top:top+140}}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+const ease=f=>f<0?0:f>1?1:f*f*(3-2*f);
+function wPos(li,i,w){const p=pos(li,i),f=ease((G.t-w.mv)/FL.SLIDE);if(f>=1)return [p.x,p.y];
+ const q=i>0?pos(li,i-1):{x:p.x-(narrow?60:70),y:p.y};if(q.y!==p.y){const mid=f<.5;return mid?[q.x,q.y+(p.y-q.y)*f]:[p.x,q.y+(p.y-q.y)*f]}return [q.x+(p.x-q.x)*f,q.y+(p.y-q.y)*f]}
+function drawWafer(x,y,w,i,r=15){const k=w.dn===i?i+1:i,N=FL.NODES[w.node];// stations finished so far
+ cx.save();cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fillStyle=k>=6?(N.wire==='copper'?'#b9825a':'#b8bec7'):k>=2?'#7d9bc0':'#c3cad3';cx.fill();cx.clip();
+ if(k>=1){const gr=cx.createLinearGradient(x-r,y-r,x+r,y+r);gr.addColorStop(0,'rgba(255,255,255,.35)');gr.addColorStop(.5,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,.15)');cx.fillStyle=gr;cx.fillRect(x-r,y-r,2*r,2*r)}
+ if(k>=3){const n=N.grid,s=2*r/n;cx.strokeStyle=k>=4?'rgba(20,30,50,.55)':'rgba(200,120,255,.5)';cx.lineWidth=k>=8?1.4:.6;cx.beginPath();
+  for(let a=1;a<n;a++){cx.moveTo(x-r+a*s,y-r);cx.lineTo(x-r+a*s,y+r);cx.moveTo(x-r,y-r+a*s);cx.lineTo(x+r,y-r+a*s)}cx.stroke()}
+ if(k>=7&&w.map){const D=FL.dies(N.grid),s=2*r/N.grid;D.forEach((d,ix)=>{cx.fillStyle=w.map[ix]?'rgba(110,242,160,.85)':'rgba(255,93,108,.9)';cx.fillRect(x-r+d.i*s+.6,y-r+d.j*s+.6,s-1.2,s-1.2)})}
+ cx.restore();cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.stroke();
+ cx.fillStyle='#06080c';cx.fillRect(x-3,y+r-2,6,3)}// the flat notch that marks crystal orientation
+function drawStation(li,i,at,T,bn){const s=FL.ST[i],p=pos(li,i),x=p.x,y0=p.top,w=G.lines[li].s[i],arrived=w&&G.t-w.mv>=FL.SLIDE,busy=w&&w.dn!==i&&arrived,blocked=w&&w.dn===i,N=FL.NODES[w?w.node:G.node],rm=RM.matches;
+ const glow=flashes.find(f=>f.k==='up'&&f.i===i);
+ cx.textAlign='center';cx.font='bold 11px ui-monospace,monospace';cx.fillStyle=i===bn?'#ff7a85':hoverSt===i?'#ffffff':'#9fb0c2';cx.fillText(s.n.toUpperCase()+(G.lv[i]?' '+G.lv[i]:''),x,y0+12);
+ rr(x-38,y0+18,76,52,6);cx.fillStyle='#0f151d';cx.fill();cx.lineWidth=glow?3:1.5;cx.strokeStyle=glow?'#fff':busy?ACC:blocked?'#ffcc4d':LINEC;cx.stroke();
+ const bx=x,by=y0+44,ph=at*(rm?.3:1),wy=p.y;
+ cx.save();
+ switch(s.id){
+  case 'clean':cx.strokeStyle='#4fd6ff';cx.lineWidth=1.5;cx.beginPath();for(let a=-30;a<=30;a+=2)cx.lineTo(bx+a,by+6+Math.sin(a/5+ph*4)*2);cx.stroke();cx.fillStyle='#4fd6ff';cx.fillRect(bx-4,y0+66,8,5);
+   if(busy)for(let d=0;d<4;d++){const f=(ph*1.6+d/4)%1;cx.globalAlpha=1-f;cx.fillRect(bx-6+d*4,y0+72+f*(wy-y0-86),2,4)}break;
+  case 'dep':for(let a=0;a<3;a++){cx.strokeStyle=busy?`rgba(255,${140+a*20},60,${.5+.4*Math.sin(ph*5+a)})`:'#3a2a20';cx.lineWidth=2;cx.beginPath();cx.moveTo(bx-26,by-10+a*8);cx.lineTo(bx+26,by-10+a*8);cx.stroke()}
+   if(busy){const f=(ph*.8)%1;cx.fillStyle='rgba(255,170,90,.28)';cx.fillRect(bx-17,y0+72+f*(wy-y0-90),34,4)}break;
+  case 'litho':cx.fillStyle=N.lc;cx.globalAlpha=.9;cx.beginPath();cx.arc(bx,by-12,5,0,6.283);cx.fill();cx.globalAlpha=1;cx.fillStyle='#1d2733';cx.fillRect(bx-22,by+2,44,8);
+   cx.fillStyle='#c9d4e0';for(let a=0;a<6;a++)cx.fillRect(bx-20+a*7.4,by+3,3,6);
+   if(busy){const fl=rm?.45:.3+.35*(Math.sin(ph*14)>0?1:.4);cx.fillStyle=N.lc;cx.globalAlpha=fl;cx.beginPath();cx.moveTo(bx-8,y0+70);cx.lineTo(bx+8,y0+70);cx.lineTo(bx+15,wy-4);cx.lineTo(bx-15,wy-4);cx.closePath();cx.fill()}break;
+  case 'etch':cx.strokeStyle='#8a5cff';cx.lineWidth=1.5;for(let a=0;a<4;a++){cx.beginPath();cx.ellipse(bx,by-12+a*7,22,3,0,0,6.283);cx.stroke()}
+   if(busy){const r=cx.createRadialGradient(bx,wy,4,bx,wy,26);r.addColorStop(0,`rgba(170,110,255,${.45+(rm?0:.25*Math.sin(ph*9))})`);r.addColorStop(1,'rgba(170,110,255,0)');cx.fillStyle=r;cx.fillRect(bx-28,wy-28,56,56)}break;
+  case 'imp':cx.fillStyle='#2a1d33';cx.fillRect(bx-28,by-8,56,10);cx.fillStyle='#ff6ad5';cx.fillRect(bx-28,by-6,6,6);
+   if(busy)for(let d=0;d<8;d++){const f=(ph*2.2+d/8)%1;cx.globalAlpha=.9;cx.fillStyle='#ff6ad5';const t=f<.4?f/.4:1,px=f<.4?bx-22+44*t:bx+(Math.sin(d*7)*7),py=f<.4?by-3:by-3+(f-.4)/.6*(wy-by-2);cx.fillRect(px-1,py-1,2.5,2.5)}break;
+  case 'metal':{const mc=N.wire==='copper'?'#d08a55':'#c8ccd2';cx.fillStyle=mc;cx.fillRect(bx-24,by-14,48,7);cx.fillStyle='#5a6672';cx.fillText(N.wire==='copper'?'Cu':'Al',bx,by+10);
+   if(busy)for(let d=0;d<10;d++){const f=(ph*1.4+d/10)%1;cx.globalAlpha=1-f*.6;cx.fillStyle=mc;cx.fillRect(bx-14+((d*37)%28)+Math.sin(ph*6+d)*2,y0+70+f*(wy-y0-84),2,2)}}break;
+  case 'test':cx.fillStyle='#09110c';cx.fillRect(bx-26,by-16,52,22);
+   if(w&&w.map){cx.fillStyle='#6ef2a0';cx.fillText(w.good+'/'+w.n,bx,by-1)}else{cx.fillStyle='#2e5a3e';cx.fillText(busy?'probing':'idle',bx,by-1)}
+   cx.strokeStyle='#c8ccd2';cx.lineWidth=1;const dn=busy?(Math.sin(ph*10)>0?1:0):0;for(let a=-1;a<=1;a++){cx.beginPath();cx.moveTo(bx+a*7,y0+70);cx.lineTo(bx+a*4,y0+76+dn*(wy-y0-90));cx.stroke()}break;
+  case 'dice':cx.translate(bx,by-2);cx.rotate(busy?ph*12:0);cx.strokeStyle='#c8ccd2';cx.lineWidth=1.5;cx.beginPath();cx.arc(0,0,10,0,6.283);cx.stroke();for(let a=0;a<6;a++){cx.rotate(1.047);cx.beginPath();cx.moveTo(0,10);cx.lineTo(0,13);cx.stroke()}
+   cx.setTransform(cv.width/W,0,0,cv.width/W,0,0);if(busy){const f=(ph*.9)%1;cx.strokeStyle='rgba(255,255,255,.8)';cx.beginPath();cx.moveTo(bx-15+f*30,wy-16);cx.lineTo(bx-15+f*30,wy+16);cx.stroke()}break;
+  case 'pack':cx.fillStyle='#1c1c22';rr(bx-12,by-12,24,18,2);cx.fill();cx.strokeStyle='#9aa4ae';cx.lineWidth=1;for(let a=0;a<4;a++){cx.beginPath();cx.moveTo(bx-9+a*6,by+6);cx.lineTo(bx-9+a*6,by+10);cx.moveTo(bx-9+a*6,by-12);cx.lineTo(bx-9+a*6,by-16);cx.stroke()}
+   break}
+ cx.restore();
+ // progress
+ const bw=60,py=wy+24;cx.fillStyle='#16202b';cx.fillRect(x-bw/2,py,bw,4);
+ if(w){cx.fillStyle=blocked?'#ffcc4d':ACC;cx.fillRect(x-bw/2,py,bw*(blocked?1:Math.min(1,w.p/T[i])),4)}
+ if(i===bn&&!narrow){cx.fillStyle='#ff7a85';cx.font='10px ui-monospace,monospace';cx.fillText('bottleneck',x,py+16)}
+ else if(i===bn){cx.fillStyle='#ff7a85';cx.fillRect(x-bw/2,py+7,bw,2)}
+ else if(blocked){cx.fillStyle='#8a7a40';cx.font='10px ui-monospace,monospace';cx.fillText('waiting',x,py+16)}}
+function drawLine(li,at,T,bn){const top=8+li*LH;
+ if(G.lines.length>1){cx.fillStyle='#55657a';cx.font='10px ui-monospace,monospace';cx.textAlign='left';cx.fillText('LINE '+(li+1),6,top+10)}
+ cx.strokeStyle='#1d2834';cx.lineWidth=12;cx.lineCap='round';cx.beginPath();// the conveyor
+ if(!narrow){cx.moveTo(14,top+102);cx.lineTo(W-14,top+102)}else{cx.moveTo(14,top+102);cx.lineTo(W-48,top+102);cx.lineTo(W-48,top+242);cx.lineTo(W/5*1.5-30,top+242)}cx.stroke();
+ cx.strokeStyle='#26323f';cx.lineWidth=1;cx.setLineDash([3,7]);cx.lineDashOffset=-(at*(RM.matches?0:14))%10;cx.stroke();cx.setLineDash([]);cx.lineCap='butt';
+ for(let i=0;i<9;i++)drawStation(li,i,at,T,bn);
+ G.lines[li].s.forEach((w,i)=>{if(!w)return;const [x,y]=wPos(li,i,w);drawWafer(x,y,w,i,narrow?13:15)})}
+function draw(){layout();const at=G.t,T=FL.times(G),bn=FL.bottleneck(G).i;
+ cx.fillStyle='#06080c';cx.fillRect(0,0,W,H);
+ // a faint cleanroom floor grid
+ cx.strokeStyle='#0d131a';cx.lineWidth=1;cx.beginPath();for(let x=0;x<W;x+=24){cx.moveTo(x,0);cx.lineTo(x,H)}for(let y=0;y<H;y+=24){cx.moveTo(0,y);cx.lineTo(W,y)}cx.stroke();
+ for(let li=0;li<G.lines.length;li++)drawLine(li,at,T,bn);
+ // airborne particles and the purge airflow
+ const want=Math.round(G.c*(RM.matches?40:140));while(specks.length<want)specks.push({x:Math.random()*W,y:Math.random()*H,v:.3+Math.random()});if(specks.length>want)specks.length=want;
+ cx.fillStyle='rgba(230,225,210,.75)';for(const p of specks){if(!RM.matches){p.x+=Math.sin(at+p.v*9)*.3;p.y+=G.pg>0?6*p.v:Math.cos(at*.7+p.v*5)*.25;if(p.y>H)p.y=0;if(p.x<0)p.x=W;if(p.x>W)p.x=0}cx.fillRect(p.x,p.y,1.6+p.v,1.6+p.v)}
+ if(G.pg>0){cx.strokeStyle='rgba(79,214,255,.25)';cx.lineWidth=1;cx.beginPath();for(let k=0;k<26;k++){const x=(k*W/26+at*3)%W,y=((at*(RM.matches?40:240))+k*53)%H;cx.moveTo(x,y);cx.lineTo(x,y+30)}cx.stroke()}
+ if(G.cr>0&&G.pg<=0){cx.fillStyle=G.c>.5?'rgba(255,93,108,.9)':'rgba(255,204,77,.9)';cx.font='bold 12px ui-monospace,monospace';cx.textAlign='right';cx.fillText((G.c>.5?'PARTICLES HIGH':'PARTICLE ALERT')+' · press U to purge',W-10,H-8)}
+ // floating effects
+ const keep=[];for(const f of flashes){const age=G.t-f.t;
+  if(f.k==='ship'){if(age>1.4)continue;const p=pos(f.li,8);cx.globalAlpha=1-age/1.4;cx.fillStyle='#6ef2a0';cx.font='bold 12px ui-monospace,monospace';cx.textAlign='center';cx.fillText('+'+f.n+' chips',p.x,p.y-22-age*18);cx.globalAlpha=1}
+  else if(f.k==='deliver'){if(age>2)continue;cx.globalAlpha=1-age/2;cx.fillStyle='#ffcc4d';cx.font='bold 20px ui-monospace,monospace';cx.textAlign='center';cx.fillText('ORDER DELIVERED +'+money(f.n),W/2,30+(RM.matches?0:age*-8)+20);cx.globalAlpha=1}
+  else if(f.k==='node'){if(age>2.5)continue;cx.globalAlpha=Math.max(0,1-age/2.5);cx.fillStyle='rgba(255,180,162,.12)';cx.fillRect(0,0,W,H);cx.fillStyle=ACC;cx.font='bold 28px ui-monospace,monospace';cx.textAlign='center';cx.fillText(f.txt+' QUALIFIED',W/2,H/2);cx.globalAlpha=1}
+  else if(f.k==='up'){if(age>.8)continue}
+  else if(f.k==='align'){if(age>1)continue;for(let li=0;li<G.lines.length;li++){const p=pos(li,2);cx.globalAlpha=1-age;cx.strokeStyle=f.q===2?'#6ef2a0':f.q?'#ffcc4d':'#ff5d6c';cx.lineWidth=2;cx.beginPath();cx.arc(p.x,p.y,18+age*16,0,6.283);cx.stroke();cx.globalAlpha=1}}
+  keep.push(f)}flashes=keep;
+ if(paused||ovKind){cx.fillStyle='rgba(255,204,77,.9)';cx.font='13px ui-monospace,monospace';cx.textAlign='left';cx.fillText(ovKind==='Paused'?'PAUSED':'',10,H-8)}}
+function drawAlign(){const c=$('#al'),r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(!w)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const a=c.getContext('2d');a.setTransform(dpr,0,0,dpr,0,0);const W2=r.width,H2=r.height,m=W2/2;a.fillStyle='#06080c';a.fillRect(0,0,W2,H2);
+ a.fillStyle='rgba(110,242,160,.16)';a.fillRect(m-W2*.05*.4,0,W2*.04,H2);a.strokeStyle='#6ef2a0';a.lineWidth=1;a.beginPath();a.moveTo(m,4);a.lineTo(m,H2-4);a.stroke();
+ a.strokeStyle='#33424f';a.strokeRect(m-9,H2/2-9,18,18);
+ const off=FL.alignOffset(G.t),x=m+off*(W2/2-16);a.strokeStyle=Math.abs(off)<.05?'#6ef2a0':ACC;a.lineWidth=2;a.beginPath();a.moveTo(x-8,H2/2);a.lineTo(x+8,H2/2);a.moveTo(x,H2/2-8);a.lineTo(x,H2/2+8);a.stroke();a.strokeRect(x-5,H2/2-5,10,10);
+ a.fillStyle='#55657a';a.font='10px ui-monospace,monospace';a.textAlign='left';a.fillText('overlay '+Math.round(G.q*100)+'%',6,H2-6)}
+function drawMap(){const c=$('#wm'),dpr=window.devicePixelRatio||1;if(c.width!==180*dpr){c.width=180*dpr;c.height=180*dpr}const a=c.getContext('2d');a.setTransform(dpr,0,0,dpr,0,0);a.clearRect(0,0,180,180);
+ const m=G&&G.maps[0];a.fillStyle='#06080c';a.beginPath();a.arc(90,90,86,0,6.283);a.fill();a.strokeStyle='#33424f';a.lineWidth=2;a.stroke();
+ if(!m){$('#wm-t').textContent='waiting for the first wafer…';return}
+ const N=FL.NODES[m.node],D=FL.dies(N.grid),s=164/N.grid;
+ D.forEach((d,ix)=>{a.fillStyle=m.map[ix]?'#3fcf7f':'#e2485a';a.fillRect(8+d.i*s+1,8+d.j*s+1,s-2,s-2)});
+ a.fillStyle='#06080c';a.fillRect(84,172,12,8);
+ $('#wm-t').innerHTML=`Wafer #${m.id} · ${N.n} · <b class="${m.good/m.n<.5?'rd':'gr'}">${m.good}/${m.n} good (${Math.round(m.good/m.n*100)}%)</b>`}
+
+/* canvas hover and click: explain a station, jump to its upgrade */
+function stationAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;let best=-1,bd=50;
+ for(let li=0;li<G.lines.length;li++)for(let i=0;i<9;i++){const p=pos(li,i),d=Math.hypot(p.x-x,(p.y-40)-y);if(d<bd){bd=d;best=i}}return best}
+cv.addEventListener('pointermove',e=>{if(!G)return;const i=stationAt(e);hoverSt=i;const T=FL.times(G);
+ $('#hint').textContent=i<0?'':`${FL.ST[i].n}, level ${G.lv[i]}: ${FL.ST[i].d} ${T[i].toFixed(2)} s per wafer. Click to see its upgrade.`});
+cv.addEventListener('pointerleave',()=>{hoverSt=-1;$('#hint').textContent=''});
+cv.addEventListener('click',e=>{if(!G)return;const i=stationAt(e);if(i<0)return;tab=S.set.tab='line';drawTabs();paintAll();const b=$(`[data-k="st${i}"]`);if(b){b.closest('.item').scrollIntoView({block:'nearest',behavior:RM.matches?'auto':'smooth'});if(!b.disabled)b.focus()}});
+
+/* ---------- loop ---------- */
+let paintT=0;
+function frame(now){const dt=Math.min(1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){const run=!paused&&!ovKind&&!document.hidden;
+  if(run){acc+=dt;let n=0;while(acc>=FL.TICK&&n<60){FL.step(G,FL.TICK);acc-=FL.TICK;n++}if(n>=60)acc=0}else acc=0;
+  for(const b of G.beats.splice(0))onBeat(b);
+  for(const e of G.fx.splice(0)){if(e[0]==='ship'){flashes.push({k:'ship',li:e[1],n:e[2],t:G.t});S.stats.shipped+=e[2]}else if(e[0]==='deliver')flashes.push({k:'deliver',n:e[1],t:G.t});
+   else if(e[0]==='up')flashes.push({k:'up',i:e[1],t:G.t});else if(e[0]==='align')flashes.push({k:'align',q:e[1],t:G.t})}
+  if(flashes.length>40)flashes.splice(0,flashes.length-40);
+  draw();drawAlign();if(now-paintT>250){paintT=now;paintAll()}else dyn();
+  if(now-saveT>5000){saveT=now;save()}}
+ requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}
+ else{const secs=hiddenAt?(Date.now()-hiddenAt)/1000:0;hiddenAt=0;last=0;if(G&&secs>=10){const a=FL.offline(G,secs);if(a){noteAway(a);away=a;if(scr==='play'){hideOv();showAway()}}}}});
+addEventListener('beforeunload',save);
+addEventListener('resize',()=>{if(G&&scr==='play')draw()});
+
+/* ---------- console tricks, like Breachline's credits.add() ----------
+   cash.add(n) / cash.set(n): cash in the current fab */
+function sneaky(v){const d=document.createElement('div');d.className='snk';d.setAttribute('role','status');d.innerHTML=`<h3>console</h3><p>Cash is now <b>${money(v)}</b>. The auditors saw nothing.</p>`;document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
+function trick(name,get,put){const f=(n,abs)=>{n=+n;if(!isFinite(n))return `${name}.${abs?'set':'add'}(number)`;const err=put(abs?n:get()+n);if(err)return err;sneaky(get());save();paintAll();return get()};
+ return {add:n=>f(n,false),set:n=>f(n,true),get value(){return get()}}}
+window.cash=trick('cash',()=>G?G.cash:0,v=>{if(!G)return 'No fab yet: build one first, then try again.';G.cash=Math.max(0,v);G.cheated=true});
+window.__console=['cash'];
+
+drawMap();go('title');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='fabline',NAME='Fab Line',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

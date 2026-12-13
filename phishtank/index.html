@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['phishtank']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phish Tank</title>
+<meta name="claude:search" content="A quick-fire arcade game about spotting scams. Emails, texts, pop-ups, QR codes, call transcripts and sign-in prompts slide in one at a time and you mark each one Scam or Safe before its timer runs out, learning real phishing tells like lookalike domains and lying links. Dark terminal look with a pink-lit fish tank that fills with incoming messages.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#ff7ad9;--acbg:#3a1430;--acink:#ffe6f6;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--grbg:#0d2a1b;--rdbg:#2e0f15}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#b0287f;--acbg:#fbe3f2;--acink:#5c0f40;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--grbg:#e2f5ea;--rdbg:#fde6e9}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.lk:focus-visible,.from:focus-visible,.lv:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--acbg);border-color:var(--ac);color:var(--acink)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1060px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+/* menu */
+.hero{text-align:center;padding:28px 12px 14px}
+.hero .logo{font-size:clamp(30px,6.5vw,56px);letter-spacing:.22em;font-weight:800;color:var(--ac);text-shadow:0 0 26px rgba(255,122,217,.4);margin:0 0 6px;padding-left:.22em}
+:root[data-mode=light] .hero .logo{text-shadow:none}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:10px;margin:18px 0}
+.lv{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:112px}
+.lv:hover:not(:disabled){border-color:var(--ac)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .no{font-size:12px;color:var(--dim);letter-spacing:.1em}
+.lv .nm{font-weight:700}
+.lv .ds{font-size:12.5px;color:var(--dim)}
+.lv .st{color:var(--gd);letter-spacing:.15em;margin-top:auto;display:flex;justify-content:space-between;gap:6px}
+.lv .st i{font-style:normal;color:var(--line)}
+.lv .st small{letter-spacing:0;color:var(--dim)}
+.lv.ot{border-style:dashed}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.mrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 18px}
+.dir{margin-top:12px}
+.dir ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 16px;font-size:13px}
+.dir li b{color:var(--ink);font-weight:600}.dir li span{color:var(--dim)}
+/* tells collection */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:10px 0 20px}
+.tc{background:var(--pane);border:1px solid var(--line);border-left:4px solid var(--rd);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.tc.g{border-left-color:var(--gr)}
+.tc.lock{opacity:.55;border-left-color:var(--line)}
+.tc b{display:block;margin-bottom:3px}.tc p{margin:0;color:var(--dim)}.tc small{display:block;margin-top:6px;color:var(--ac)}
+/* play */
+.hud{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px}
+.hud div{display:flex;flex-direction:column}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px}
+.tbar{width:150px;height:6px;background:var(--pane2);border-radius:3px;margin-top:6px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--ac);width:0}
+.lives{color:var(--rd);letter-spacing:.15em}.lives i{font-style:normal;color:var(--line)}
+.mult{color:var(--gd)}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}
+.side{display:flex;flex-direction:column;gap:10px}
+#tank{display:block;width:100%;height:300px;border:1px solid var(--line);border-radius:10px;background:#050a12}
+.tcap{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim)}
+.stage{position:relative;min-height:340px;touch-action:pan-y;overflow-x:clip}
+.stage.shake{animation:shk .35s}
+@keyframes shk{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.timer{height:6px;background:var(--pane2);border-radius:3px;overflow:hidden;margin-bottom:8px}.timer i{display:block;height:100%;background:var(--cy);width:0}
+.timer.hot i{background:var(--rd)}
+.card{position:relative;background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:300px;user-select:none}
+.card.in{animation:cin .28s ease-out}
+@keyframes cin{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+.card.dead{opacity:.35}
+.fly{position:absolute;left:0;right:0;top:14px;pointer-events:none;transition:transform .38s ease-in,opacity .38s ease-in}
+.fly.l{transform:translateX(-120%) rotate(-10deg);opacity:0}.fly.r{transform:translateX(120%) rotate(10deg);opacity:0}
+.stamp{position:absolute;top:18px;right:18px;font-weight:800;letter-spacing:.2em;font-size:22px;border:3px solid;border-radius:8px;padding:2px 10px;transform:rotate(-8deg)}
+.stamp.s{color:var(--rd)}.stamp.k{color:var(--gr)}
+.waiting{display:grid;place-items:center;min-height:300px;color:var(--dim);text-align:center;border:1px dashed var(--line);border-radius:12px}
+.ctx{font-size:12.5px;background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:5px 9px;margin-bottom:10px;color:var(--ink)}
+.ctx b{color:var(--ac)}
+.kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:6px;display:flex;justify-content:space-between}
+.mh{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;font-size:14px}
+.mh .subj{font-weight:700;margin-top:4px;font-size:15px}
+.from{background:none;border:0;padding:0;color:var(--ink);font-weight:700;cursor:help;border-bottom:1px dotted var(--dim)}
+.addr{color:var(--dim);font-size:13px;display:none;word-break:break-all}
+.from:hover+.addr,.from:focus+.addr,.peek .addr{display:inline}
+.body p,.bub p,.wb p{margin:0 0 8px}.bub p:last-child{margin:0}
+.lk{display:inline-block;background:none;border:0;padding:0;color:var(--cy);text-decoration:underline;cursor:help;text-align:left;max-width:100%;word-break:break-all}
+.lk.bt{background:var(--cy);color:#04121a;text-decoration:none;border-radius:6px;padding:5px 12px;font-weight:700}
+.real{display:none;font-size:12.5px;color:var(--gd);word-break:break-all;margin-top:2px}
+.lk:hover+.real,.lk:focus+.real,.peek .real{display:block}
+.att{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:13px;margin:4px 6px 0 0;background:var(--pane2)}
+.att:before{content:'';width:10px;height:12px;border:1.5px solid var(--dim);border-radius:2px}
+.phone{max-width:360px;margin:0 auto;background:var(--pane2);border:1px solid var(--line);border-radius:18px;padding:12px}
+.phone .who{text-align:center;font-weight:700;font-size:14px}.phone .who small{display:block;font-weight:400;color:var(--dim);font-size:12px}
+.bub{background:var(--line);border-radius:14px 14px 14px 4px;padding:9px 12px;margin-top:10px;font-size:14px}
+:root[data-mode=light] .bub{background:#dfe5ef}
+.bub .lk{color:var(--cy)}
+.win{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.win .bar{display:flex;align-items:center;gap:8px;background:var(--pane2);padding:6px 10px;font-size:13px}
+.win .bar i{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block}
+.win .url{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:2px 10px;word-break:break-all;color:var(--ink)}
+.win .ttl{font-weight:700;padding:6px 10px;border-bottom:1px solid var(--line)}
+.win .wb{padding:12px 14px}
+.win.alarm .wb{background:var(--rdbg)}
+.win .fb{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:3px 10px;margin:6px 6px 0 0;font-size:13px;background:var(--pane2)}
+.win .field{border:1px solid var(--line);border-radius:5px;padding:4px 8px;margin-top:6px;color:var(--dim);font-size:13px;background:var(--bg)}
+.qrw{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.qrw svg{width:132px;height:132px;background:#fff;border-radius:6px;padding:6px;flex:none}
+.qrw .lbl{flex:1;min-width:160px}
+.cam{border:1px dashed var(--line);border-radius:6px;padding:6px 9px;margin-top:8px;font-size:13px}
+.cam .real{display:none}.cam:hover .real,.cam:focus .real,.peek .cam .real{display:block}.cam:hover .hint,.cam:focus .hint,.peek .cam .hint{display:none}
+.tr{font-size:14px}.tr .ln{margin:6px 0;padding-left:10px;border-left:2px solid var(--line)}.tr .ln b{color:var(--ac)}.tr .ln.me b{color:var(--cy)}
+.wave{display:flex;gap:2px;align-items:center;height:22px;margin:6px 0 8px}.wave i{width:3px;background:var(--ac);border-radius:2px;opacity:.7}
+.push{max-width:360px;margin:0 auto;background:var(--pane2);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.push .app{font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+.push .pt{font-weight:700;margin:4px 0 6px}.push .pr{font-size:13.5px;color:var(--dim)}.push .pr b{color:var(--ink)}
+.push .num{font-size:28px;font-weight:800;letter-spacing:.2em;text-align:center;margin:6px 0;color:var(--ink)}
+.ctrl{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;margin-top:12px}
+.ctrl .btn{padding:12px 10px;font-weight:700;font-size:16px}
+.b-scam{border-color:var(--rd)!important;color:var(--rd)}.b-safe{border-color:var(--gr)!important;color:var(--gr)}
+.b-scam:hover{background:var(--rdbg)}.b-safe:hover{background:var(--grbg)}
+.b-peek.on{border-color:var(--gd);color:var(--gd)}
+.status{min-height:22px;font-size:13.5px;color:var(--dim);text-align:center;margin-top:8px}
+.toasts{position:absolute;left:0;right:0;bottom:10px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:3}
+.toast{background:var(--pane);border:1px solid var(--ac);color:var(--ink);border-radius:20px;padding:3px 12px;font-size:13px;font-weight:700;animation:tup 1.6s forwards}
+.toast.gd{border-color:var(--gd);color:var(--gd)}.toast.gr{border-color:var(--gr);color:var(--gr)}.toast.rd{border-color:var(--rd);color:var(--rd)}
+@keyframes tup{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.tell{position:absolute;inset:14px 0 0 0;display:flex;align-items:flex-start;justify-content:center;background:rgba(5,7,11,.6);border-radius:12px;padding:14px;z-index:4}
+:root[data-mode=light] .tell{background:rgba(238,241,247,.7)}
+.tcard{background:var(--pane);border:2px solid var(--rd);border-radius:12px;padding:14px 16px;width:100%;max-width:560px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.tcard h3{margin:0 0 2px;font-size:16px;letter-spacing:.06em;color:var(--rd)}
+.tcard .why{margin:0 0 8px;color:var(--dim);font-size:13.5px}
+.tcard ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.tcard li{border-left:3px solid var(--rd);padding-left:9px;font-size:13.5px}
+.tcard li.g{border-left-color:var(--gr)}
+.tcard li b.n{display:block}.tcard li span{color:var(--dim);display:block;font-size:12.5px;margin-top:2px}
+.tcard .fz{height:4px;background:var(--pane2);border-radius:2px;margin-top:10px;overflow:hidden}.tcard .fz i{display:block;height:100%;background:var(--rd);width:100%}
+.tcard .hint{font-size:12px;color:var(--dim);margin-top:6px;text-align:right}
+.lesson{margin-top:12px;font-size:13.5px}
+.lesson summary{cursor:pointer;color:var(--dim)}
+.lesson .tcard{box-shadow:none;margin-top:8px;border-width:1px}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.72);padding:16px;z-index:20;overflow:auto}
+:root[data-mode=light] .ov{background:rgba(200,208,222,.6)}
+.ov .card2{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:20px 24px;max-width:470px;width:100%;text-align:center}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov p{color:var(--dim);font-size:14px;margin:6px 0}
+.ov .big{font-size:34px;color:var(--gd);letter-spacing:.2em;margin:4px 0 8px}.ov .big i{font-style:normal;color:var(--line)}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;margin:10px 0 14px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.chip{font-size:12px;border:1px solid var(--ac);color:var(--ac);border-radius:20px;padding:2px 9px}
+.chip.g{border-color:var(--gr);color:var(--gr)}
+.side .dir{margin:0;padding:10px 12px}.side .dir ul{grid-template-columns:1fr;font-size:12px}
+details.dir summary{cursor:pointer;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac)}
+@media (max-width:760px){
+ main{padding:10px}
+ .arena{grid-template-columns:1fr}
+ .side{order:-1}
+ #tank{height:86px}
+ .side .dir{display:none}
+ .stage{min-height:300px}.card{min-height:260px;padding:12px}
+ .hud{gap:12px}.hud b{font-size:15px}.tbar{width:100px}
+ .ctrl{position:sticky;bottom:0;background:var(--bg);padding:8px 0;margin-top:8px;z-index:6}
+ .ctrl .btn{font-size:15px;padding:12px 6px}
+ .qrw svg{width:110px;height:110px}
+ .tell{overflow:auto;padding:8px}.tell .tcard li span{display:none}.tell .tcard{padding:12px}
+}
+#mdir{display:none}
+@media (max-width:760px){#mdir{display:block}}
+@media (prefers-reduced-motion:reduce){
+ .card.in,.toast,.stage.shake{animation:none}
+ .fly{transition:opacity .2s}.fly.l,.fly.r{transform:none}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>PHISH TANK</h1>
+ <button class="btn sm" id="b-menu" hidden>Menu</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+</header>
+<main>
+ <section id="s-menu">
+  <div class="hero"><div class="logo">PHISH TANK</div>
+   <p>You run the scam desk at Kestrel &amp; Finch. Emails, texts, pop-ups, QR codes and calls pour into the tank. Mark each one <b class="rd">Scam</b> or <b class="gr">Safe</b> before its timer runs out, and learn the tells that give scammers away.</p></div>
+  <div class="lvls" id="lvls"></div>
+  <div class="mrow"><button class="btn" id="b-tells">Tells learned <span class="dim" id="m-tells"></span></button></div>
+  <div class="how">
+   <div class="box"><h2>Read</h2><p>A message slides in from the tank. Hover or tap a <b>link</b> or the <b>sender's name</b> to see where it really goes, or press <b>Peek</b> (<b>↓</b> or <b>Space</b>) to reveal everything at once.</p></div>
+   <div class="box"><h2>Decide</h2><p>Press <b>←</b> for <b class="rd">Scam</b> or <b>→</b> for <b class="gr">Safe</b>, use the buttons, or swipe the card. Fast right answers build a <b>streak multiplier</b>. A wrong call, or a scam left until its timer runs out or the tank overflows, costs one of <b>3 lives</b>. Eight right in a row wins one back.</p></div>
+   <div class="box"><h2>Learn</h2><p>Every mistake shows <b>the tell</b>: what gave it away, or why it was really safe. Survive the 90-second shift to unlock the next one, with new tricks: texts, pop-ups, QR codes, cloned voices and prompt bombing.</p></div>
+  </div>
+  <div class="box dir"><h2>Real domains</h2><p class="dim" style="margin:0 0 8px;font-size:13.5px">Everyone in this game is made up. These are the genuine addresses. Anything else claiming to be them is not.</p><ul id="dir1"></ul></div>
+ </section>
+ <section id="s-tells" hidden>
+  <div class="mrow" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Tells learned</h2><button class="btn" id="b-tback"><kbd>Esc</kbd>Back</button></div>
+  <p class="dim" style="margin:0">Red flags are scam tells. Green flags are signs a scary-looking message is genuine. You learn one when you catch it or when a mistake shows it to you.</p>
+  <h2 style="margin-top:16px">Red flags</h2><div class="tgrid" id="tred"></div>
+  <h2>Green flags</h2><div class="tgrid" id="tgreen"></div>
+ </section>
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small id="u-lvn">Shift</small><b id="u-t">90 s</b><span class="tbar"><i id="u-tb"></i></span></div>
+   <div><small>Score</small><b id="u-sc">0</b></div>
+   <div><small>Streak</small><b><span id="u-st">0</span> <span class="mult" id="u-mu">×1</span></b></div>
+   <div><small>Lives</small><b class="lives" id="u-lv" aria-label="3 lives">♥♥♥</b></div>
+  </div>
+  <div class="arena">
+   <div>
+    <div class="stage" id="stage">
+     <div class="toasts" id="toasts"></div>
+     <div class="timer" id="timer"><i></i></div>
+     <div id="cardwrap"></div>
+     <div class="tell" id="tell" hidden></div>
+    </div>
+    <div class="ctrl">
+     <button class="btn b-scam" id="b-scam"><kbd>←</kbd>Scam</button>
+     <button class="btn b-peek" id="b-peek" aria-pressed="false"><kbd>↓</kbd>Peek</button>
+     <button class="btn b-safe" id="b-safe">Safe<kbd style="margin:0 0 0 6px">→</kbd></button>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <details class="lesson" id="lesson" hidden><summary>Last lesson</summary><div id="lessonc"></div></details>
+    <details class="box dir" id="mdir"><summary>Real domains</summary><ul id="dir3" style="margin-top:8px"></ul></details>
+   </div>
+   <div class="side">
+    <canvas id="tank" aria-label="The tank: messages waiting for you"></canvas>
+    <div class="tcap"><span>In the tank: <b id="u-q">0</b> / <span id="u-cap">6</span></span><span><kbd class="dim">P</kbd> pause</span></div>
+    <div class="box dir"><h2 style="font-size:12px">Real domains</h2><ul id="dir2"></ul></div>
+   </div>
+  </div>
+ </section>
+</main>
+<div class="ov" id="ov" hidden></div>
+
+<script id="core">
+/* ---------- rules: no page access, so shifts can be simulated and tested headless ---------- */
+const PT=(()=>{
+const KEY='phishtank.save.v1',SHIFT=90,CAP=6,FREEZE=1.8,SKIP=.5,WARN=2.5;
+const KN={email:'email',sms:'text',popup:'pop-up',qr:'QR code',voice:'call',push:'sign-in prompt'};
+function rng(seed){let a=(seed>>>0)||0x2545F491;const f=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ return {f,int:(x,y)=>x+Math.floor(f()*(y-x+1)),pick:A=>A[Math.floor(f()*A.length)],ch:p=>f()<p}}
+
+/* every tell the game teaches. red = scam sign, green = sign a message is genuine. lv = first shift it can appear in */
+const TELLS={
+ look:{n:'Lookalike domain',lv:1,red:1,x:'Scammers swap in letters that look alike: rn for m, 0 for o, 1 for l, vv for w. Read the domain slowly, letter by letter.'},
+ hyph:{n:'Extra words in the domain',lv:1,red:1,x:'brand-secure.com or login-brand.com is a whole different domain, owned by whoever bought it. A company uses its one real domain.'},
+ tld:{n:'Wrong ending',lv:1,red:1,x:'The ending is part of the name: brand.co is not brand.com. Lookalike endings are cheap to buy.'},
+ sub:{n:'Brand in the subdomain',lv:1,red:1,x:'The owner of an address is the name just left of the ending, before the first single slash. In brand.com.check-id.info the owner is check-id.info.'},
+ mis:{n:'Link text lies',lv:1,red:1,x:'The words of a link can say anything, even a real address. Hover, long-press or peek to see where it really goes.'},
+ urg:{n:'False urgency',lv:1,red:1,x:'Deadlines in hours and threats of closure are there to rush you past thinking. Real companies give you time and other ways to check.'},
+ att:{n:'Risky attachment',lv:2,red:1,x:'Invoices do not arrive as .zip, .html, .iso or macro-enabled .docm files, and invoice.pdf.exe is a program. These carry malware or fake sign-in pages.'},
+ spoof:{n:'Spoofed display name',lv:2,red:1,x:'The display name is just text anyone can type. Check the address behind it: your CEO does not write from a free webmail account.'},
+ gift:{n:'Gift card payment',lv:2,red:1,x:'Gift cards are for gifts. No real boss, company, tax office or police force asks to be paid in gift card codes.'},
+ code:{n:'Asking for your code',lv:2,red:1,x:'A one-time code proves it is you signing in. Anyone asking you to read one out is trying to sign in as you.'},
+ secret:{n:'Keep it quiet',lv:2,red:1,x:'"Don\'t tell anyone" cuts you off from the people who would spot the scam. Real requests survive a second opinion.'},
+ bank:{n:'Changed bank details',lv:2,red:1,x:'A supplier "changing banks" by email is classic invoice fraud. Confirm by phone on a number you already had, never one from the message.'},
+ good:{n:'Too good to be true',lv:2,red:1,x:'Prizes you never entered and refunds you never asked for are bait, usually for your card details.'},
+ smsl:{n:'Unexpected text link',lv:3,red:1,x:'Delivery, toll and bank texts with links are the most common smishing. Open the official app or type the address yourself instead.'},
+ newn:{n:'"New number" opener',lv:3,red:1,x:'An unknown number claiming to be family or your boss on a new phone is a common opener. Check by calling their old number.'},
+ scare:{n:'Scareware pop-up',lv:4,red:1,x:'A web page cannot scan your computer. Virus warnings inside a browser tab are fake. Close the tab, or force-quit the browser if it seems stuck.'},
+ call:{n:'"Call this number"',lv:4,red:1,x:'Real security warnings never ask you to phone a number shown in a pop-up or email. Those numbers reach the scammers.'},
+ upd:{n:'Fake update',lv:4,red:1,x:'Real updates come from your system settings or the app itself, not from a download button on a random website.'},
+ qr:{n:'QR to a strange site',lv:5,red:1,x:'A QR code is a hidden link. Check the address your camera previews before opening it, and watch for stickers placed over real codes.'},
+ voice:{n:'Voices can be cloned',lv:6,red:1,x:'A few seconds of audio is enough to clone a voice, and caller ID can be faked. If a call asks for money or secrecy, hang up and call back on a number you already know.'},
+ remote:{n:'Remote access request',lv:6,red:1,x:'Installing a remote-control app for an unexpected caller hands them your computer. Real IT support uses tools already managed on your work device.'},
+ mfa:{n:'Prompt you didn\'t start',lv:7,red:1,x:'An approval prompt when you are not signing in means someone else has your password. Deny it, report it and change your password.'},
+ bomb:{n:'Prompt bombing',lv:7,red:1,x:'Prompt after prompt is MFA fatigue: the attacker hopes you tap Approve just to make it stop. Deny every one and report it.'},
+ g_dom:{n:'Exact real domain',lv:1,red:0,x:'The address matches the real domain letter for letter. Subdomains like track.brand.com are fine: the owner is still brand.com.'},
+ g_noask:{n:'Nothing asked of you',lv:1,red:0,x:'It informs you and asks for no login, payment or code. Even scary news is fine when it only tells you to check the app yourself.'},
+ g_you:{n:'You started it',lv:1,red:0,x:'A code, reset link or approval prompt that arrives right after you asked for one is expected.'},
+ g_known:{n:'Known contact, normal ask',lv:2,red:0,x:'A colleague at the real company address, or a saved contact, with an everyday request: no money, no secrecy, no rush.'},
+ g_file:{n:'Ordinary file',lv:2,red:0,x:'A plain .pdf or .xlsx you expected, from a known sender, with nothing changed about payment, is routine. Unexpected files still deserve a check.'},
+ g_chan:{n:'Sends you to a known channel',lv:2,red:0,x:'It tells you to use the official app or the number on your card, instead of a link or number it supplies.'},
+ g_sys:{n:'Built-in system notice',lv:4,red:0,x:'It comes from your device or browser itself, with no link, no phone number and no download.'},
+ g_data:{n:'Not a link at all',lv:5,red:0,x:'Some QR codes hold plain data, like a ticket number, not a web address. Nothing opens.'},
+};
+
+/* the made-up companies and their genuine domains */
+const BR={pay:{n:'Paybright',d:'paybright.com',w:'payments app'},bank:{n:'Harborline Bank',d:'harborline.com',w:'your bank'},parcel:{n:'Parcelly',d:'parcelly.com',w:'deliveries'},
+ cloud:{n:'Cloudnest',d:'cloudnest.io',w:'cloud storage'},stream:{n:'Vidora',d:'vidora.tv',w:'video streaming'},shop:{n:'Marketlane',d:'marketlane.com',w:'online shop'},
+ phone:{n:'Signalto',d:'signalto.com',w:'mobile network'},payroll:{n:'Payrollo',d:'payrollo.com',w:'payroll'},work:{n:'Kestrel &amp; Finch',d:'kestrelfinch.com',w:'your employer'},
+ sup:{n:'Greyfield Supplies',d:'greyfieldsupplies.com',w:'a regular supplier'},toll:{n:'MetroToll',d:'metrotoll.org',w:'road tolls'},park:{n:'Riverton Parking',d:'rivertonparking.org',w:'city parking'}};
+const CEO='Dana Whitfield',CITY='Riverton';
+const FIRST=['Priya','Marcus','Tomas','Aiko','Lena','Omar','Grace','Ravi','Jonas','Mei','Sofia','Kwame','Elena','Noah','Hana','Felix'];
+const LAST=['Raman','Okafor','Novak','Tanaka','Berg','Haddad','Lindqvist','Mehta','Moreau','Chen','Duarte','Mensah','Ivanova','Brooks','Sato','Keller'];
+const FAR=['Lagos','Minsk','Jakarta','Bucharest','Hanoi','Lima','Tashkent','Manila'],DEV=['laptop','desktop PC','phone','tablet'];
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'],MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const FREE=['inboxly.com','quickpost-mail.net','mailbuddy.org'],SHOPS=['Marketlane','Copper Pot Café','Riverton Fuel','Nimbus Electronics','Hollow Oak Books'];
+const person=R=>{const f=R.pick(FIRST),l=R.pick(LAST);return {f,l,n:f+' '+l,e:(f+'.'+l).toLowerCase()+'@'+BR.work.d}};
+const money=(R,a,b)=>'$'+(a+R.f()*(b-a)).toFixed(2);
+const digits=(R,n)=>{let s='';for(let i=0;i<n;i++)s+=R.int(0,9);return s};
+const ref=(R,n=8)=>{const C='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<n;i++)s+=C[R.int(0,C.length-1)];return s};
+const phoneNo=R=>'+1 '+R.int(201,989)+' 555 01'+digits(R,2);
+const tm=R=>R.int(8,11)+':'+R.pick(['00','15','30','45'])+(R.ch(.5)?' am':' pm');
+
+/* lookalike domains: each returns the fake host and the tell that explains it */
+function glyph(R,nm){const o=[];const add=(a,b,how)=>{if(nm.includes(a))o.push([a,b,how])};
+ add('m','rn','"rn" is posing as "m"');add('w','vv','"vv" is posing as "w"');add('o','0','a zero is posing as the letter "o"');add('l','1','the digit 1 is posing as the letter "l"');
+ add('i','l','an "l" has replaced the "i"');add('d','cl','"cl" is posing as "d"');
+ const dbl=nm.match(/(.)\1/);
+ if(!o.length||R.ch(.15)){if(dbl)return {s:nm.replace(dbl[0],dbl[1]),how:'one "'+dbl[1]+'" is missing'};
+  const i=R.int(1,nm.length-3);return {s:nm.slice(0,i)+nm[i+1]+nm[i]+nm.slice(i+2),how:`two letters are swapped ("${nm[i]+nm[i+1]}" became "${nm[i+1]+nm[i]}")`}}
+ const [a,b,how]=R.pick(o),idx=[];for(let i=0;i<nm.length;i++)if(nm[i]===a)idx.push(i);const i=R.pick(idx);return {s:nm.slice(0,i)+b+nm.slice(i+1),how}}
+function fake(R,dom,modes){const i=dom.indexOf('.'),nm=dom.slice(0,i),tld=dom.slice(i+1),m=R.pick(modes||['look','look','hyph','tld','sub']);
+ if(m==='look'){const g=glyph(R,nm),d=g.s+'.'+tld;return {d,t:{k:'look',d:`<b>${d}</b> is not <b>${dom}</b>: ${g.how}.`}}}
+ if(m==='hyph'){const w=R.pick(['secure','support','verify','login','account','help','service']);const d=R.ch(.6)?`${nm}-${w}.${R.pick([tld,tld,'net','info'])}`:`${w}-${nm}.${tld}`;
+  return {d,t:{k:'hyph',d:`<b>${d}</b> is a different domain from <b>${dom}</b>. Anyone can register a name with extra words in it.`}}}
+ if(m==='tld'){const alt=R.pick(['co','net','info','app','top','support'].filter(x=>x!==tld)),d=nm+'.'+alt;return {d,t:{k:'tld',d:`<b>${d}</b> ends in .${alt}, but the real one is <b>${dom}</b>.`}}}
+ const own=R.pick(['verify-id.info','account-review.net','secure-check.top','login-help.co','id-confirm.site']),d=dom+'.'+own;
+ return {d,t:{k:'sub',d:`<b>${d}</b> belongs to <b>${own}</b>. The "${dom}" at the front is only a subdomain.`}}}
+function slink(R,dom,path,label,modes){const f=fake(R,dom,modes),url='https://'+f.d+path,red=[f.t];let text=label;
+ if(R.ch(.4)){text='https://www.'+dom+path;red.unshift({k:'mis',d:`The link reads <b>${text}</b> but really opens <b>${f.d}</b>.`})}
+ return {d:f.d,link:{text,url},red}}
+function glink(R,b,sub,path,label){const host=(sub?sub+'.':'')+b.d;
+ return {link:{text:R.ch(.4)?host+path:label,url:'https://'+host+path},g:{k:'g_dom',d:sub?`<b>${host}</b> is part of <b>${b.d}</b>, ${b.n}'s real domain.`:`The link goes to <b>${b.d}</b>, ${b.n}'s real domain.`}}}
+const fromReal=(b,box)=>({k:'g_dom',d:`It comes from <b>${box}@${b.d}</b>, ${b.n}'s real domain.`});
+const urg=d=>({k:'urg',d});
+
+/* message templates. kind, first shift, scam?, maker */
+const TPL=[];const add=(id,kind,lv,scam,make)=>TPL.push({id,kind,lv,scam,make});
+const brandOf=(R,ks)=>BR[R.pick(ks)];
+/* --- shift 1: email basics --- */
+add('suspend','email',1,1,R=>{const b=brandOf(R,['pay','bank','cloud','shop','stream']),L=slink(R,b.d,R.pick(['/verify','/account/verify','/security/confirm']),'Verify my account'),h=R.pick([12,24,48]);
+ return {from:{n:b.n+' Security',a:'no-reply@'+L.d},subj:R.pick([`Action required: your ${b.n} account will be suspended`,`Unusual activity: ${b.n} account limited`,`Final notice: verify your ${b.n} account`]),
+  body:`We detected unusual activity and have limited your account. To avoid permanent suspension, verify your details within <b>${h} hours</b>.\n{0}\nIf you do not verify, your account and any balance will be closed.`,links:[L.link],
+  red:[...L.red,urg(`"Verify within ${h} hours or lose everything" is pressure to act before you think.`)]}});
+add('declined','email',1,1,R=>{const b=brandOf(R,['stream','phone']),L=slink(R,b.d,'/billing/update','Update payment'),m=money(R,9,19);
+ return {from:{n:b.n+' Billing',a:'billing@'+L.d},subj:`Your ${b.n} payment was declined`,body:`We couldn't process your payment of ${m}. Update your card within <b>12 hours</b> or your ${b===BR.stream?'subscription':'phone line'} will be cut off.\n{0}`,links:[L.link],
+  red:[...L.red,urg('A 12-hour cut-off is invented pressure. Real billing problems come with days of notice and reminders.')]}});
+add('parcelfee','email',1,1,R=>{const b=BR.parcel,L=slink(R,b.d,'/pay/'+ref(R,6),'Pay fee and reschedule'),m=money(R,1.2,3.9);
+ return {from:{n:'Parcelly Delivery',a:'notice@'+L.d},subj:`Parcel ${ref(R)} on hold: fee unpaid`,body:`Your parcel is waiting at our depot. A handling fee of <b>${m}</b> must be paid within 48 hours or it will be returned to sender.\n{0}`,links:[L.link],
+  red:[...L.red,urg(`A tiny ${m} fee with a deadline is a classic. The real prize is your card details.`)]}});
+add('docshare','email',1,1,R=>{const b=BR.cloud,p=person(R),L=slink(R,b.d,'/s/'+ref(R,10),'Open in Cloudnest'),f=R.pick(['Q3 bonus plan.xlsx','Salary review 2026.pdf','Team restructure.docx','Updated holiday rota.xlsx']);
+ return {from:{n:`${p.n} (via Cloudnest)`,a:'share@'+L.d},subj:`${p.f} shared "${f}" with you`,body:`${p.n} has shared a file with you:\n<b>${f}</b>\n{0}\nSign in to view it.`,links:[L.link],red:L.red}});
+add('pwexpire','email',1,1,R=>{const f=fake(R,BR.work.d,['hyph','tld','look','sub']);const url='https://'+f.d+'/keep-password';let text='Keep my current password',red=[f.t];
+ if(R.ch(.4)){text='https://portal.kestrelfinch.com/password';red.unshift({k:'mis',d:`The link reads <b>${text}</b> but really opens <b>${f.d}</b>.`})}
+ return {from:{n:'Kestrel &amp; Finch IT',a:'it-support@'+f.d},subj:'Your password expires today',body:`Your network password expires <b>today</b>. To keep using your current password, confirm it below. Accounts not confirmed by 5 pm will be locked.\n{0}`,links:[{text,url}],
+  red:[...red,urg('"Locked by 5 pm" is the hook. IT never needs you to type in your current password to "keep" it.')]}});
+add('storagescam','email',1,1,R=>{const b=BR.cloud,L=slink(R,b.d,'/upgrade/free','Claim 50 GB free');
+ return {from:{n:'Cloudnest',a:'storage@'+L.d},subj:'Your files will be deleted',body:`Your Cloudnest storage is full. Files over your limit will be <b>deleted in 24 hours</b>. Claim 50 GB of free space now to keep them.\n{0}`,links:[L.link],
+  red:[...L.red,urg('"Deleted in 24 hours" is a threat to rush you. A full drive just stops syncing new files.')]}});
+add('signin','email',1,0,R=>{const b=brandOf(R,['pay','bank','cloud','shop','stream','payroll']),G=glink(R,b,'','/security',b.d+'/security');
+ return {from:{n:b.n,a:'no-reply@'+b.d},subj:R.pick([`New sign-in to your ${b.n} account`,'Security alert: new device signed in']),
+  body:`We noticed a new sign-in to your account from a ${R.pick(DEV)} near ${CITY}.\nIf this was you, there's nothing to do. If it wasn't, open the ${b.n} app or go to {0} yourself and change your password.`,links:[G.link],
+  green:[fromReal(b,'no-reply'),{k:'g_noask',d:'Scary headline, but it asks for nothing. It tells you to go to the app or site yourself if you are worried.'}]}});
+add('shipped','email',1,0,R=>{const b=BR.parcel,r=ref(R),G=glink(R,b,'track','/'+r,'Track parcel');
+ return {from:{n:'Parcelly',a:'updates@parcelly.com'},subj:'Your parcel is on its way',body:`Your parcel ${r} from ${R.pick(SHOPS)} is on its way. Expected ${R.pick(DAYS)}.\n{0}`,links:[G.link],green:[G.g,{k:'g_noask',d:'No fee, no deadline, no login. Just a tracking link on the real domain.'}]}});
+add('receipt','email',1,0,R=>{const b=brandOf(R,['stream','shop','phone']),m=money(R,8,60),G=glink(R,b,'','/billing','billing history');
+ return {from:{n:b.n,a:'receipts@'+b.d},subj:`Receipt for your ${b.n} payment`,body:`Thanks for your payment of <b>${m}</b> on ${R.pick(DAYS)}. No action is needed.\nYou can see your {0} any time.`,links:[G.link],green:[fromReal(b,'receipts'),{k:'g_noask',d:'A receipt that asks you to do nothing.'}]}});
+add('reset','email',1,0,R=>{const b=brandOf(R,['pay','cloud','shop','stream','payroll']),G=glink(R,b,'','/reset?token='+ref(R,12),'Reset password');
+ return {ctx:`You just clicked "Forgot password" on the ${b.n} website.`,from:{n:b.n,a:'no-reply@'+b.d},subj:'Reset your password',
+  body:`We received a request to reset your password. This link <b>expires in 30 minutes</b>.\n{0}\nIf you didn't ask for this, ignore this email and your password won't change.`,links:[G.link],
+  green:[{k:'g_you',d:'You asked for this reset a moment ago, so the email is expected. A short expiry is normal for reset links.'},G.g]}});
+add('itmaint','email',1,0,R=>({from:{n:'Kestrel &amp; Finch IT',a:'it@kestrelfinch.com'},subj:'Planned maintenance this Saturday',body:`The VPN and email will be offline on Saturday from ${R.int(1,4)} am for about two hours while we upgrade servers.\nNo action is needed.`,
+ green:[fromReal(BR.work,'it'),{k:'g_noask',d:'It only informs you. Nothing to click, nothing to type.'}]}));
+add('training','email',1,0,R=>({from:{n:'Security Team',a:'security@kestrelfinch.com'},subj:'Reminder: security training due Friday',body:'Your yearly security training is due this <b>Friday</b>. Overdue training is reported to your manager.\n{0}',
+ links:[{text:R.ch(.5)?'Start training':'learn.kestrelfinch.com/security',url:'https://learn.kestrelfinch.com/security'}],
+ green:[{k:'g_dom',d:'<b>learn.kestrelfinch.com</b> is part of <b>kestrelfinch.com</b>: the owner is the name just left of the ending. A deadline of days, not hours, is normal.'}]}));
+add('storageok','email',1,0,R=>{const b=BR.cloud,G=glink(R,b,'','/storage','cloudnest.io/storage');
+ return {from:{n:'Cloudnest',a:'no-reply@cloudnest.io'},subj:`You've used ${R.int(90,97)}% of your storage`,body:'When your storage is full, new files will stop syncing. Nothing will be deleted.\nManage your storage at {0}.',links:[G.link],green:[G.g,{k:'g_noask',d:'No threat and no deadline: it says nothing will be deleted.'}]}});
+/* --- shift 2: attachments and asks --- */
+add('invoiceatt','email',2,1,R=>{const n=digits(R,5),a=R.pick([[`Invoice_${n}.zip`,'a .zip can hide a program inside'],[`INV-${n}.html`,'an .html "invoice" opens a fake sign-in page in your browser'],[`Invoice_${n}.pdf.exe`,'the real ending is .exe: it is a program dressed up as a PDF'],[`Invoice_${n}.iso`,'an .iso is a disk image, used to sneak programs past filters'],[`Remittance_${n}.docm`,'the "m" in .docm means macros: code that runs if you enable editing']]),dom=R.pick(['northgate-invoicing.com','ledgerpoint-billing.net','accounts-dept.info']);
+ return {from:{n:'Accounts Payable',a:'billing@'+dom},subj:`Overdue invoice ${n}`,body:`Please find attached invoice ${n}, which is now <b>overdue</b>. Kindly arrange payment today to avoid late fees.`,att:[a[0]],
+  red:[{k:'att',d:`<b>${a[0]}</b>: ${a[1]}.`},urg('An "overdue" invoice from a company you have never dealt with, demanding payment today.')]}});
+add('ceogift','email',2,1,R=>{const k=R.int(4,8),fm=R.pick(FREE);
+ return {from:{n:CEO,a:'dana.whitfield.ceo@'+fm},subj:R.pick(['Quick favour','Are you at your desk?','Need this today']),body:`I'm stuck in back-to-back meetings and need a favour. Please buy ${k} Marketlane gift cards of $100 each for a client thank-you. Scratch the backs and email me photos of the codes within the hour.\nKeep this between us for now, it's a surprise.`,
+  red:[{k:'spoof',d:`The name says ${CEO}, your CEO, but the address is <b>@${fm}</b>, a free webmail service.`},{k:'gift',d:'Buying gift cards and sending the codes is the scam itself: the codes are as good as cash.'},{k:'secret',d:'"Keep this between us" stops you from checking with anyone.'}]}});
+add('bankchange','email',2,1,R=>{const f=fake(R,BR.sup.d,['look','look','hyph','tld']),n=digits(R,4);
+ return {from:{n:'Greyfield Supplies Accounts',a:'accounts@'+f.d},subj:'Updated bank details',body:`Please note we have changed banks. From today, send all payments to our new account:\nFirst Meridian Bank, account ending <b>${digits(R,4)}</b>\nPlease update your records before paying invoice INV-${n}, due this week.`,
+  red:[{k:'bank',d:'A supplier "changing banks" by email. Call Greyfield on the number you already have before paying anything.'},f.t]}});
+add('refund','email',2,1,R=>{const b=brandOf(R,['pay','bank']),L=slink(R,b.d,'/refund/claim','Claim my refund'),m=money(R,120,480);
+ return {from:{n:b.n+' Refunds',a:'refunds@'+L.d},subj:`You're owed a refund of ${m}`,body:`Good news! After a billing review you're owed <b>${m}</b>. Confirm your card details within 48 hours to receive it.\n{0}`,links:[L.link],
+  red:[{k:'good',d:'A refund you never asked for, paid only after you hand over card details.'},...L.red]}});
+add('codemail','email',2,1,R=>{const b=brandOf(R,['bank','pay','cloud']),f=fake(R,b.d);
+ return {from:{n:b.n+' Support',a:'support@'+f.d},subj:'Identity check: reply with your code',body:'To finish verifying your identity, reply to this email with the <b>6-digit code</b> we just texted to your phone. Your account stays locked until we receive it.',
+  red:[{k:'code',d:'Nobody genuine asks for a one-time code. Whoever has it can sign in as you.'},f.t]}});
+add('payrolldd','email',2,1,R=>{const b=BR.payroll,L=slink(R,b.d,'/portal/bank-details','Confirm bank details',['hyph','hyph','tld','sub']);
+ return {from:{n:'Payrollo HR',a:'hr@'+L.d},subj:'Confirm your direct deposit before payday',body:`To make sure your salary arrives on ${R.pick(DAYS)}, confirm your bank details in our new portal by <b>end of day</b>.\n{0}`,links:[L.link],
+  red:[...L.red,urg('"By end of day or miss your salary" is pressure. Payroll changes go through your HR team, in person or on the known site.')]}});
+add('prize','email',2,1,R=>{const b=BR.shop,L=slink(R,b.d,'/winner/'+ref(R,6),'Claim my voucher');
+ return {from:{n:'Marketlane Rewards',a:'rewards@'+L.d},subj:"Congratulations, you've won!",body:'Your email was picked in our anniversary draw. You have won a <b>$500 Marketlane voucher</b>!\nJust confirm your card for the $2.95 delivery fee.\n{0}',links:[L.link],
+  red:[{k:'good',d:'A draw you never entered, with a small fee to collect: the fee is how they get your card.'},...L.red]}});
+add('agenda','email',2,0,R=>{const p=person(R),f=R.pick([['Agenda for Thursday','Here is the agenda for Thursday','agenda.pdf'],['Notes from today','Notes from today\'s planning session are','planning-notes.pdf'],['Budget draft','The budget draft we discussed is','budget-draft.xlsx']]);
+ return {from:{n:p.n,a:p.e},subj:f[0],body:`Hi! ${f[1]} attached. Shout if I missed anything.\n${p.f}`,att:[f[2]],
+  green:[{k:'g_known',d:`${p.n} writes from the real <b>@kestrelfinch.com</b> address with an everyday request.`},{k:'g_file',d:`<b>${f[2]}</b> is an ordinary document type.`}]}});
+add('supinvoice','email',2,0,R=>{const n=digits(R,4);
+ return {from:{n:'Greyfield Supplies Accounts',a:'accounts@greyfieldsupplies.com'},subj:`Invoice INV-${n}`,body:`Please find attached invoice INV-${n} for ${R.pick(MONTHS)} deliveries. Payment to the usual account, 30-day terms as always. Thanks!`,att:[`INV-${n}.pdf`],
+  green:[fromReal(BR.sup,'accounts'),{k:'g_file',d:'A plain PDF invoice from a known supplier, paying the usual account. Nothing has changed.'}]}});
+add('fraudok','email',2,0,R=>{const m=money(R,180,700),s=R.pick(SHOPS);
+ return {from:{n:'Harborline Bank',a:'alerts@harborline.com'},subj:`Did you spend ${m} at ${s}?`,body:`We paused a card payment of <b>${m}</b> at ${s} in case it wasn't you.\nPlease confirm in the Harborline app, or call the number on the back of your card. We'll never ask for your PIN or a code by email.`,
+  green:[{k:'g_chan',d:'It sends you to the official app or the number on your card, not to a link or a number of its own.'},fromReal(BR.bank,'alerts')]}});
+add('payslip','email',2,0,R=>({from:{n:'Payrollo',a:'no-reply@payrollo.com'},subj:`Your ${R.pick(MONTHS)} payslip is ready`,body:'Your payslip is ready. Sign in to Payrollo the usual way to view it.',
+ green:[fromReal(BR.payroll,'no-reply'),{k:'g_noask',d:'No link at all: it just tells you to sign in the way you normally do.'}]}));
+/* --- shift 3: texts --- */
+const smsUrl=f=>f.d+'/'+f.p;
+add('smsparcel','sms',3,1,R=>{const f=fake(R,BR.parcel.d);f.p=ref(R,5).toLowerCase();
+ return {from:phoneNo(R),body:'Parcelly: your parcel could not be delivered due to an incomplete address. Update it here: {0}',links:[{text:smsUrl(f),url:'https://'+smsUrl(f)}],red:[{k:'smsl',d:'A delivery text with a link, from an ordinary mobile number.'},f.t]}});
+add('smstoll','sms',3,1,R=>{const f=fake(R,BR.toll.d,['hyph','tld','sub']);f.p='pay';const m=money(R,2,9);
+ return {from:phoneNo(R),body:`MetroToll: you have an unpaid toll balance of ${m}. Pay today to avoid a $50 late fee: {0}`,links:[{text:smsUrl(f),url:'https://'+smsUrl(f)}],red:[{k:'smsl',d:'Unpaid toll texts are one of the most common smishing scams.'},urg('"Pay today or a $50 fee" turns a few dollars into panic.'),f.t]}});
+add('smsfamily','sms',3,1,R=>{const who=R.pick(['Mum','Dad']);
+ return {from:phoneNo(R),body:`Hi ${who}, it's me. I dropped my phone in the sink so this is my new number. Can you help me pay a bill today? I'll pay you back on Friday x`,red:[{k:'newn',d:'"New number, please help" from a number you have never seen. Call their old number to check.'},urg('Money needed "today", before you have time to check.')]}});
+add('smsbank','sms',3,1,R=>{const f=fake(R,BR.bank.d);f.p='secure';
+ return {from:phoneNo(R),body:`Harborline ALERT: a payment of $${R.int(400,1200)}.00 was attempted. If this was NOT you, secure your account now: {0}`,links:[{text:smsUrl(f),url:'https://'+smsUrl(f)}],red:[{k:'smsl',d:'A bank alert with a link, sent from a random mobile number.'},f.t]}});
+add('smsboss','sms',3,1,R=>({from:phoneNo(R),body:`Hi, it's ${CEO}. New number, save it. Are you free? I'm in a meeting and need a quick favour: can you pick up some gift cards for a client?`,
+ red:[{k:'newn',d:'Your CEO "on a new number" from a phone you do not know.'},{k:'gift',d:'Gift cards for a "client" is a scam every time.'}]}));
+add('smsreward','sms',3,1,R=>{const f=fake(R,BR.phone.d,['hyph','tld','look']);f.p='redeem';
+ return {from:phoneNo(R),body:`Signalto: you have ${R.int(5,12)},${digits(R,3)} reward points expiring TONIGHT! Redeem them for free headphones: {0}`,links:[{text:smsUrl(f),url:'https://'+smsUrl(f)}],red:[{k:'good',d:'Free headphones from points you never heard of.'},urg('"Expiring tonight" leaves no time to think.'),f.t]}});
+add('smscode','sms',3,0,R=>{const b=brandOf(R,['cloud','pay','bank','shop']);
+ return {ctx:`You're signing in to ${b.n} on your laptop right now.`,from:b.n,body:`${b.n}: your verification code is ${digits(R,3)} ${digits(R,3)}. Never share this code. We will never call or text to ask for it.`,green:[{k:'g_you',d:'You just started a sign-in, so a code text is expected. Type it in yourself; never read it out to anyone.'}]}});
+add('smsdeliv','sms',3,0,R=>({from:'Parcelly',body:`Parcelly: your parcel ${ref(R)} is out for delivery today between ${R.int(1,3)} and ${R.int(4,6)} pm. Track it in the Parcelly app.`,green:[{k:'g_noask',d:'No link, no fee: it points you to the app you already have.'}]}));
+add('smscard','sms',3,0,R=>({from:'Harborline',body:`Harborline: card ending ${digits(R,4)} was used for ${money(R,12,90)} at ${R.pick(SHOPS)}. Not you? Call the number on the back of your card.`,green:[{k:'g_chan',d:'It sends you to the number printed on your card, not one in the text.'},{k:'g_noask',d:'No link to click.'}]}));
+add('smscolleague','sms',3,0,R=>{const p=person(R);return {from:p.n+' (contact)',body:R.pick(['Running 5 min late for standup, start without me!','Grabbing coffee, want one?','Room 4B is booked, see you there at 2']),green:[{k:'g_known',d:'A saved contact with an everyday message: no money, no links, no rush.'}]}});
+add('smsdentist','sms',3,0,R=>({from:'Bright Smile Dental',body:`Reminder: your appointment is ${R.pick(DAYS)} at ${tm(R)}. Reply C to confirm, or call the practice to change it.`,green:[{k:'g_noask',d:'A plain reminder: no link, no payment, no code.'}]}));
+/* --- shift 4: pop-ups --- */
+add('popvirus','popup',4,1,R=>{const u=R.pick(['system-alert-scan.top','secure-pc-check.live','virus-warning-center.info']);
+ return {url:u+'/alert',title:'SECURITY WARNING',alarm:1,body:`Your computer is infected with <b>${R.int(3,9)} viruses</b>! Your files and passwords are at risk.\nDo NOT close this window. Call Certified Support now: <b>1-800-555-01${digits(R,2)}</b>`,btns:['Call support','Scan now'],
+  red:[{k:'scare',d:`A web page on <b>${u}</b> claiming to have scanned your computer. It cannot.`},{k:'call',d:'The phone number reaches the scammers, who will ask for remote access or payment.'}]}});
+add('popupdate','popup',4,1,R=>{const u=R.pick(['free-movies-hd.click','stream-now.fun','watchfree-tv.site']),f=R.pick(['PlayerUpdate.exe','CodecPack_v3.exe','BrowserFix.msi']);
+ return {url:u+'/watch',title:'Video player out of date',body:`Your ${R.pick(['video player','browser','media codec'])} must be updated to play this video.\nDownload <b>${f}</b> to continue.`,btns:['Download','Cancel'],
+  red:[{k:'upd',d:`An "update" offered by <b>${u}</b>. Real updates come from your settings or the app itself.`}]}});
+add('poplucky','popup',4,1,R=>({url:'prize-today.win/claim',title:'Congratulations!',body:"You are today's lucky visitor! Spin the wheel to win a new phone. <b>Only 3 prizes left.</b>\nEnter your card for the $1 delivery fee.",btns:['Spin now'],
+ red:[{k:'good',d:'A prize for being a "lucky visitor", paid for with your card details.'},urg('"Only 3 left" is fake scarcity.')]}));
+add('popsession','popup',4,1,R=>{const own=R.pick(['login-portal.net','session-renew.info','sso-check.top']),d='kestrelfinch.com.'+own;
+ return {url:d+'/session',title:'Kestrel &amp; Finch: session expired',body:'Your session has expired. Re-enter your network password to continue.',fields:['Username','Password'],btns:['Sign in'],
+  red:[{k:'sub',d:`<b>${d}</b> belongs to <b>${own}</b>. "kestrelfinch.com" is only a subdomain at the front.`}]}});
+add('popos','popup',4,0,R=>({url:null,title:'System Settings: Software Update',body:`Updates are ready to install. Your ${R.pick(['laptop','computer'])} needs to restart to finish.`,btns:['Restart now','Tonight'],
+ green:[{k:'g_sys',d:'It is your own system settings window: no website, no link, no phone number.'}]}));
+add('poptimeout','popup',4,0,R=>({ctx:'You left your Cloudnest tab open over lunch.',url:'cloudnest.io/login',title:'Cloudnest',body:'Your session timed out for your security. Please sign in again.',fields:['Email','Password'],btns:['Sign in'],
+ green:[{k:'g_dom',d:'The address bar shows <b>cloudnest.io</b>, the real domain.'},{k:'g_you',d:'You left the tab open, so a timeout is expected.'}]}));
+add('popcart','popup',4,0,R=>({url:'marketlane.com/basket',title:'Marketlane',body:`Hurry! Only ${R.int(2,4)} left in stock. ${R.int(9,30)} people have this in their basket.`,btns:['Checkout','Keep shopping'],
+ green:[{k:'g_dom',d:'Pushy marketing, but on <b>marketlane.com</b>, the real shop. Annoying is not the same as a scam.'},{k:'g_noask',d:'It asks for nothing outside the shop itself.'}]}));
+add('popsave','popup',4,0,R=>({ctx:'You just signed in to Payrollo.',url:'payrollo.com/home',title:'Your browser',body:'Save password for <b>payrollo.com</b>?',btns:['Save','Never'],
+ green:[{k:'g_sys',d:"Your browser's own password manager, offering to remember a sign-in you just did."},{k:'g_you',d:'You just signed in, so this is expected.'}]}));
+/* --- shift 5: QR codes --- */
+add('qrmeter','qr',5,1,R=>{const f=fake(R,BR.park.d,['hyph','tld','look']);
+ return {where:'A sticker on a Riverton parking meter: "Scan to pay. Fast!"',data:'https://'+f.d+'/pay',red:[{k:'qr',d:'A sticker stuck over the meter\'s printed code. Pay at the meter or in the city\'s own app instead.'},f.t]}});
+add('qrmfa','qr',5,1,R=>{const f=fake(R,BR.work.d,['hyph','tld']);
+ return {where:'In an email from "IT Security": "Scan with your phone within 24 hours to keep sign-in working."',data:'https://'+f.d+'/mfa-enroll',
+  red:[{k:'qr',d:'A QR code in an email moves you to your phone, where the address is harder to check, and slips past email link scanners.'},f.t,urg('A 24-hour deadline to "keep sign-in working".')]}});
+add('qrcard','qr',5,1,R=>{const own=R.pick(['redelivery-now.top','reschedule-pkg.info']),d='parcelly.com.'+own;
+ return {where:'A card in your letterbox: "We missed you! Scan to reschedule delivery."',data:'https://'+d+'/r',red:[{k:'qr',d:'A printed card leading off-site.'},{k:'sub',d:`<b>${d}</b> belongs to <b>${own}</b>, not Parcelly.`}]}});
+add('qrflyer','qr',5,1,R=>({where:'A flyer in the lift: "Scan for a year of free coffee!"',data:'https://free-coffee-club.win/claim',red:[{k:'good',d:'A year of free coffee from a flyer, at an address nobody has heard of.'},{k:'qr',d:'The code leads to <b>free-coffee-club.win</b>, which will want your card "for verification".'}]}));
+add('qrmenu','qr',5,0,R=>({where:'Printed on the table menu at Copper Pot Café, where you are sitting.',data:'https://copperpotcafe.com/menu',green:[{k:'g_dom',d:'Printed into the café\'s own menu, opening <b>copperpotcafe.com</b>, the café\'s name. It shows a menu and asks for nothing.'}]}));
+add('qrwifi','qr',5,0,R=>({where:'A poster in your office kitchen: "Guest Wi-Fi setup guide."',data:'https://intranet.kestrelfinch.com/wifi',green:[{k:'g_dom',d:'<b>intranet.kestrelfinch.com</b> is part of your company\'s real domain.'}]}));
+add('qrticket','qr',5,0,R=>({where:'Your train ticket, inside the Riverton Rail app.',data:`RVR-TICKET ${ref(R,4)}-${digits(R,6)} ZONE ${R.int(1,4)}`,green:[{k:'g_data',d:'The code holds a ticket number, not a web address. Nothing opens.'}]}));
+add('qrmeterok','qr',5,0,R=>({where:'Printed under the glass of a Riverton parking meter. No sticker.',data:`https://rivertonparking.org/pay?zone=${R.int(100,480)}`,green:[{k:'g_dom',d:'Printed into the meter itself, opening <b>rivertonparking.org</b>, the city\'s real parking site.'}]}));
+/* --- shift 6: call transcripts --- */
+add('vceo','voice',6,1,R=>({caller:`${CEO} (CEO)`,cid:'Unknown number',lines:[['Dana',"Hi, it's Dana. I'm about to board, so I'll be quick."],['Dana',`We're closing a deal and I need you to wire $${R.int(12,48)},${digits(R,3)} to a new vendor before 3 pm. I'll text you the account.`],['Dana',"Please don't loop in finance yet. It's confidential."]],
+ red:[{k:'voice',d:"It sounds exactly like Dana, but voices can be cloned. Hang up and call Dana's known number."},{k:'secret',d:'"Don\'t loop in finance" removes the people who would stop it.'},{k:'bank',d:'Money to a brand-new account, in a hurry.'}]}));
+add('vbank','voice',6,1,R=>({caller:'Harborline Bank',cid:'Harborline Bank',lines:[['Caller','This is the Harborline fraud team. We have blocked a suspicious payment on your account.'],['Caller','I am sending you a code now. Please read it back to me so I can confirm it is you.']],
+ red:[{k:'code',d:'A real bank will never ask you to read out a code. Caller ID showing the bank\'s name can be faked.'}]}));
+add('vit','voice',6,1,R=>{const d=R.pick(['remotehelp-download.net','quickfix-support.info','deskassist-app.top']);
+ return {caller:'"Alex from IT"',cid:'Unknown number',lines:[['Alex','Hi, this is Alex from IT. Your mailbox is sending out spam and I need to fix it right now.'],['Alex',`Please go to ${d}, install the app and read me the session number.`]],
+  red:[{k:'remote',d:`Installing software from <b>${d}</b> for a surprise caller gives them control of your computer.`},urg('"Right now" pressure from someone you cannot verify.')]}});
+add('vfamily','voice',6,1,R=>{const who=R.pick(['nephew','niece','grandson','granddaughter']);
+ return {caller:`Sounds like your ${who}`,cid:'Unknown number',lines:[['Caller',"It's me... I've had a car accident and I'm at the police station."],['Caller',`I need $${R.int(15,40)}00 for bail today. Please don't tell Mum.`],['Caller','A courier will come by to collect the cash.']],
+  red:[{k:'voice',d:'A familiar voice from an unknown number, in a crisis. Hang up and call them, or their parents, on a known number.'},{k:'secret',d:'"Don\'t tell Mum" is there to stop you checking.'},urg('Bail "today", collected by a courier.')]}});
+add('vtax','voice',6,1,R=>({caller:'"National Revenue Office"',cid:phoneNo(R),lines:[['Caller',`This is the revenue office. You owe $${R.int(9,30)}${digits(R,2)} in back taxes.`],['Caller','To avoid arrest today, buy prepaid gift cards and read me the codes.']],
+ red:[{k:'gift',d:'No tax office takes gift cards, and none threatens arrest on a phone call.'},urg('Arrest "today" is a scare tactic.')]}));
+add('vbankok','voice',6,0,R=>({caller:'Harborline Bank',cid:'Harborline Bank',lines:[['Caller','Hello, this is Harborline. We paused an unusual payment on your card.'],['Caller',"We'll never ask for your PIN or codes. Please hang up and call the number on the back of your card, or check the app."]],
+ green:[{k:'g_chan',d:'They ask for nothing and tell you to call back on the number printed on your card. That is what a real bank does.'}]}));
+add('vcolleague','voice',6,0,R=>{const p=person(R);return {caller:`${p.n} (desk phone)`,cid:`Ext. ${R.int(2100,4999)}`,lines:[[p.f,"Hey, could you send me the slides before the 3 o'clock?"],[p.f,'No rush before then. Thanks!']],
+ green:[{k:'g_known',d:'A colleague on an internal extension with an ordinary request.'}]}});
+add('vitok','voice',6,0,R=>{const n=R.int(4100,4999);return {ctx:`You opened IT ticket #${n} about your printer this morning.`,caller:'Kestrel &amp; Finch IT',cid:'Ext. 2000 (IT desk)',lines:[['Sam',`Hi, Sam from IT, about your printer ticket #${n}.`],['Sam',"What error does the printer screen show? I'll push a fix from our side."]],
+ green:[{k:'g_you',d:'You raised this ticket, and Sam asks only about the printer: no passwords, codes or installs.'}]}});
+add('vdentist','voice',6,0,R=>({caller:'Bright Smile Dental',cid:'Bright Smile Dental',lines:[['Caller',`Hi, calling to confirm your appointment on ${R.pick(DAYS)} at ${tm(R)}.`],['Caller','If you need to move it, just call the front desk.']],
+ green:[{k:'g_noask',d:'A reminder that asks for nothing.'}]}));
+/* --- shift 7: sign-in prompts --- */
+add('pushcold','push',7,1,R=>({ctx:"You're reading email. You are not signing in to anything.",app:'Keyguard',title:'Approve sign-in?',rows:[['Account','Kestrel &amp; Finch'],['Location',R.pick(FAR)],['Device',R.pick(DEV)]],
+ red:[{k:'mfa',d:'You are not signing in, so someone else typed your password. Deny, then report it and change your password.'}]}));
+add('pushbomb','push',7,1,R=>{const n=R.int(3,9);return {ctx:"You're in a meeting. Your phone keeps buzzing.",app:'Keyguard',title:'Approve sign-in?',rows:[['Account','Kestrel &amp; Finch'],['Location',R.pick(FAR)],['Note',`Request ${n} in the last ${R.int(2,5)} minutes`]],
+ red:[{k:'bomb',d:`${n} prompts in a few minutes is an attacker hoping you approve one to make it stop.`},{k:'mfa',d:'You are not signing in to anything.'}]}});
+add('pushcaller','push',7,1,R=>({ctx:'"IT" just phoned and asked you to approve the next prompt to "fix your account".',app:'Keyguard',title:'Approve sign-in?',rows:[['Account',R.pick(['Payrollo','Kestrel &amp; Finch'])],['Location',R.pick(FAR)]],
+ red:[{k:'mfa',d:'Approving a prompt for a caller is the same as handing them your account.'},{k:'code',d:'IT never needs you to approve a sign-in for them, just as they never need your code.'}]}));
+add('pushnum','push',7,1,R=>({ctx:"You haven't touched your laptop for an hour.",app:'Keyguard',title:'Enter the number shown on your sign-in screen',rows:[['Account','Kestrel &amp; Finch'],['Location',R.pick(FAR)]],num:'_ _',
+ red:[{k:'mfa',d:'There is no sign-in screen in front of you, so someone else is looking at that number.'}]}));
+add('pushvpn','push',7,0,R=>{const n=R.int(10,99);return {ctx:`You're signing in to the VPN. Your laptop screen shows the number <b>${n}</b>.`,app:'Keyguard',title:'Enter the number shown on your sign-in screen',rows:[['Account','Kestrel &amp; Finch VPN'],['Location',CITY+' (your city)']],num:String(n),
+ green:[{k:'g_you',d:'You started this sign-in and the number matches your screen. Approve it.'}]}});
+add('pushpay','push',7,0,R=>({ctx:'You just typed your password on the Payrollo website.',app:'Keyguard',title:'Approve sign-in?',rows:[['Account','Payrollo'],['Location',CITY+' (your city)'],['Device','laptop']],
+ green:[{k:'g_you',d:'You just signed in yourself, from your own city and device. This prompt is yours.'}]}));
+
+/* shifts. i = seconds between arrivals and T = seconds on each card's timer, per 30-second phase */
+const LV=[
+ {n:'First shift',d:'Email: domains, links and urgency.',lv:1,i:[2.9,2.7,2.5],T:[10,9,8],tgt:9000,brief:'Emails only. Check who really sent it and where its links really go. <b>Peek</b> (↓ or Space) shows hidden addresses and link targets.'},
+ {n:'Attachments & asks',d:'Odd files, gift cards, codes, bank changes.',lv:2,i:[2.9,2.6,2.4],T:[10,9,8],tgt:9500,brief:'New: risky attachments, gift-card and code requests, spoofed names, prize bait and suppliers who "changed banks".'},
+ {n:'Smishing',d:'Text messages join the tank.',lv:3,i:[2.8,2.5,2.3],T:[9.5,8.5,7.5],tgt:10000,brief:'Texts join the inbox. Text links show the raw address, so read it closely. Watch for "new number" openers.'},
+ {n:'Pop-ups',d:'Scareware, fake updates, fake logins.',lv:4,i:[2.8,2.5,2.2],T:[9.5,8.5,7.5],tgt:10500,brief:'Browser pop-ups. Read the address bar, and remember: a web page cannot scan your computer.'},
+ {n:'Quishing',d:'QR codes on stickers, flyers, emails.',lv:5,i:[2.8,2.5,2.2],T:[9,8,7],tgt:11000,brief:'QR codes. <b>Peek</b> shows the address your camera would open. Watch for stickers over real codes and QR codes in emails.'},
+ {n:'Voice clones',d:'Call transcripts with faked voices.',lv:6,i:[2.8,2.5,2.3],T:[9,8,7],tgt:11500,brief:'Phone calls. Voices and caller ID can be faked. Money, secrecy or a code over the phone means: hang up and call back on a number you know.'},
+ {n:'Prompt bombing',d:'MFA push prompts you did not ask for.',lv:7,i:[2.7,2.4,2.1],T:[8.5,7.5,6.5],tgt:12000,brief:'Sign-in prompts. <b>Safe</b> means Approve, only when you started the sign-in. <b>Scam</b> means Deny. The "Right now" line tells you what you are doing.'},
+ {n:'Full inbox',d:'Everything at once, faster.',lv:8,i:[2.6,2.3,2.0],T:[8,7,6],tgt:12500,brief:'Every kind of message, arriving faster than ever.'},
+ {n:'Overtime',d:'Endless. Faster every 30 s.',lv:8,endless:1,i:[2.4,2.2,2.0,1.85,1.7,1.6,1.5],T:[8,7.5,7,6.5,6,5.5,5],tgt:0,brief:'No clock. Messages speed up every 30 seconds until you run out of lives. How long can you last?'},
+];
+const KX={email:1,sms:0,popup:0,qr:.5,voice:2.5,push:0};
+
+/* ---------- save ---------- */
+const newSave=()=>({v:1,lv:{},stats:{runs:0,best:0,caught:0,correct:0,answered:0,ot:0,otT:0},tells:{}});
+const num=(x,d=0)=>typeof x==='number'&&isFinite(x)&&x>=0?x:d;
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ const o={v:1,lv:{},stats:{},tells:{}};
+ const lv=s.lv&&typeof s.lv==='object'?s.lv:{};for(let i=0;i<LV.length;i++){const r=lv[i];if(r&&typeof r==='object')o.lv[i]={st:Math.min(3,Math.floor(num(r.st))),best:Math.floor(num(r.best))}}
+ const st=s.stats&&typeof s.stats==='object'?s.stats:{};for(const k in d.stats)o.stats[k]=num(st[k]);
+ const t=s.tells&&typeof s.tells==='object'?s.tells:{};for(const k in TELLS)if(num(t[k])>0)o.tells[k]=Math.floor(num(t[k]));
+ return o}
+const stars=(s,i)=>(s.lv[i]||{}).st||0;
+const unlocked=(s,i)=>i===0||stars(s,i-1)>0;
+const totalStars=s=>LV.reduce((a,L,i)=>a+(L.endless?0:stars(s,i)),0);
+const learnedCount=s=>Object.keys(s.tells).filter(k=>TELLS[k]).length;
+
+/* ---------- a shift ---------- */
+function newShift(li,seed,known){const L=LV[li];
+ return {li,L,R:rng(seed),t:0,st:0,lives:3,score:0,streak:0,best:0,mult:1,q:[],cur:null,frz:0,frzMax:FREEZE,nextA:.6,ph:0,done:false,res:null,beats:[],ev:[],n:0,recent:[],
+  c:{ok:0,bad:0,miss:0,over:0,caught:0,scams:0},learned:{},fresh:[],known:new Set(known||[]),tankWarn:false,last:null}}
+function beat(g,kind,text,x){g.beats.push({t:Math.round(g.t*1000)/1000,kind,text});g.ev.push(Object.assign({kind,text},x||{}))}
+function gen(g){const R=g.R,L=g.L,scam=R.ch(.55);
+ let pool=TPL.filter(t=>t.lv<=L.lv&&!!t.scam===scam&&!g.recent.includes(t.id));if(!pool.length)pool=TPL.filter(t=>t.lv<=L.lv&&!!t.scam===scam);
+ const wt=t=>L.lv>=2&&L.lv<=7&&t.lv===L.lv?3:1;let sum=0;for(const t of pool)sum+=wt(t);let r=R.f()*sum,tp=pool[pool.length-1];for(const t of pool){r-=wt(t);if(r<=0){tp=t;break}}
+ const m=tp.make(R);m.id=++g.n;m.tpl=tp.id;m.kind=tp.kind;m.scam=!!tp.scam;m.red=m.red||[];m.green=m.green||[];m.links=m.links||[];m.att=m.att||[];
+ m.len=[m.subj,m.body,m.where,m.ctx,m.title,...(m.lines||[]).map(l=>l[1])].filter(Boolean).join(' ').replace(/<[^>]+>/g,'').length;
+ g.recent.push(tp.id);if(g.recent.length>6)g.recent.shift();return m}
+const phaseOf=g=>Math.min(g.L.i.length-1,Math.floor(g.st/30));
+const cardTime=(g,m)=>g.L.T[g.ph]+KX[m.kind]+Math.min(2.5,m.len/140);
+function takeNext(g){const m=g.q.shift();const T=cardTime(g,m);g.cur={m,T,left:T,warn:false};
+ if(g.q.length<CAP-1)g.tankWarn=false;beat(g,'card',`New ${KN[m.kind]} to check`,{id:m.id,m})}
+function arrive(g){const m=gen(g);
+ if(g.q.length>=CAP){const lost=g.q.shift();g.q.push(m);beat(g,'arrive',`New ${KN[m.kind]} dropped in`,{id:m.id});mistake(g,lost,'over');return}
+ g.q.push(m);beat(g,'arrive',`New ${KN[m.kind]} dropped in`,{id:m.id});
+ if(!g.cur&&!g.frz)takeNext(g);
+ else if(g.q.length>=CAP-1&&!g.tankWarn){g.tankWarn=true;beat(g,'tank','Tank nearly full!')}}
+function learn(g,keys){for(const k of keys){if(!TELLS[k])continue;g.learned[k]=(g.learned[k]||0)+1;if(!g.known.has(k)){g.known.add(k);g.fresh.push(k);beat(g,'learn','New tell learned: '+TELLS[k].n,{k})}}}
+function answer(g,v){if(g.done||!g.cur||g.frz>0)return null;const m=g.cur.m,ok=(v==='scam')===m.scam,left=g.cur.left,T=g.cur.T;g.cur=null;
+ if(m.scam)g.c.scams++;
+ if(!ok){mistake(g,m,'wrong',v);return {ok:false,m}}
+ g.streak++;g.best=Math.max(g.best,g.streak);const om=g.mult;g.mult=Math.min(5,1+Math.floor(g.streak/5));
+ const pts=(100+Math.round(50*left/T))*g.mult;g.score+=pts;g.c.ok++;
+ if(m.scam){g.c.caught++;beat(g,'correct',`Scam caught! +${pts}`,{id:m.id,pts,v});learn(g,m.red.map(t=>t.k))}else beat(g,'correct',`Safe: passed on. +${pts}`,{id:m.id,pts,v});
+ if(g.mult>om)beat(g,'combo',`Streak ${g.streak}: ×${g.mult} points`);
+ if(g.streak%8===0&&g.lives<3){g.lives++;beat(g,'heal',`${g.streak} in a row: +1 life`)}
+ if(g.q.length)takeNext(g);return {ok:true,pts,m}}
+function mistake(g,m,why,v){const cost=why==='wrong'||m.scam;if(cost)g.lives--;g.streak=0;g.mult=1;g.c[why==='wrong'?'bad':why==='time'?'miss':'over']++;if(why!=='wrong'&&m.scam)g.c.scams++;
+ const tells=m.scam?m.red:m.green;learn(g,tells.map(t=>t.k));g.last={m,why,v};
+ const head=why==='over'?'One got away: the tank overflowed':why==='time'?'Too slow':m.scam?'That was a scam':'That one was safe';
+ beat(g,why==='wrong'?'mistake':why==='time'?'miss':'overflow',head,{id:m.id,why,scam:m.scam,m,cost});
+ if(g.lives<=0){finish(g,false);return}
+ g.frz=FREEZE;g.frzMax=FREEZE;if(g.cur&&why==='over'){/* the card being read keeps its time */}}
+function afterFreeze(g){if(!g.cur&&g.q.length)takeNext(g)}
+function skip(g){if(g.frz>0&&g.frzMax-g.frz>=SKIP){g.frz=0;afterFreeze(g);return true}return false}
+function step(g,dt){if(g.done)return;g.t+=dt;
+ if(g.frz>0){g.frz-=dt;if(g.frz<=0){g.frz=0;afterFreeze(g)}return}
+ g.st+=dt;const ph=phaseOf(g);if(ph>g.ph){g.ph=ph;beat(g,'phase',g.L.endless?`Overtime ${Math.round(g.st)} s: messages speed up`:ph===1?'Busy hour: messages arrive faster':'Final rush: messages arrive faster still')}
+ g.nextA-=dt;while(g.nextA<=0&&!g.done&&!g.frz){arrive(g);g.nextA+=g.L.i[g.ph]*(.82+.18*g.R.f())}
+ if(g.done||g.frz)return;
+ if(!g.cur&&g.q.length)takeNext(g);
+ if(g.cur){g.cur.left-=dt;if(!g.cur.warn&&g.cur.left<=WARN){g.cur.warn=true;beat(g,'warn','Timer running out!',{id:g.cur.m.id})}
+  if(g.cur.left<=0){const m=g.cur.m;g.cur=null;mistake(g,m,'time');if(g.done)return}}
+ if(!g.L.endless&&g.st>=SHIFT&&!g.done)finish(g,true)}
+function finish(g,surv){g.done=true;g.frz=0;const c=g.c,n=c.ok+c.bad+c.miss+c.over,acc=n?c.ok/n:0,L=g.L;
+ const st=L.endless||!surv?0:1+(g.score>=L.tgt?1:0)+(acc>=.95?1:0);
+ g.res={surv,score:g.score,acc,n,stars:st,best:g.best,time:g.st,caught:c.caught,c:Object.assign({},c)};
+ beat(g,'end',L.endless?`Overtime over after ${Math.floor(g.st)} s`:surv?'Shift complete!':'Out of lives')}
+/* a simple bot for tests: reads for a while, then answers right with probability acc */
+function botStep(g,dt,acc,R,cps){if(g.done)return;if(g.cur&&!g.frz){if(g._bid!==g.cur.m.id){g._bid=g.cur.m.id;g._bw=.7+g.cur.m.len/(cps||260)+R.f()*1.1}
+ g._bw-=dt;if(g._bw<=0){const right=R.f()<acc;answer(g,(g.cur.m.scam===right)?'scam':'safe')}}step(g,dt)}
+return {KEY,SHIFT,CAP,FREEZE,WARN,KN,TELLS,BR,LV,TPL,rng,fake,glyph,newSave,fix,stars,unlocked,totalStars,learnedCount,newShift,gen,answer,step,skip,finish,botStep}})();
+if(typeof module!=='undefined')module.exports=PT;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+let S;try{S=PT.fix(JSON.parse(localStorage.getItem(PT.KEY)))}catch(e){S=PT.newSave()}
+const save=()=>{try{localStorage.setItem(PT.KEY,JSON.stringify(S))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+let scr='menu',G=null,LI=0,ov=null,peek=false,last=0,shown=null,lockT=0,merged=false;
+
+/* ---------- menu ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function dirHtml(){return Object.values(PT.BR).map(b=>`<li><b>${b.d}</b> <span>${b.n}, ${b.w}</span></li>`).join('')}
+$('#dir1').innerHTML=$('#dir2').innerHTML=$('#dir3').innerHTML=dirHtml();
+function go(id){scr=id;for(const s of ['menu','tells','play'])$('#s-'+s).hidden=s!==id;$('#b-menu').hidden=id!=='play';if(id==='menu')drawMenu();if(id==='tells')drawTells();window.scrollTo(0,0)}
+function drawMenu(){const n=Object.keys(PT.TELLS).length;$('#m-tells').textContent=`${PT.learnedCount(S)} / ${n}`;
+ $('#lvls').innerHTML=PT.LV.map((L,i)=>{const ok=PT.unlocked(S,i),r=S.lv[i]||{st:0,best:0};
+  return `<button class="lv${L.endless?' ot':''}" data-lv="${i}" ${ok?'':'disabled'} aria-label="${L.endless?'Overtime':'Shift '+(i+1)}: ${esc(L.n)}${ok?(L.endless?`, best ${r.best}`:`, ${r.st} of 3 stars, best ${r.best}`):', locked'}">
+  <span class="no">${L.endless?'BONUS':'SHIFT '+(i+1)}</span><span class="nm">${L.n}</span><span class="ds">${L.d}</span>
+  <span class="st">${!ok?`<span class="dim">${L.endless?'clear shift 8':'locked'}</span>`:L.endless?`<small>best ${r.best||0}</small>`:'★'.repeat(r.st)+'<i>'+'★'.repeat(3-r.st)+'</i>'+(r.best?`<small>best ${r.best}</small>`:'')}</span></button>`}).join('')}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&!b.disabled)openShift(+b.dataset.lv)});
+function drawTells(){const T=PT.TELLS,ks=Object.keys(T);const card=k=>{const t=T[k],c=S.tells[k]||0;
+  return c?`<div class="tc${t.red?'':' g'}"><b>${t.n}</b><p>${t.x}</p><small>${t.red?'caught or shown':'seen'} ×${c}</small></div>`:`<div class="tc lock"><b>???</b><p>Not learned yet. Appears from shift ${t.lv}.</p></div>`};
+ $('#tred').innerHTML=ks.filter(k=>T[k].red).map(card).join('');$('#tgreen').innerHTML=ks.filter(k=>!T[k].red).map(card).join('')}
+$('#b-tells').onclick=()=>go('tells');$('#b-tback').onclick=()=>go('menu');
+$('#b-menu').onclick=()=>quit();
+
+/* ---------- shift flow ---------- */
+function openShift(i){LI=i;G=null;go('play');const L=PT.LV[i];
+ const nt=Object.keys(PT.TELLS).filter(k=>PT.TELLS[k].lv===L.lv&&!L.endless);
+ overlay('intro',`<div class="card2" role="dialog" aria-label="Shift briefing"><h3 class="ac">${L.endless?'Overtime':'Shift '+(i+1)}: ${L.n}</h3><p>${L.brief}</p>
+  ${nt.length?`<div class="chips">${nt.map(k=>`<span class="chip${PT.TELLS[k].red?'':' g'}">${S.tells[k]?PT.TELLS[k].n:'new '+(PT.TELLS[k].red?'red':'green')+' flag'}</span>`).join('')}</div>`:''}
+  <p>${L.endless?'Lasts until you run out of lives.':'Survive 90 seconds with at least one life. ★★ for '+L.tgt+' points, ★★★ for 95% accuracy.'}</p>
+  <div class="row"><button class="btn" data-o="menu">Menu</button><button class="btn pri" data-o="go"><kbd>Enter</kbd>Start shift</button></div></div>`);
+ blank()}
+function begin(){overlay(null);const known=Object.keys(S.tells);G=PT.newShift(LI,(Math.random()*2**31)>>>0,known);merged=false;peek=false;shown=null;
+ $('#u-lvn').textContent=PT.LV[LI].endless?'Overtime':'Shift '+(LI+1);$('#lesson').hidden=true;$('#tell').hidden=true;blank();setPeek(false);$('#b-scam').focus({preventScroll:true});fish.clear();say('Shift started. Messages are dropping into the tank.')}
+function blank(){$('#cardwrap').innerHTML=`<div class="waiting">${G?'Waiting for the next message…':'Press Start shift when ready.'}</div>`;$('#timer').firstChild.style.width='0';$('#timer').classList.remove('hot')}
+function mergeLearned(){if(!G||merged)return;merged=true;for(const k in G.learned)S.tells[k]=(S.tells[k]||0)+G.learned[k];S.stats.caught+=G.c.caught;S.stats.correct+=G.c.ok;S.stats.answered+=G.c.ok+G.c.bad+G.c.miss+G.c.over;save()}
+function quit(){if(G&&!G.done&&G.t>0)mergeLearned();overlay(null);G=null;go('menu')}
+function overlay(kind,html){ov=kind;const o=$('#ov');if(!kind){o.hidden=true;o.innerHTML='';return}o.innerHTML=html;o.hidden=false;const f=o.querySelector('.btn.pri')||o.querySelector('.btn');f&&f.focus()}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='go')begin();else if(o==='menu')quit();else if(o==='retry')openShift(LI);else if(o==='next')openShift(LI+1);else if(o==='resume')resume()});
+function pause(){if(!G||G.done||ov)return;overlay('pause',`<div class="card2" role="dialog" aria-label="Paused"><h3 class="gd">Paused</h3><p>The tank waits for you.</p><div class="row"><button class="btn" data-o="menu">Quit to menu</button><button class="btn pri" data-o="resume"><kbd>P</kbd>Resume</button></div></div>`);say('Paused')}
+function resume(){if(ov==='pause'){overlay(null);last=0;say('Resumed')}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+function results(){const r=G.res,L=G.L;mergeLearned();S.stats.runs++;S.stats.best=Math.max(S.stats.best,r.score);
+ if(L.endless){S.stats.ot=Math.max(S.stats.ot,r.score);S.stats.otT=Math.max(S.stats.otT,Math.floor(r.time))}
+ const rec=S.lv[LI]||(S.lv[LI]={st:0,best:0}),wasOpen=PT.unlocked(S,LI+1),newBest=r.score>rec.best;rec.st=Math.max(rec.st,r.stars);rec.best=Math.max(rec.best,r.score);save();
+ const opened=LI+1<PT.LV.length&&!wasOpen&&PT.unlocked(S,LI+1),next=LI+1<PT.LV.length&&PT.unlocked(S,LI+1);
+ const nl=G.fresh;
+ const title=L.endless?'Overtime over':r.surv?'Shift complete':'Out of lives';
+ overlay('result',`<div class="card2" role="dialog" aria-label="Shift result"><h3 class="${r.surv||L.endless?'gr':'rd'}">${title}</h3>
+  ${L.endless?`<p>You lasted <b>${Math.floor(r.time)} s</b>.</p>`:`<div class="big" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3-r.stars)}</i></div>`}
+  ${!r.surv&&!L.endless?'<p>You need at least one life left at the end of the shift.</p>':''}
+  <dl><dt>Score</dt><dd>${r.score}${newBest?' <span class="gd">new best!</span>':''}</dd><dt>Accuracy</dt><dd>${Math.round(r.acc*100)}% <span class="dim">(${r.c.ok} of ${r.n})</span></dd>
+  <dt>Scams caught</dt><dd>${r.caught}</dd><dt>Best streak</dt><dd>${r.best}</dd><dt>Wrong / slow / lost</dt><dd>${r.c.bad} / ${r.c.miss} / ${r.c.over}</dd>
+  ${L.endless?'':`<dt>Stars</dt><dd class="dim">★ survive · ★★ ${L.tgt} pts · ★★★ 95%</dd>`}</dl>
+  ${nl.length?`<p>New tells learned:</p><div class="chips">${nl.map(k=>`<span class="chip${PT.TELLS[k].red?'':' g'}">${PT.TELLS[k].n}</span>`).join('')}</div>`:''}
+  ${opened?`<p class="ac"><b>Unlocked: ${PT.LV[LI+1].endless?'Overtime':'Shift '+(LI+2)+', '+PT.LV[LI+1].n}</b></p>`:''}
+  <div class="row"><button class="btn" data-o="menu">Menu</button><button class="btn${next?'':' pri'}" data-o="retry"><kbd>R</kbd>Retry</button>${next?`<button class="btn pri" data-o="next">Next shift</button>`:''}</div></div>`);
+ say(`${title}. Score ${r.score}.`)}
+
+/* ---------- answering ---------- */
+function answer(v){if(!G||G.done||!G.cur||G.frz>0||ov||performance.now()<lockT)return;
+ const el=$('#cardwrap .card'),m=G.cur.m;const r=PT.answer(G,v);if(!r)return;
+ if(r.ok&&el){const f=el.cloneNode(true);f.classList.remove('in');f.classList.add('fly');f.insertAdjacentHTML('beforeend',`<span class="stamp ${v==='scam'?'s':'k'}">${v==='scam'?'SCAM':'SAFE'}</span>`);
+  $('#stage').appendChild(f);requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add(v==='scam'?'l':'r')));setTimeout(()=>f.remove(),420);if(!G.cur)blank()}
+ else if(el){el.classList.add('dead');el.insertAdjacentHTML('beforeend',`<span class="stamp ${v==='scam'?'s':'k'}">${v==='scam'?'SCAM':'SAFE'}</span>`)}}
+function setPeek(on){peek=on;const c=$('#cardwrap .card');if(c)c.classList.toggle('peek',on);const b=$('#b-peek');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+$('#b-scam').onclick=()=>answer('scam');$('#b-safe').onclick=()=>answer('safe');$('#b-peek').onclick=()=>setPeek(!peek);
+$('#tell').addEventListener('click',()=>{if(G&&PT.skip(G)){hideTell();if(!G.cur)blank()}});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+ if(scr==='tells'&&k==='Escape'){go('menu');return}
+ if(scr!=='play')return;
+ if(ov==='intro'){if(k==='Enter'||k===' '){e.preventDefault();begin()}else if(k==='Escape')quit();return}
+ if(ov==='result'){if(k==='r'||k==='R')openShift(LI);else if(k==='Escape')quit();return}
+ if(ov==='pause'){if(k==='p'||k==='P'||k==='Escape'){e.preventDefault();resume()}return}
+ if(!G)return;
+ if(k==='p'||k==='P'||k==='Escape'){e.preventDefault();pause();return}
+ if(e.repeat&&k!=='ArrowDown')return;
+ if(G.frz>0){if(k==='Enter'||k===' '){e.preventDefault();if(PT.skip(G)){hideTell();if(!G.cur)blank()}}return}
+ if(k==='ArrowLeft'||k==='a'||k==='A'){e.preventDefault();answer('scam')}
+ else if(k==='ArrowRight'||k==='d'||k==='D'){e.preventDefault();answer('safe')}
+ else if(k==='ArrowDown'||k===' '||k==='s'||k==='S'){e.preventDefault();if(!e.repeat)setPeek(!peek)}});
+addEventListener('keyup',e=>{if(scr==='play'&&!ov&&e.key===' ')e.preventDefault()});
+/* swipe the card left (scam) or right (safe) */
+let sw=null;const stage=$('#stage');
+stage.addEventListener('pointerdown',e=>{if(!G||!G.cur||G.frz>0||ov||e.button>0)return;const c=$('#cardwrap .card');if(!c)return;sw={x:e.clientX,y:e.clientY,id:e.pointerId,c,dx:0,on:false}});
+stage.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+ if(!sw.on&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3){sw.on=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}}
+ if(sw.on){sw.dx=dx;sw.c.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`;sw.c.style.boxShadow=`0 0 0 2px ${dx<0?'var(--rd)':'var(--gr)'}`;sw.c.style.opacity=String(Math.max(.4,1-Math.abs(dx)/500))}});
+function endSwipe(e){if(!sw||e.pointerId!==sw.id)return;const s=sw;sw=null;if(!s.on)return;s.c.style.transform='';s.c.style.boxShadow='';s.c.style.opacity='';if(Math.abs(s.dx)>80)answer(s.dx<0?'scam':'safe')}
+stage.addEventListener('pointerup',endSwipe);stage.addEventListener('pointercancel',endSwipe);
+
+/* ---------- card rendering ---------- */
+function qrSvg(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}const R=PT.rng(h>>>0),N=25,cells=[];
+ const fin=(x,y)=>{for(let i=0;i<7;i++)for(let j=0;j<7;j++){const e=i===0||j===0||i===6||j===6||(i>=2&&i<=4&&j>=2&&j<=4);if(e)cells.push([x+i,y+j])}};fin(0,0);fin(N-7,0);fin(0,N-7);
+ const inF=(x,y)=>(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(inF(x,y))continue;if(x===6||y===6){if((x+y)%2===0)cells.push([x,y]);continue}if(R.f()<.47)cells.push([x,y])}
+ return `<svg viewBox="-1 -1 ${N+2} ${N+2}" aria-hidden="true" shape-rendering="crispEdges"><path fill="#0b0f14" d="${cells.map(([x,y])=>`M${x} ${y}h1v1h-1z`).join('')}"/></svg>`}
+function bodyHtml(m,txt){return txt.split('\n').map(p=>`<p>${p.replace(/\{(\d)\}/g,(_,i)=>linkHtml(m.links[+i],p.trim()==='{'+i+'}'&&!/^https?:|\//.test(m.links[+i].text)))}</p>`).join('')}
+function linkHtml(L,bt){return `<span class="lkw"><button type="button" class="lk${bt?' bt':''}" aria-label="Link: ${esc(L.text.replace(/<[^>]+>/g,''))}. Opens ${esc(L.url)}">${L.text}</button><span class="real">opens ${L.url}</span></span>`}
+const KICON={email:'Email',sms:'Text message',popup:'Pop-up',qr:'QR code',voice:'Call transcript',push:'Sign-in prompt'};
+function cardHtml(m){let h=`<div class="kind"><span>${KICON[m.kind]}</span><span>#${m.id}</span></div>`;if(m.ctx)h+=`<div class="ctx"><b>Right now:</b> ${m.ctx}</div>`;
+ if(m.kind==='email'){h+=`<div class="mh"><div>From: <button type="button" class="from" aria-label="Sender ${esc(m.from.n.replace(/&amp;/g,'&'))}, address ${esc(m.from.a)}">${m.from.n}</button> <span class="addr">&lt;${m.from.a}&gt;</span></div><div class="subj">${m.subj}</div></div><div class="body">${bodyHtml(m,m.body)}</div>`;
+  if(m.att.length)h+=`<div>${m.att.map(a=>`<span class="att">${a}</span>`).join('')}</div>`}
+ else if(m.kind==='sms')h+=`<div class="phone"><div class="who">${m.from}<small>Text message · now</small></div><div class="bub">${bodyHtml(m,m.body)}</div></div>`;
+ else if(m.kind==='popup')h+=`<div class="win${m.alarm?' alarm':''}"><div class="bar"><i></i><i></i><i></i>${m.url?`<span class="url">${m.url.startsWith('http')?m.url:'https://'+m.url}</span>`:'<span class="dim">system window</span>'}</div><div class="ttl">${m.title}</div><div class="wb">${bodyHtml(m,m.body)}${(m.fields||[]).map(f=>`<div class="field">${f}</div>`).join('')}<div>${(m.btns||[]).map(b=>`<span class="fb">${b}</span>`).join('')}</div></div></div>`;
+ else if(m.kind==='qr')h+=`<div class="qrw">${qrSvg(m.data)}<div class="lbl"><p style="margin:0 0 6px">${m.where}</p><div class="cam" tabindex="0" aria-label="Camera preview: ${esc(m.data)}"><span class="dim">Camera preview:</span> <span class="hint dim">hover, tap or peek to read</span><span class="real">${/^https?:/.test(m.data)?'opens ':''}${m.data}</span></div></div></div>`;
+ else if(m.kind==='voice'){const R=PT.rng(m.id*7919);h+=`<div class="mh"><div><b>${m.caller}</b></div><div class="dim" style="font-size:13px">Caller ID: ${m.cid}</div><div class="wave" aria-hidden="true">${Array.from({length:48},()=>`<i style="height:${4+R.f()*18|0}px"></i>`).join('')}</div></div><div class="tr">${m.lines.map(l=>`<div class="ln"><b>${l[0]}:</b> ${l[1]}</div>`).join('')}</div>`}
+ else if(m.kind==='push')h+=`<div class="push"><div class="app"><span>${m.app} · authenticator</span><span>now</span></div><div class="pt">${m.title}</div>${m.num?`<div class="num">${m.num}</div>`:''}${m.rows.map(r=>`<div class="pr">${r[0]}: <b>${r[1]}</b></div>`).join('')}<div class="pr" style="margin-top:8px">Scam = <b>Deny</b> · Safe = <b>Approve</b></div></div>`;
+ return h}
+function showCard(m){shown=m.id;$('#cardwrap').innerHTML=`<div class="card ${RM.matches?'':'in'}${peek?' peek':''}" aria-label="${KICON[m.kind]}">${cardHtml(m)}</div>`;setPeek(false);lockT=performance.now()+150}
+
+/* ---------- the tell card ---------- */
+function tellHtml(ev,m){const T=PT.TELLS,list=m.scam?m.red:m.green;
+ const why=ev.why==='over'?(m.scam?'The tank overflowed and the oldest message slipped through unchecked. It was a scam, so it cost a life:':'The tank overflowed and the oldest message slipped past. It was safe, so no life lost, but your streak is gone:'):
+  ev.why==='time'?(m.scam?'Its timer ran out and the scam got through. The tells:':'Its timer ran out. It was safe, so no life lost, but your streak is gone:'):m.scam?'You marked it Safe. The tells:':'You marked it Scam, but it was genuine:';
+ return `<div class="tcard" role="alert"><h3 style="color:${m.scam?'var(--rd)':'var(--gr)'}">${ev.text}</h3><p class="why">${why}</p><ul>${list.map(t=>`<li class="${m.scam?'':'g'}"><b class="n">${T[t.k].n}</b>${t.d}<span>${T[t.k].x}</span></li>`).join('')}</ul>`}
+function showTell(ev){const m=ev.m;const h=tellHtml(ev,m);const t=$('#tell');t.innerHTML=h+`<div class="fz"><i id="fz"></i></div><div class="hint">Enter or tap to continue</div></div>`;t.hidden=false;
+ t.querySelector('.tcard').style.borderColor=m.scam?'var(--rd)':'var(--gr)';$('#lessonc').innerHTML=h+'</div>';$('#lesson').hidden=false;$('#lesson').open=false;
+ const c=$('#cardwrap .card');if(c&&shown===m.id){c.classList.add('dead','peek')}}
+function hideTell(){$('#tell').hidden=true}
+
+/* ---------- events from the core ---------- */
+function toast(t,c=''){const d=document.createElement('div');d.className='toast '+c;d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),1650);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+function say(t){$('#status').textContent=t}
+function handle(ev){switch(ev.kind){
+ case 'arrive':fish.add(ev.id);break;
+ case 'card':{fish.take(ev.id);const m=ev.m;showCard(m);say(`New ${PT.KN[m.kind]}: ${String(m.subj||m.title||m.where||m.caller||m.from||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&')}`);break}
+ case 'correct':toast(ev.text,'gr');break;
+ case 'mistake':case 'miss':case 'overflow':if(ev.kind==='overflow')fish.escape(ev.id);else if(ev.kind==='miss'){const c=$('#cardwrap .card');if(c)c.classList.add('dead')}
+  showTell(ev);say(ev.text+'. '+(ev.cost?'You lost a life.':'No life lost, but the streak is gone.'));if(!RM.matches){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}break;
+ case 'warn':toast('Hurry!','rd');break;
+ case 'tank':toast('Tank nearly full!','rd');break;
+ case 'combo':toast(ev.text,'gd');break;
+ case 'heal':toast(ev.text,'gr');say(ev.text);break;
+ case 'phase':toast(ev.text,'gd');say(ev.text);break;
+ case 'learn':toast(ev.text,'');break;
+ case 'end':break}}
+
+/* ---------- HUD ---------- */
+function hud(){const L=G.L;const rem=L.endless?G.st:Math.max(0,PT.SHIFT-G.st);
+ $('#u-t').textContent=L.endless?Math.floor(rem)+' s':Math.ceil(rem)+' s';$('#u-tb').style.width=(L.endless?Math.min(100,(G.st%30)/30*100):G.st/PT.SHIFT*100)+'%';
+ $('#u-sc').textContent=G.score;$('#u-st').textContent=G.streak;$('#u-mu').textContent='×'+G.mult;
+ const lv=$('#u-lv');lv.innerHTML='♥'.repeat(Math.max(0,G.lives))+'<i>'+'♥'.repeat(3-Math.max(0,G.lives))+'</i>';lv.setAttribute('aria-label',G.lives+' lives');
+ $('#u-q').textContent=G.q.length;const tm=$('#timer');
+ if(G.cur){tm.firstChild.style.width=(G.cur.left/G.cur.T*100)+'%';tm.classList.toggle('hot',G.cur.left<=PT.WARN)}else if(!G.frz){tm.firstChild.style.width='0'}
+ const fz=$('#fz');if(fz&&G.frz>0)fz.style.width=(G.frz/G.frzMax*100)+'%'}
+
+/* ---------- the tank: queued messages swim as fish ---------- */
+const tank=$('#tank'),tx=tank.getContext('2d');
+const FCOL={email:'#4fd6ff',sms:'#6ef2a0',popup:'#ffcc4d',qr:'#b99bff',voice:'#ff9a3c',push:'#ff7ad9'},FGL={email:'@',sms:'#',popup:'!',qr:'▦',voice:'☎',push:'✓'};
+const fish={list:new Map(),fx:[],bub:[],
+ clear(){this.list.clear();this.fx=[]},
+ add(id){const m=G.q.find(x=>x.id===id);if(!m)return;const r=tank.getBoundingClientRect();this.list.set(id,{id,kind:m.kind,x:20+Math.random()*(Math.max(60,r.width-40)),y:-12,ty:0,vx:(Math.random()<.5?-1:1)*(18+Math.random()*16),t0:performance.now(),ph:Math.random()*6})},
+ take(id){const f=this.list.get(id);if(f){this.list.delete(id);this.fx.push({...f,mode:'out',t0:performance.now()})}},
+ escape(id){const f=this.list.get(id);if(f){this.list.delete(id);this.fx.push({...f,mode:'jump',t0:performance.now()})}}};
+function drawFish(x,y,dir,col,gl,a=1,s=1){tx.save();tx.globalAlpha=a;tx.translate(x,y);tx.scale(dir*s,s);
+ tx.fillStyle=col;tx.beginPath();tx.ellipse(0,0,16,9,0,0,6.283);tx.fill();tx.beginPath();tx.moveTo(-13,0);tx.lineTo(-25,-8);tx.lineTo(-25,8);tx.closePath();tx.fill();
+ tx.fillStyle='#05070b';tx.beginPath();tx.arc(9,-2,1.8,0,6.283);tx.fill();tx.restore();
+ tx.save();tx.globalAlpha=a;tx.fillStyle='#05070b';tx.font='bold 10px ui-monospace,monospace';tx.textAlign='center';tx.textBaseline='middle';tx.fillText(gl,x-dir*2,y+1);tx.restore()}
+function drawTank(now){const r=tank.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(100,Math.round(r.width)),h=Math.max(60,Math.round(r.height));
+ if(tank.width!==Math.round(w*dpr)||tank.height!==Math.round(h*dpr)){tank.width=Math.round(w*dpr);tank.height=Math.round(h*dpr)}tx.setTransform(dpr,0,0,dpr,0,0);
+ const gr=tx.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#0a1830');gr.addColorStop(1,'#04070d');tx.fillStyle=gr;tx.fillRect(0,0,w,h);
+ const surf=Math.min(16,h*.12);tx.fillStyle='rgba(255,122,217,.08)';tx.fillRect(0,0,w,surf);
+ tx.strokeStyle='rgba(255,122,217,.35)';tx.lineWidth=1.5;tx.beginPath();for(let x=0;x<=w;x+=6){const y=surf+Math.sin(x/18+now/(RM.matches?4000:600))*2;x?tx.lineTo(x,y):tx.moveTo(x,y)}tx.stroke();
+ // sand and weeds
+ tx.fillStyle='#1a1420';tx.fillRect(0,h-8,w,8);tx.strokeStyle='rgba(110,242,160,.35)';tx.lineWidth=2;
+ for(let i=0;i<5;i++){const bx=w*(.1+i*.2);tx.beginPath();tx.moveTo(bx,h-8);for(let k=1;k<6;k++)tx.lineTo(bx+Math.sin(now/900+i+k)*(RM.matches?0:3),h-8-k*Math.min(10,h/12));tx.stroke()}
+ // bubbles (decoration)
+ if(!RM.matches&&Math.random()<.06)fish.bub.push({x:Math.random()*w,y:h-8,r:1+Math.random()*2.5});
+ tx.strokeStyle='rgba(180,220,255,.4)';tx.lineWidth=1;fish.bub=fish.bub.filter(b=>{b.y-=.6;b.x+=Math.sin(b.y/9)*.3;tx.beginPath();tx.arc(b.x,b.y,b.r,0,6.283);tx.stroke();return b.y>surf});
+ if(G){const n=G.q.length,lane=(h-surf-14)/Math.max(PT.CAP,1);
+  const order=G.q.map(m=>m.id);
+  for(const [id,f] of fish.list){const i=order.indexOf(id);if(i<0){fish.list.delete(id);continue}
+   f.ty=surf+10+lane*(i+.5);const age=(now-f.t0)/1000;if(f.y<f.ty)f.y=Math.min(f.ty,f.y+(RM.matches?999:Math.max(1,(f.ty-f.y)*.08)));else f.y+=(f.ty-f.y)*.1;
+   f.x+=f.vx*(1/60)*(RM.matches?.3:1);if(f.x<26){f.x=26;f.vx=Math.abs(f.vx)}if(f.x>w-26){f.x=w-26;f.vx=-Math.abs(f.vx)}
+   const bob=RM.matches?0:Math.sin(now/300+f.ph)*1.5,s=h<120?.8:1;
+   if(i===0){tx.strokeStyle='rgba(255,255,255,.5)';tx.setLineDash([3,3]);tx.beginPath();tx.arc(f.x,f.y+bob,20*s,0,6.283);tx.stroke();tx.setLineDash([])}
+   drawFish(f.x,f.y+bob,f.vx<0?-1:1,FCOL[f.kind],FGL[f.kind],age<.4?age/.4:1,s)}
+  for(const m of G.q)if(!fish.list.has(m.id))fish.list.set(m.id,{id:m.id,kind:m.kind,x:w/2,y:-10,ty:0,vx:20,t0:now,ph:Math.random()*6});
+  // warning glow when nearly full
+  if(n>=PT.CAP-1){tx.strokeStyle=`rgba(255,93,108,${RM.matches?.8:.5+.4*Math.sin(now/150)})`;tx.lineWidth=4;tx.strokeRect(2,2,w-4,h-4)}
+  // capacity pips
+  for(let i=0;i<PT.CAP;i++){tx.fillStyle=i<n?(n>=PT.CAP-1?'#ff5d6c':'#ff7ad9'):'rgba(255,255,255,.15)';tx.fillRect(w-12-i*9,h-6,6,3)}}
+ fish.fx=fish.fx.filter(f=>{const a=(now-f.t0)/1000;if(a>.8)return false;
+  if(f.mode==='out')drawFish(f.x-a*a*500,f.y,-1,FCOL[f.kind],FGL[f.kind],1-a/.8);
+  else{const dir=f.x<w/2?-1:1;drawFish(f.x+dir*a*160,f.y-a*120+a*a*220,dir,'#ff5d6c','!',1-a/.8)}return true})}
+
+/* ---------- loop ---------- */
+let rafAt=0;
+function frame(now,fb){if(!fb)rafAt=performance.now();const dt=Math.max(0,Math.min(.1,(now-(last||now))/1000));last=Math.max(last,now);
+ if(scr==='play'){if(G&&!ov&&!G.done){const wasFrz=G.frz>0;PT.step(G,dt);if(wasFrz&&G.frz<=0){hideTell();if(!G.cur)blank()}}
+  if(G){for(const ev of G.ev.splice(0))handle(ev);hud();if(G.done&&!ov){hideTell();results()}}
+  drawTank(now)}
+ if(!fb)requestAnimationFrame(frame)}
+// if animation frames are throttled (for example in an embedded pane), keep the game ticking on a timer
+setInterval(()=>{const n=performance.now();if(n-rafAt>250)frame(n,true)},100);
+addEventListener('beforeunload',()=>{if(G&&!G.done&&G.t>0)mergeLearned();save()});
+go('menu');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='phishtank',NAME='Phish Tank',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

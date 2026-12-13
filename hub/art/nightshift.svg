@@ -1,0 +1,42 @@
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <radialGradient id="nightshift-g" cx="62%" cy="40%" r="75%"><stop offset="0" stop-color="#1c1209"/><stop offset="1" stop-color="#05070b"/></radialGradient>
+  <filter id="nightshift-gl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <rect width="400" height="200" fill="url(#nightshift-g)"/>
+ <!-- stars and moon -->
+ <g fill="#4a3a2a"><circle cx="190" cy="16" r="1"/><circle cx="246" cy="10" r="1.2"/><circle cx="300" cy="22" r="1"/><circle cx="214" cy="30" r=".9"/><circle cx="350" cy="12" r="1"/></g>
+ <path d="M378 14a12 12 0 1 0 8 21 10 10 0 0 1-8-21z" fill="#ff9a3c" fill-opacity=".85"/>
+ <text x="326" y="36" font-family="ui-monospace,Consolas,monospace" font-size="15" font-weight="700" fill="#ff9a3c" text-anchor="end">03:12</text>
+ <!-- alert queue -->
+ <rect x="16" y="22" width="132" height="160" rx="8" fill="#0d1218" stroke="#2a2016" stroke-width="1.5"/>
+ <rect x="26" y="32" width="54" height="5" rx="2" fill="#ff9a3c" fill-opacity=".8"/>
+ <g>
+  <rect x="26" y="46" width="112" height="20" rx="4" fill="#121a23"/><rect x="26" y="46" width="4" height="20" fill="#ff5d6c"/><rect class="blink" style="animation-delay:0s" x="36" y="53" width="70" height="5" rx="2" fill="#ff5d6c"/>
+  <rect x="26" y="71" width="112" height="20" rx="4" fill="#2a1808" stroke="#ff9a3c" stroke-width="1"/><rect x="26" y="71" width="4" height="20" fill="#ff9a3c"/><rect x="36" y="78" width="84" height="5" rx="2" fill="#ffd2a6"/>
+  <rect x="26" y="96" width="112" height="20" rx="4" fill="#121a23"/><rect x="26" y="96" width="4" height="20" fill="#ffcc4d"/><rect x="36" y="103" width="60" height="5" rx="2" fill="#7d8fa3"/>
+  <rect x="26" y="121" width="112" height="20" rx="4" fill="#121a23"/><rect x="26" y="121" width="4" height="20" fill="#4fd6ff"/><rect x="36" y="128" width="76" height="5" rx="2" fill="#7d8fa3"/>
+  <rect x="26" y="146" width="112" height="20" rx="4" fill="#121a23"/><rect x="26" y="146" width="4" height="20" fill="#ffcc4d"/><rect class="blink" style="animation-delay:.6s" x="36" y="153" width="52" height="5" rx="2" fill="#7d8fa3"/>
+ </g>
+ <!-- network links -->
+ <g stroke="#2a3a4a" stroke-width="2"><line x1="200" y1="70" x2="262" y2="110"/><line x1="200" y1="150" x2="262" y2="110"/><line x1="262" y1="110" x2="330" y2="72"/><line x1="262" y1="110" x2="330" y2="150"/><line x1="262" y1="110" x2="372" y2="110"/></g>
+ <!-- attack path: workstation to switch to file server -->
+ <g stroke="#ff5d6c" stroke-width="3" stroke-opacity=".75"><line x1="200" y1="150" x2="262" y2="110"/></g>
+ <g stroke="#ffcc4d" stroke-width="2.5" stroke-dasharray="7 6"><line x1="262" y1="110" x2="330" y2="72"/></g>
+ <rect class="flow" x="196.5" y="146.5" width="7" height="7" fill="#ff5d6c" style="--dx:62px;--dy:-40px;animation-delay:0s" filter="url(#nightshift-gl)"/>
+ <rect class="flow" x="258.5" y="106.5" width="7" height="7" fill="#ffcc4d" style="--dx:68px;--dy:-38px;animation-delay:1.4s" filter="url(#nightshift-gl)"/>
+ <rect class="flow" x="196.5" y="66.5" width="6" height="6" fill="#4fd6ff" style="--dx:62px;--dy:40px;animation-delay:.7s"/>
+ <rect class="flow" x="258.5" y="106.5" width="6" height="6" fill="#4fd6ff" style="--dx:110px;--dy:0px;animation-delay:2.1s"/>
+ <!-- machines -->
+ <path d="M262 100l9 10-9 10-9-10z" fill="#101820" stroke="#7d8fa3" stroke-width="2"/>
+ <g><rect x="180" y="60" width="40" height="22" rx="4" fill="#0d1218" stroke="#2d3e50" stroke-width="2"/><rect x="186" y="66" width="28" height="4" fill="#7d8fa3" fill-opacity=".6"/></g>
+ <g><rect x="180" y="140" width="40" height="22" rx="4" fill="#3a0c12" stroke="#ff5d6c" stroke-width="2"/><rect class="blink" style="animation-delay:.3s" x="186" y="146" width="28" height="4" fill="#ff5d6c"/></g>
+ <g><rect x="312" y="58" width="36" height="30" rx="4" fill="#0d1218" stroke="#2d3e50" stroke-width="2"/><rect x="318" y="64" width="24" height="3" fill="#7d8fa3"/><rect x="318" y="71" width="24" height="3" fill="#7d8fa3"/><rect x="318" y="78" width="24" height="3" fill="#7d8fa3"/>
+  <rect class="blink" style="animation-delay:0s" x="304" y="50" width="52" height="46" rx="8" fill="none" stroke="#ffcc4d" stroke-width="2" stroke-dasharray="6 5"/></g>
+ <g><rect x="312" y="136" width="36" height="30" rx="4" fill="#0d1218" stroke="#2d3e50" stroke-width="2"/><rect x="318" y="142" width="24" height="3" fill="#7d8fa3"/><rect x="318" y="149" width="24" height="3" fill="#7d8fa3"/><rect x="318" y="156" width="24" height="3" fill="#7d8fa3"/></g>
+ <g><rect x="360" y="98" width="28" height="24" rx="4" fill="#160f26" stroke="#b99bff" stroke-width="2"/><rect x="366" y="105" width="16" height="3" fill="#b99bff" fill-opacity=".7"/></g>
+ <!-- rising alert pips -->
+ <circle class="rise" style="animation-delay:0s" cx="200" cy="138" r="3.5" fill="#ff5d6c"/>
+ <circle class="rise" style="animation-delay:1.2s" cx="330" cy="54" r="3.5" fill="#ffcc4d"/>
+ <circle class="rise" style="animation-delay:2.1s" cx="208" cy="58" r="3" fill="#ff9a3c"/>
+</svg>

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['rackstack']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rack &amp; Stack</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="A datacenter packing puzzle with time pressure. Trucks drop web servers, storage arrays, GPU boxes, switches and UPS units on a delivery dock, and you drag each one into 42U racks while keeping every rack inside its power budget, cooling limit, weight rules and switch cable reach before the dock overflows. Ten levels with stars, orders from customers, hot-aisle warnings, power inspections and rush orders, drawn as glowing rack fronts on a dark datacenter floor.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#a0e7e5;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--or:#ffa94d}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#1b7f7c;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--or:#b35a00}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.stars{color:var(--gd);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.lv:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:#0f2a2a;border-color:var(--ac);color:#e6fbfa}
+:root[data-mode=light] .btn.pri{background:#dff3f2;color:#0d4a48}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1180px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}.or{color:var(--or)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 8px}
+/* level select */
+.hero{text-align:center;padding:28px 12px 14px}
+.hero .logo{font-size:clamp(28px,6vw,52px);letter-spacing:.2em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(160,231,229,.35);margin:0 0 6px;padding-left:.2em}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:18px 0}
+.lv{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:100px}
+.lv:hover:not(:disabled){border-color:var(--ac)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .no{font-size:12px;color:var(--dim);letter-spacing:.1em}
+.lv .nm{font-weight:700}
+.lv .bs{font-size:12px;color:var(--dim)}
+.lv .st{color:var(--gd);letter-spacing:.15em;margin-top:auto}
+.lv .st i{font-style:normal;color:var(--line)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.kit{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:12px;font-size:13px}
+.kit div{background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--dim)}
+.kit b{color:var(--ink)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+/* play */
+.hud{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px}
+.hud div{display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px;white-space:nowrap}
+.bar{width:120px;height:6px;background:var(--pane2);border-radius:3px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .2s}
+.bar.warn i{background:var(--gd)}.bar.bad i{background:var(--rd)}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"main ord" "main side";grid-template-rows:auto 1fr;gap:12px;align-items:start}
+.pmain{grid-area:main;min-width:0}.pord{grid-area:ord}.pside{grid-area:side;display:flex;flex-direction:column;gap:12px}
+.wrap{position:relative}
+canvas{display:block;width:100%;aspect-ratio:900/640;background:#05070b;border:1px solid var(--line);border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+.keys{font-size:12px;color:var(--dim)}
+.status{min-height:22px;font-size:13.5px;color:var(--dim);margin-top:4px}
+.status b{color:var(--ink)}
+.oc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;background:var(--pane2)}
+.oc.rush{border-color:var(--or)}
+.oc.done{opacity:.55}
+.oc .oh{display:flex;gap:8px;align-items:center}
+.oc .tag{font-size:11px;color:var(--or);border:1px solid var(--or);border-radius:4px;padding:0 4px}
+.oc .og{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin:4px 0}
+.oc .og .ok{color:var(--gr)}
+.oc .due{height:4px;background:var(--bg);border-radius:2px;overflow:hidden}.oc .due i{display:block;height:100%;background:var(--ac)}
+.oc .due.late i{background:var(--rd)}
+.oc small{font-size:12px;color:var(--dim)}
+.ev{font-size:13.5px;margin:6px 0;padding-left:10px;border-left:3px solid var(--line)}
+.ev.soon{border-color:var(--gd)}.ev.live{border-color:var(--rd)}
+#log{list-style:none;margin:0;padding:0;font-size:12.5px;max-height:220px;overflow:auto}
+#log li{padding:2px 0;border-bottom:1px dashed var(--line);color:var(--dim)}
+#log li b{color:var(--ink);font-weight:400}
+#log li .t{display:inline-block;min-width:44px;color:var(--dim)}
+#log li.k-done b,#log li.k-online b{color:var(--gr)}#log li.k-warn b,#log li.k-due b,#log li.k-dock b{color:var(--gd)}#log li.k-fail b,#log li.k-event b{color:var(--rd)}#log li.k-order b{color:var(--ac)}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--pane);border:1px solid var(--ac);border-radius:8px;padding:6px 14px;font-size:13.5px;max-width:92%;text-align:center;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .25s}
+.toast.warn{border-color:var(--gd)}.toast.bad{border-color:var(--rd)}.toast.good{border-color:var(--gr)}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.74);border-radius:10px;padding:14px;overflow:auto}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:18px 22px;max-width:460px;width:100%;text-align:center}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov p{margin:6px 0;font-size:14px;text-align:left}
+.ov .big{font-size:34px;color:var(--gd);letter-spacing:.2em;margin:4px 0 8px}
+.ov .big i{font-style:normal;color:var(--line)}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:3px 14px;text-align:left;margin:10px 0 14px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+@media (max-width:860px){.play{grid-template-columns:minmax(0,1fr);grid-template-areas:"ord" "main" "side";grid-template-rows:auto}}
+@media (max-width:600px){main{padding:10px}.hud{gap:12px}.hud b{font-size:15px}.bar{width:90px}.ov .card{padding:14px}}
+@media (prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>RACK &amp; STACK</h1>
+ <button class="btn sm" id="b-levels" hidden>Levels</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+ <span class="stars" id="h-stars" title="Stars earned">★ 0</span>
+</header>
+<main>
+ <section id="s-levels">
+  <div class="hero"><div class="logo">RACK &amp; STACK</div>
+   <p>Trucks keep backing up to your datacenter. Rack every server before the delivery dock overflows, keep each rack inside its power, cooling and weight limits, and get every customer online.</p></div>
+  <div class="lvls" id="lvls"></div>
+  <div class="how">
+   <div class="box"><h2>Rack it</h2><p><b>Drag</b> kit from the dock into a 42U rack, or tap it and then tap a slot. Keyboard: <b>1–6</b> picks, <b>←→</b> rack, <b>↑↓</b> slot, <b>Enter</b> places.</p></div>
+   <div class="box"><h2>Mind the limits</h2><p>Each rack has a <b>PDU</b> power rating and a <b>cooling</b> limit. Heavy kit goes in the lower half. GPU boxes never touch. Servers need a <b>switch within 12U</b>.</p></div>
+   <div class="box"><h2>Beat the dock</h2><p>A new truck arrives every few seconds. If the dock is full when one arrives, the order fails. Customers pay when all their kit is online, with bonuses for <b>tidy</b>, <b>cool</b> racks.</p></div>
+  </div>
+  <div class="kit" id="kit"></div>
+ </section>
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small>Level</small><b id="u-lv">1</b></div>
+   <div><small>Earned</small><b id="u-money" class="gd">$0</b></div>
+   <div><small>Dock</small><b id="u-dock">0 / 6</b><span class="bar" id="u-dockb"><i></i></span></div>
+   <div><small>Next truck</small><b id="u-next">–</b></div>
+   <div><small>Orders</small><b id="u-ord">0 / 0</b></div>
+  </div>
+  <div class="play">
+   <div class="pmain">
+    <div class="wrap"><canvas id="cv" width="900" height="640" aria-label="Datacenter floor: racks above, delivery dock below"></canvas><div class="toast" id="toast" hidden></div><div class="ov" id="ov" hidden></div></div>
+    <div class="tools">
+     <button class="btn" id="b-pause"><kbd>P</kbd>Pause</button>
+     <button class="btn" id="b-ret" title="Send the selected dock item back to the vendor: costs $25 and a replacement ships later"><kbd>⌫</kbd>Return</button>
+     <button class="btn" id="b-restart" title="Restart this level"><kbd>R</kbd>Restart</button>
+     <span class="keys">1–6 pick · ←→ rack · ↑↓ slot (Shift ×5) · Enter place · Esc cancel</span>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+   </div>
+   <div class="pord box"><h2>Orders</h2><div id="olist"></div></div>
+   <div class="pside">
+    <div class="box"><h2>Facility</h2><div id="elist"></div></div>
+    <div class="box"><h2>Ops log</h2><ol id="log"></ol></div>
+   </div>
+  </div>
+ </section>
+</main>
+
+<script id="core">
+/* ---------- rules and simulation: no page access, so node can test it ---------- */
+const RS=(()=>{
+const RU=42,HALF=21,REACH=12,PORTS=16,TICK=1/30,FEE=25,RN='ABCD',KEY='rackstack.save.v1';
+/* kit: height in rack units, power draw in kW (all of it ends up as heat), switch ports used, weight, what a customer pays to host it */
+const T={
+ web:{n:'Web server',s:'Web',h:1,kw:.3,net:1,kg:14,val:30,col:'#6ee7b7'},
+ sto:{n:'Storage array',s:'Storage',h:2,kw:.6,net:2,kg:34,val:60,col:'#7fb8ff'},
+ gpu:{n:'GPU box',s:'GPU',h:4,kw:2.4,net:2,kg:58,val:180,col:'#ffa94d'},
+ sw:{n:'ToR switch',s:'Switch',h:1,kw:.15,net:0,kg:7,val:0,col:'#a0e7e5'},
+ ups:{n:'UPS',s:'UPS',h:3,kw:.1,net:0,kg:64,val:0,col:'#ffd166'}};
+const KINDS=Object.keys(T),GOAL=['web','sto','gpu'];
+const heavy=k=>T[k].kg>=50,btu=kw=>Math.round(kw*3412);
+const CUST=['Pixel Bakery','Nimbus Notes','Orbit Maps','Tidal Tickets','Kestrel Games','Lumen Labs','Fjord Health','Quill Press','Copper Kettle','Atlas Freight','Juniper Bank','Vela Video','Moss Robotics','Brightline AI','Harbor Schools','Sable Audio','Wren Weather','Marlin Mail'];
+/* racks: [PDU rating kW, cooling limit kW]. ev: [kind, when as a share of the delivery period] */
+const LEVELS=[
+ {id:'l1',n:'First rack',racks:[[6,6]],dock:6,iv:4,slack:24,
+  brief:'Trucks drop kit on the dock below. Drag each <b>1U web server</b> into the rack. A server only comes online when a <b>top-of-rack switch</b> sits within <b>12U</b> of it, so put the switch in the middle of where your servers go.',
+  waves:[{web:6,sw:1},{web:6}]},
+ {id:'l2',n:'Storage shelf',racks:[[6,6],[6,6]],dock:6,iv:3.8,slack:24,
+  brief:'<b>Storage arrays</b> are 2U and take 2 switch ports. A switch has <b>16 ports</b>. Fill racks <b>without gaps</b> for the tidy bonus: real datacenters close gaps so hot air can\'t loop back to the front.',
+  waves:[{web:5,sto:2,sw:1},{web:4,sto:3,sw:1},{web:7,sto:2}]},
+ {id:'l3',n:'Heavy lifting',racks:[[10,10],[10,10]],dock:6,iv:3.6,slack:24,
+  brief:'<b>GPU boxes</b> (58 kg) and <b>UPS</b> units (64 kg) are heavy: they must sit in the <b>lower half, U1–U21</b>. GPU boxes run hot, so two may never touch. Keep some low space free for them.',
+  waves:[{web:4,gpu:1,ups:1,sw:1},{web:5,gpu:2,sw:1},{web:4,sto:3,gpu:1,sw:1}]},
+ {id:'l4',n:'Circuit check',racks:[[8,8],[8,8],[8,8]],dock:6,iv:3.4,slack:24,ev:[['insp',.55]],
+  brief:'Every rack has a <b>PDU</b> with a power rating. An inspector is coming: continuous loads must stay under <b>80%</b> of the rating. Spread the GPU boxes out, or move kit before the inspection.',
+  waves:[{web:6,sto:2,sw:2},{web:4,gpu:2,sw:1},{web:6,sto:3,gpu:1}]},
+ {id:'l5',n:'Hot aisle',racks:[[10,10],[10,8],[10,6]],dock:6,iv:3.2,slack:24,ev:[['heat',.6]],
+  brief:'Rack A sits by the <b>CRAC</b> cooling unit; rack C is at the far end and gets less cold air. Every watt a server draws becomes heat. During the <b>hot-aisle warning</b> cooling drops 30%: racks above the new limit overheat and cost money every second.',
+  waves:[{web:6,sto:2,sw:1},{web:4,gpu:2,sw:1},{web:6,sto:2,gpu:1,sw:1},{web:5,sto:2,sw:1}]},
+ {id:'l6',n:'Rush hour',racks:[[10,10],[10,9],[10,8]],dock:6,iv:3.1,slack:24,ev:[['insp',.3]],
+  brief:'A <b>rush order</b> pays 30% extra if it is online within 10 s of its last delivery, but its trucks come almost twice as fast. Clear the dock before it starts.',
+  waves:[{web:6,sto:2,sw:1},{web:5,gpu:1,sw:1},{rush:1,web:8,sto:2,sw:1},{gpu:2,sto:2,web:3,sw:1}]},
+ {id:'l7',n:'Brownout',racks:[[10,10],[10,10],[10,8]],dock:6,iv:3,slack:24,ev:[['insp',.3],['blip',.66]],
+  brief:'A <b>utility power blip</b> is on the way. Racks with a <b>UPS</b> ride through it; servers in racks without one reboot, and you pay the customer SLA credits.',
+  waves:[{web:5,sto:2,ups:1,sw:1},{web:4,gpu:2,ups:1,sw:1},{web:6,sto:3,ups:1,sw:1},{web:6,sto:2,gpu:1,sw:1}]},
+ {id:'l8',n:'GPU farm',racks:[[10,10],[10,10],[10,9],[10,8]],dock:6,iv:2.9,slack:24,ev:[['heat',.45]],
+  brief:'An AI lab wants a <b>GPU cluster</b>. Each GPU box draws 2.4 kW, so three fill most of a rack, and the lower halves fill up fast: keep light kit up high. Spacers between them can be web servers.',
+  waves:[{gpu:2,web:3,ups:1,sw:1},{gpu:3,web:3,sw:1},{gpu:2,sto:4,ups:1,sw:1},{rush:1,gpu:2,web:4,sw:1}]},
+ {id:'l9',n:'Peak season',racks:[[10,10],[10,9],[10,8],[10,7]],dock:6,iv:2.7,slack:24,ev:[['insp',.22],['heat',.5],['blip',.8]],
+  brief:'Four racks, five customers, and the whole facility checklist: an inspection, a hot aisle, a power blip and a rush.',
+  waves:[{web:6,sto:2,ups:1,sw:1},{web:5,gpu:2,sw:1},{rush:1,web:7,sto:2,sw:1},{gpu:2,web:4,ups:1,sw:1},{web:6,sto:3,gpu:1,sw:1}]},
+ {id:'l10',n:'Hyperscale',racks:[[12,11],[12,10],[12,9],[12,8]],dock:5,iv:2.5,slack:24,ev:[['insp',.2],['heat',.42],['blip',.62],['insp',.85]],
+  brief:'A smaller dock, faster trucks and six customers. Plan every rack before it fills.',
+  waves:[{web:6,sto:2,ups:1,sw:1},{gpu:2,web:4,sw:1},{web:6,sto:3,ups:1,sw:1},{rush:1,web:6,gpu:1,sw:1},{gpu:2,sto:2,web:4,ups:1,sw:1},{web:7,sto:2,gpu:1,sw:1}]},
+];
+function rng(seed){let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuf(a,R){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const NOUN={web:['web server','web servers'],sto:['storage array','storage arrays'],gpu:['GPU box','GPU boxes']};
+const goalText=g=>GOAL.filter(k=>g[k]).map(k=>`${g[k]} ${NOUN[k][g[k]>1?1:0]}`).join(', ');
+
+/* ---------- save ---------- */
+const newSave=()=>({v:1,lv:{},stats:{runs:0,wins:0,fails:0,best:0,racked:0,stars:0}});
+const starsOf=(s,L)=>((s.lv[L.id]||{}).st)||0;
+const unlocked=(s,i)=>i===0||starsOf(s,LEVELS[i-1])>0;
+const totalStars=s=>LEVELS.reduce((a,L)=>a+starsOf(s,L),0);
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ const num=(v,lo,hi)=>{v=Math.floor(+v);return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):lo};
+ if(s.lv&&typeof s.lv==='object')for(const L of LEVELS){const r=s.lv[L.id];if(r&&typeof r==='object')d.lv[L.id]={st:num(r.st,0,3),best:num(r.best,0,1e9)}}
+ if(s.stats&&typeof s.stats==='object')for(const k in d.stats)d.stats[k]=num(s.stats[k],0,1e12);
+ d.stats.stars=totalStars(d);return d}
+
+/* ---------- planning a shift: every truck and event is known from the seed ---------- */
+function plan(L,seed){const R=rng(seed),waves=[],sched=[],names=shuf(CUST.slice(),R);let t=1.5,base=0;
+ L.waves.forEach((w,i)=>{const goal={};for(const k of GOAL)goal[k]=w[k]||0;
+  const items=[];for(const k of KINDS)for(let n=0;n<(w[k]||0);n++)items.push(k);shuf(items,R);
+  const s=items.indexOf('sw');if(s>2){items.splice(s,1);items.splice(Math.floor(R()*3),0,'sw')}// the first switch comes early
+  const A=t,iv=L.iv*(w.rush?.55:1);let d=A+4,last=d;
+  for(const k of items){sched.push({t:+d.toFixed(3),k,w:i});last=+d.toFixed(3);d+=iv*(.9+.2*R())}
+  const b=GOAL.reduce((a,k)=>a+goal[k]*T[k].val,0);base+=b;
+  waves.push({i,c:names[i%names.length],goal,have:{web:0,sto:0,gpu:0},rush:!!w.rush,A,D:last,due:last+L.slack,rushBy:w.rush?last+10:0,base:b,state:'wait',paid:0,bonus:0});
+  t=last+2.5});
+ const s0=sched[0].t,s1=sched[sched.length-1].t;
+ const evs=(L.ev||[]).map(([k,f])=>({k,at:Math.max(22,s0+f*(s1-s0)),dur:k==='heat'?20:k==='blip'?6:0,s:0}));
+ return {waves,sched,evs,base}}
+
+function beat(g,kind,text,d){g.beats.push({t:+g.t.toFixed(2),kind,text,d:d||null})}
+function newGame(L,seed){if(typeof L==='number')L=LEVELS[L];const p=plan(L,seed||1);
+ const g={L,seed:seed||1,t:0,run:false,done:false,res:null,cap:L.dock,dock:[],sched:p.sched,si:0,waves:p.waves,evs:p.evs,base:p.base,
+  s2:Math.round(p.base*(L.k2||1.12)),s3:Math.round(p.base*(L.k3||1.24)),
+  racks:L.racks.map((r,i)=>({i,nm:RN[i],pdu:r[0],cool:r[1],units:[],kw:0,hot:false,ups:false})),
+  uid:1,coolMul:1,dockLv:0,beats:[],st:{paid:0,bonus:0,fines:0,fees:0,racked:0,moves:0,returns:0,done:0,tidy:0,cool:0,rush:0,heat:0,insp:0,blip:0}};
+ net(g);beat(g,'level',`Shift started: ${L.waves.length} customers booked today`);return g}
+
+/* ---------- rack rules ---------- */
+const top=u=>u.u+T[u.k].h-1,cen=u=>u.u+(T[u.k].h-1)/2,gap=(x,su)=>Math.max(0,x.u-su,su-top(x));// cable run from a switch to the nearest edge of a unit
+function unitAt(r,u,ign){return r.units.find(x=>x.id!==ign&&u>=x.u&&u<=top(x))||null}
+function holes(r){if(!r.units.length)return 0;let lo=99,hi=0,used=0;for(const x of r.units){lo=Math.min(lo,x.u);hi=Math.max(hi,top(x));used+=T[x.k].h}return hi-lo+1-used}
+function canPlace(g,k,ri,u,ign){const r=g.racks[ri],it=T[k];if(!r||!it)return {ok:false,why:'',sh:''};
+ if(u<1||u+it.h-1>RU)return {ok:false,why:`A ${it.h}U unit doesn't fit there`,sh:'no fit'};
+ for(const x of r.units)if(x.id!==ign&&u<=top(x)&&u+it.h-1>=x.u)return {ok:false,why:`U${x.u} is taken by a ${T[x.k].n.toLowerCase()}`,sh:'taken'};
+ if(heavy(k)&&u+it.h-1>HALF)return {ok:false,why:`Too heavy up there: ${it.kg} kg units go in the lower half (U1–U${HALF})`,sh:'too heavy'};
+ if(k==='gpu'){const b=unitAt(r,u-1,ign),a=unitAt(r,u+it.h,ign);if((b&&b.k==='gpu')||(a&&a.k==='gpu'))return {ok:false,why:'GPU boxes run hot: leave a gap or another unit between them',sh:'GPU gap'}}
+ let kw=it.kw;for(const x of r.units)if(x.id!==ign)kw+=T[x.k].kw;
+ if(kw>r.pdu+1e-9)return {ok:false,why:`PDU ${r.nm} would draw ${kw.toFixed(1)} of ${r.pdu} kW`,sh:'PDU full'};
+ if(kw>r.cool+1e-9)return {ok:false,why:`Rack ${r.nm} can only shed ${r.cool} kW of heat (${btu(r.cool).toLocaleString('en-US')} BTU/h)`,sh:'too hot'};
+ return {ok:true,why:'',sh:''}}
+
+/* which servers have a link: each needs a switch in its rack within REACH units that still has free ports */
+function net(g){const t=g.t;
+ for(const r of g.racks){let kw=0;for(const x of r.units)kw+=T[x.k].kw;r.kw=kw;r.hot=kw>r.cool*g.coolMul+1e-9;r.ups=r.units.some(x=>x.k==='ups');
+  const sws=r.units.filter(x=>x.k==='sw').map(x=>({u:x.u,p:PORTS,n:0}));r.sw=sws;
+  const srv=r.units.filter(x=>T[x.k].net>0);
+  const md=x=>{let m=99;for(const s of sws)m=Math.min(m,gap(x,s.u));return m};
+  srv.sort((a,b)=>md(a)-md(b)||a.u-b.u);
+  for(const x of srv){x.link=false;x.on=false;let best=null,bd=99;
+   for(const s of sws){const d=gap(x,s.u);if(d<=REACH&&s.p>=T[x.k].net&&d<bd){bd=d;best=s}}
+   if(best){best.p-=T[x.k].net;best.n++;x.link=true;x.sw=best.u;x.on=!(x.boot>t)}}
+  for(const x of r.units)if(!T[x.k].net)x.on=true}
+ for(const w of g.waves){w.have={web:0,sto:0,gpu:0}}
+ for(const r of g.racks)for(const x of r.units)if(x.on&&GOAL.includes(x.k)&&g.waves[x.w])g.waves[x.w].have[x.k]++}
+const onlineN=g=>g.racks.reduce((a,r)=>a+r.units.filter(x=>T[x.k].net&&x.on).length,0);
+const money=g=>Math.round(g.st.paid+g.st.bonus-g.st.fines-g.st.fees);
+const findUnit=(g,id)=>{for(const r of g.racks){const x=r.units.find(u=>u.id===id);if(x)return {r,x}}return null};
+
+/* ---------- player actions ---------- */
+function place(g,di,ri,u){const it=g.dock[di];if(!it||g.done)return {ok:false,why:''};const c=canPlace(g,it.k,ri,u);if(!c.ok)return c;
+ const before=onlineN(g),r=g.racks[ri];g.dock.splice(di,1);const x={id:it.id,k:it.k,w:it.w,u,boot:0,on:false,link:false};r.units.push(x);g.st.racked++;net(g);
+ if(g.dock.length<g.cap-1)g.dockLv=0;
+ const up=onlineN(g)-before;
+ if(it.k==='sw'&&up>0)beat(g,'online',`Switch racked in ${r.nm} at U${u}: ${up} server${up>1?'s':''} came online`,{ri,u});
+ else beat(g,'rack',`${T[it.k].n} racked in ${r.nm} at U${u}${T[it.k].net?(x.link?', online':', waiting for a switch'):''}`,{ri,u});
+ return {ok:true,x}}
+function move(g,id,ri,u){const f=findUnit(g,id);if(!f||g.done)return {ok:false,why:''};const c=canPlace(g,f.x.k,ri,u,f.r===g.racks[ri]?id:id);
+ if(!c.ok)return c;f.r.units=f.r.units.filter(x=>x!==f.x);f.x.u=u;g.racks[ri].units.push(f.x);g.st.moves++;net(g);
+ beat(g,'rack',`${T[f.x.k].n} moved to ${g.racks[ri].nm} U${u}`,{ri,u});return {ok:true,x:f.x}}
+function unrack(g,id){const f=findUnit(g,id);if(!f||g.done)return {ok:false,why:''};if(g.dock.length>=g.cap)return {ok:false,why:'The dock is full'};
+ f.r.units=f.r.units.filter(x=>x!==f.x);g.dock.push({id:f.x.id,k:f.x.k,w:f.x.w,at:g.t});g.st.moves++;net(g);
+ beat(g,'rack',`${T[f.x.k].n} pulled back to the dock`);return {ok:true}}
+function ret(g,di){const it=g.dock[di];if(!it||g.done)return {ok:false,why:''};g.dock.splice(di,1);g.st.fees+=FEE;g.st.returns++;
+ if(g.dock.length<g.cap-1)g.dockLv=0;
+ const lastT=g.sched.length?g.sched[g.sched.length-1].t:0,at=+Math.max(g.t+g.L.iv*3,lastT+g.L.iv).toFixed(3);
+ g.sched.push({t:at,k:it.k,w:it.w});const w=g.waves[it.w];if(w&&w.state!=='done'){w.due=Math.max(w.due,at+g.L.slack);w.dw=0}
+ beat(g,'rack',`${T[it.k].n} sent back: −$${FEE} restocking fee, a replacement ships in ${Math.round(at-g.t)} s`);return {ok:true}}
+
+/* ---------- facility events ---------- */
+const EVN={heat:'Hot-aisle warning',insp:'Power inspection',blip:'Utility power blip'};
+const over80=g=>g.racks.filter(r=>r.kw>r.pdu*.8+1e-9);
+const wouldHot=g=>g.racks.filter(r=>r.kw>r.cool*.7+1e-9);
+const noUps=g=>g.racks.filter(r=>!r.ups&&r.units.some(x=>T[x.k].net));
+const names=a=>a.map(r=>r.nm).join(', ');
+function evWarn(g,e){
+ if(e.k==='heat')return `Hot-aisle warning: CRAC-2 goes down for maintenance in 15 s. Cooling drops 30% for ${e.dur} s`;
+ if(e.k==='insp')return 'Power inspection in 15 s: keep every PDU under 80% of its rating';
+ return 'Utility power blip in 15 s: racks without a UPS will reboot'}
+function evSoon(g,e){let a;
+ if(e.k==='heat'){a=wouldHot(g);return a.length?`Cooling cut in 5 s: rack ${names(a)} would overheat`:'Cooling cut in 5 s: every rack has headroom'}
+ if(e.k==='insp'){a=over80(g);return a.length?`Inspection in 5 s: rack ${names(a)} over 80%`:'Inspection in 5 s: all PDUs under 80%'}
+ a=noUps(g);return a.length?`Power blip in 5 s: rack ${names(a)} has no UPS`:'Power blip in 5 s: every busy rack has a UPS'}
+function evStart(g,e){const t=g.t;
+ if(e.k==='heat'){g.coolMul=.7;net(g);const a=g.racks.filter(r=>r.hot);for(const r of g.racks)r.wasHot=r.hot;
+  beat(g,'event',`CRAC-2 offline: cooling −30%.${a.length?` Rack ${names(a)} overheating, −$4/s each`:' No rack is overheating'}`);return}
+ if(e.k==='insp'){const a=over80(g);if(a.length){const f=a.length*100;g.st.fines+=f;g.st.insp+=f;beat(g,'event',`Inspection: rack ${names(a)} over 80%, fined $${f}`,{amt:-f,racks:a.map(r=>r.i)})}
+  else{g.st.bonus+=40;beat(g,'event','Inspection passed: every PDU under 80%. +$40',{amt:40})}return}
+ let n=0;const a=noUps(g);for(const r of a)for(const x of r.units)if(T[x.k].net&&x.on){x.boot=t+e.dur;n++}
+ const f=n*8;g.st.fines+=f;g.st.blip+=f;net(g);
+ beat(g,'event',n?`Power blip! ${n} server${n>1?'s':''} without a UPS rebooting, SLA credits $${f}`:'Power blip! Every busy rack rode through on its UPS',{amt:-f,racks:a.map(r=>r.i)})}
+function evEnd(g,e){if(e.k==='heat'){g.coolMul=1;net(g);beat(g,'event','CRAC-2 is back: cooling restored');return}
+ if(e.k==='blip'){net(g);beat(g,'event','Rebooted servers are back online')}}
+
+/* ---------- the clock ---------- */
+function step(g,dt){if(!g.run||g.done)return;g.t+=dt;const t=g.t;
+ for(const w of g.waves){
+  if(w.rush&&!w.rw&&t>=w.A-10){w.rw=1;beat(g,'warn',`Rush order inbound in ${Math.max(0,Math.round(w.A-t))} s: trucks will come almost twice as fast`)}
+  if(w.state==='wait'&&t>=w.A){w.state='open';beat(g,'order',`${w.rush?'RUSH! ':''}${w.c} wants ${goalText(w.goal)}`,{w:w.i})}}
+ while(g.si<g.sched.length&&g.sched[g.si].t<=t){const s=g.sched[g.si++];
+  if(g.dock.length>=g.cap){beat(g,'fail','The dock overflowed: no room for the next delivery');finish(g,false,'overflow');return}
+  g.dock.push({id:g.uid++,k:s.k,w:s.w,at:t});beat(g,'deliver',`Truck: ${T[s.k].n} (${T[s.k].h}U) for ${g.waves[s.w].c}`);
+  const n=g.dock.length,lv=n>=g.cap?2:n>=g.cap-1?1:0;
+  if(lv>g.dockLv)beat(g,'dock',lv===2?'Dock full! Rack something before the next truck':'Dock almost full');g.dockLv=lv}
+ for(const e of g.evs){
+  if(e.s===0&&t>=e.at-15){e.s=1;beat(g,'warn',evWarn(g,e),{ev:e.k})}
+  if(e.s===1&&t>=e.at-5){e.s=2;beat(g,'warn',evSoon(g,e),{ev:e.k})}
+  if(e.s===2&&t>=e.at){e.s=3;evStart(g,e);if(!e.dur)e.s=4}
+  if(e.s===3&&t>=e.at+e.dur){e.s=4;evEnd(g,e)}}
+ net(g);
+ if(g.coolMul<1)for(const r of g.racks){if(r.hot){g.st.fines+=4*dt;g.st.heat+=4*dt}
+  if(r.hot&&!r.wasHot)beat(g,'event',`Rack ${r.nm} is overheating: −$4/s`,{racks:[r.i]});else if(!r.hot&&r.wasHot)beat(g,'online',`Rack ${r.nm} is back under its cooling limit`,{racks:[r.i]});r.wasHot=r.hot}
+ for(const w of g.waves){if(w.state!=='open')continue;
+  if(GOAL.every(k=>w.have[k]>=w.goal[k]))complete(g,w);
+  else{const left=w.due-t,mark=[20,16,12,8,4].find(m=>left<=m&&(w.dw||99)>m);// countdown warnings as the due time gets close
+   if(mark){w.dw=mark;const miss=GOAL.filter(k=>w.have[k]<w.goal[k]).map(k=>`${w.goal[k]-w.have[k]} ${NOUN[k][w.goal[k]-w.have[k]>1?1:0]}`).join(', ');beat(g,'due',`${w.c}'s order is due in ${mark} s: still needs ${miss} online`,{w:w.i})}
+   if(t>=w.due){beat(g,'fail',`${w.c} cancelled: their kit wasn't online in time`);finish(g,false,'late');return}}}
+ if(g.si>=g.sched.length&&g.waves.every(w=>w.state==='done'))finish(g,true,'')}
+function complete(g,w){const rs=g.racks.filter(r=>r.units.some(x=>x.w===w.i));
+ const tidy=rs.every(r=>holes(r)===0),cool=rs.every(r=>r.kw<=r.cool*.75+1e-9),rush=w.rush&&g.t<=w.rushBy;
+ const q=Math.round(w.base*.15),bon=(tidy?q:0)+(cool?q:0)+(rush?Math.round(w.base*.3):0);
+ w.state='done';w.paid=w.base;w.bonus=bon;w.tidy=tidy;w.cool=cool;w.rushOk=rush;
+ g.st.paid+=w.base;g.st.bonus+=bon;g.st.done++;if(tidy)g.st.tidy++;if(cool)g.st.cool++;if(rush)g.st.rush++;
+ const ex=[tidy?'tidy':'',cool?'cool':'',rush?'rush':''].filter(Boolean);
+ beat(g,'done',`${w.c} is live! +$${w.base}${bon?` +$${bon} bonus (${ex.join(', ')})`:''}`,{amt:w.base+bon,racks:rs.map(r=>r.i),w:w.i})}
+function finish(g,pass,why){g.done=true;g.run=false;const m=money(g);
+ const stars=pass?1+(m>=g.s2?1:0)+(m>=g.s3?1:0):0;
+ g.res={pass,why,money:m,stars,s2:g.s2,s3:g.s3,done:g.st.done,total:g.waves.length,t:g.t,st:Object.assign({},g.st)};
+ beat(g,'end',pass?`Shift complete: $${m} earned`:why==='overflow'?'Shift failed: the dock overflowed':'Shift failed: a customer cancelled');return g.res}
+
+/* ---------- helpers: next trucks, and a sensible spot (keyboard default, hints, test bot) ---------- */
+function wouldLink(g,k,ri,u,ign){const r=g.racks[ri];if(!r||!T[k].net)return true;const me={u,k};// any switch in reach with ports to spare
+ return (r.sw||[]).some(s=>gap(me,s.u)<=REACH&&s.p+(ign&&r.units.some(x=>x.id===ign&&x.link&&x.sw===s.u)?T[k].net:0)>=T[k].net)}
+const nextIn=g=>g.si<g.sched.length?g.sched[g.si].t-g.t:null;
+const preview=(g,n)=>g.sched.slice(g.si,g.si+n);
+function rate(g,k,ri,u,ign){const r=g.racks[ri],it=T[k];let kw=it.kw;for(const x of r.units)if(x.id!==ign)kw+=T[x.k].kw;let s=0;
+ if(kw>r.pdu*.8+1e-9)s-=40;if(kw>r.cool*.7+1e-9)s-=14;if(kw>r.cool*.75+1e-9)s-=10;
+ const keep=r.units.filter(x=>x.id!==ign),fake={units:keep.concat([{id:-1,k,u}])};if(k!=='sw')s-=7*(holes(fake)-holes({units:keep}));
+ const sws=keep.filter(x=>x.k==='sw');
+ if(it.net)s+=wouldLink(g,k,ri,u,ign)?40:-3;
+ if(k==='sw'){const off=keep.filter(x=>T[x.k].net&&gap(x,u)<=REACH&&!sws.some(w=>gap(x,w.u)<=REACH)).length;
+  let gain=0;for(let v=Math.max(1,u-REACH);v<=Math.min(RU,u+REACH);v++)if(!sws.some(w=>Math.abs(v-w.u)<=REACH))gain++;
+  s+=off*12+gain*.8-Math.abs(u-13)*1.2}
+ if(heavy(k))s-=u*.4;else if(u<=HALF){const b=unitAt({units:keep},u-1),a=unitAt({units:keep},u+it.h);s-=(b&&b.k==='gpu')||(a&&a.k==='gpu')?2:9}
+ s-=kw*1.2;return s}
+function suggest(g,k,ri,ign){let best=null,bs=-1e9;const r=g.racks[ri];if(!r)return null;
+ for(let u=1;u+T[k].h-1<=RU;u++)if(canPlace(g,k,ri,u,ign).ok){const s=rate(g,k,ri,u,ign);if(s>bs){bs=s;best={ri,u,s}}}return best}
+function bestSpot(g,k,ign){let best=null;for(let ri=0;ri<g.racks.length;ri++){const s=suggest(g,k,ri,ign);if(s&&(!best||s.s>best.s))best=s}return best}
+
+return {RU,HALF,REACH,PORTS,TICK,FEE,T,KINDS,GOAL,LEVELS,KEY,EVN,heavy,btu,rng,newSave,fix,starsOf,unlocked,totalStars,plan,newGame,canPlace,holes,net,onlineN,money,findUnit,
+ place,move,unrack,ret,step,finish,nextIn,wouldLink,preview,suggest,bestSpot,goalText,unitAt,top}})();
+if(typeof module!=='undefined')module.exports=RS;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const T=RS.T,RU=RS.RU,FONT='ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace';
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+let S;try{S=RS.fix(JSON.parse(localStorage.getItem(RS.KEY)))}catch(e){S=RS.newSave()}
+const save=()=>{S.stats.stars=RS.totalStars(S);try{localStorage.setItem(RS.KEY,JSON.stringify(S))}catch(e){}};
+let G=null,LI=0,scr='levels',started=false,paused=false,bi=0,acc=0,last=0,shown=false;
+let sel=null,tgt=null,ptr=null,drag=null,hov=null,kb={ri:0,u:1,on:false};
+let fx=[],anim={},dxs={},flashR={},beltPh=0,lastIn=0,hintAt=0,uiT=0,toastT=0,shakeT=0,sayT=0,sayMsg='';
+
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-levels').hidden=id!=='levels';$('#s-play').hidden=id!=='play';$('#b-levels').hidden=id!=='play';if(id==='levels'){drawLevels();resize()}hdr()}
+function hdr(){$('#h-stars').textContent='★ '+RS.totalStars(S)+' / '+RS.LEVELS.length*3}
+function drawLevels(){$('#lvls').innerHTML=RS.LEVELS.map((L,i)=>{const st=RS.starsOf(S,L),ok=RS.unlocked(S,i),b=(S.lv[L.id]||{}).best||0;
+ return `<button class="lv" data-lv="${i}" ${ok?'':'disabled'} aria-label="Level ${i+1}: ${esc(L.n)}${ok?`, ${st} of 3 stars`:', locked'}"><span class="no">LEVEL ${i+1} · ${L.racks.length} RACK${L.racks.length>1?'S':''}</span><span class="nm">${esc(L.n)}</span>
+  <span class="bs">${ok?(b?`best $${b}`:'not cleared yet'):'clear the level before'}</span><span class="st">${ok?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>':'<span class="dim">locked</span>'}</span></button>`}).join('');
+ $('#kit').innerHTML=RS.KINDS.map(k=>{const t=T[k];return `<div><span class="sw" style="background:${t.col}"></span><b>${t.n}</b> · ${t.h}U · ${t.kw} kW · ${t.kg} kg${t.net?` · ${t.net} port${t.net>1?'s':''}`:k==='sw'?` · ${RS.PORTS} ports, ${RS.REACH}U reach`:' · rides out power blips'}${t.val?` · pays $${t.val}`:''}</div>`}).join('')}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&!b.disabled)openLevel(+b.dataset.lv)});
+$('#b-levels').onclick=()=>{if(G&&started&&!G.done){G.run=false;paused=true}go('levels')};
+
+function openLevel(i){LI=i;const L=RS.LEVELS[i];G=RS.newGame(L,(Date.now()^(i*7919))>>>0);bi=0;started=false;paused=false;shown=false;sel=null;tgt=null;drag=null;fx=[];anim={};dxs={};flashR={};
+ kb={ri:0,u:1,on:false};$('#log').innerHTML='';$('#toast').hidden=true;$('#u-lv').textContent=`${i+1} · ${L.n}`;go('play');resize();pump();ui(true);
+ const kinds=new Set();for(const w of L.waves)for(const k of RS.KINDS)if(w[k])kinds.add(k);
+ const evs=(L.ev||[]).map(e=>RS.EVN[e[0]]);
+ overlay(`<div class="card" role="dialog" aria-label="Level briefing"><h3 class="ac">Level ${i+1}: ${esc(L.n)}</h3><p>${L.brief}</p>
+  <p class="dim" style="font-size:13px">${L.waves.length} customers · ${L.racks.length} rack${L.racks.length>1?'s':''} · dock holds ${L.dock} · a truck every ~${L.iv} s${evs.length?`<br>Events: ${[...new Set(evs)].join(', ')}`:''}</p>
+  <p style="font-size:13px">${[...kinds].map(k=>`<span class="sw" style="background:${T[k].col}"></span>${T[k].s}`).join(' &nbsp;')}</p>
+  <div class="row"><button class="btn" data-o="levels">Levels</button><button class="btn pri" data-o="start"><kbd>Enter</kbd>Start shift</button></div></div>`);
+ status()}
+function overlay(h){const o=$('#ov');o.innerHTML=h;o.hidden=false;const f=o.querySelector('.pri')||o.querySelector('button');f&&f.focus()}
+function closeOv(){$('#ov').hidden=true}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='start')start();else if(o==='resume')setPause(false);else if(o==='retry')openLevel(LI);else if(o==='levels')go('levels');else if(o==='next')openLevel(LI+1)});
+function start(){if(!G||started)return;started=true;G.run=true;closeOv();S.stats.runs++;save();lastIn=performance.now();$('#cv').focus&&0;status()}
+function setPause(p){if(!G||!started||G.done)return;paused=p;G.run=!p;$('#b-pause').innerHTML=`<kbd>P</kbd>${p?'Resume':'Pause'}`;
+ if(p)overlay(`<div class="card" role="dialog" aria-label="Paused"><h3 class="gd">Paused</h3><p class="dim" style="text-align:center">The trucks wait while you think.</p><div class="row"><button class="btn" data-o="levels">Levels</button><button class="btn pri" data-o="resume"><kbd>P</kbd>Resume</button></div></div>`);
+ else closeOv()}
+$('#b-pause').onclick=()=>{if(!started){start();return}setPause(!paused)};
+$('#b-restart').onclick=()=>{if(G&&started&&!G.done&&!paused){setPause(true);return}openLevel(LI)};
+$('#b-ret').onclick=()=>returnSel();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.run)setPause(true)});
+
+/* ---------- layout (logical canvas units; narrow screens get a tall layout) ---------- */
+const cv=$('#cv'),X=cv.getContext('2d');let W=900,H=640;
+function resize(){const r=cv.getBoundingClientRect(),cw=r.width||cv.parentElement.clientWidth||900,wide=cw>=560,nw=wide?900:520,nh=wide?640:880;
+ if(nw!==W){W=nw;H=nh;cv.style.aspectRatio=W+'/'+H}
+ const dpr=Math.min(3,window.devicePixelRatio||1),pw=Math.max(300,Math.round(cw*dpr));if(cv.width!==pw){cv.width=pw;cv.height=Math.round(pw*H/W)}}
+addEventListener('resize',resize);
+function lay(){const n=G.racks.length,wide=W>=700,uh=wide?10.5:14,top=68,yB=top+RU*uh,slot=(W-16)/n,rw=Math.min(wide?150:104,slot-34);
+ const racks=G.racks.map((r,i)=>({x:8+i*slot+(slot-rw)/2+12,w:rw}));const dy=yB+40;let prev,belt,bin;
+ if(wide){prev={x:10,y:dy,w:156,h:H-dy-10};belt={x:176,y:dy,w:W-176-98,h:H-dy-10};bin={x:W-88,y:dy,w:78,h:H-dy-10}}
+ else{prev={x:10,y:dy,w:W-20,h:44};belt={x:10,y:dy+52,w:W-20-86,h:H-dy-62};bin={x:W-80,y:dy+52,w:70,h:H-dy-62}}
+ return {wide,uh,top,yB,racks,prev,belt,bin,duh:wide?11:15}}
+let LY=null;
+const uy=(u,h)=>LY.yB-(u+h-1)*LY.uh;// top edge of a unit at U u
+function dockPos(i){const b=LY.belt,sw=b.w/G.cap;return {x:b.x+i*sw+4,w:sw-8}}
+function dockItemRect(i,k){const p=dockPos(i),h=T[k].h*LY.duh,w=Math.min(p.w,LY.wide?118:96);return {x:p.x+(p.w-w)/2,y:LY.belt.y+LY.belt.h-12-h,w,h}}
+
+/* ---------- selection, targets and actions ---------- */
+function selKind(){if(!sel)return null;if(sel.src==='dock'){const it=G.dock.find(d=>d.id===sel.id);return it?it.k:null}const f=RS.findUnit(G,sel.id);return f?f.x.k:null}
+function check(ri,u){const k=selKind();if(!k)return {ok:false,why:''};return RS.canPlace(G,k,ri,u,sel.src==='rack'?sel.id:undefined)}
+function snapU(ri,raw){const k=selKind(),h=T[k].h;raw=Math.max(1,Math.min(RU-h+1,raw));if(check(ri,raw).ok)return raw;
+ for(let d=1;d<=3;d++){for(const u of [raw-d,raw+d])if(u>=1&&u+h-1<=RU&&check(ri,u).ok)return u}return raw}
+function selectDock(i){const it=G.dock[i];if(!it||!started||G.done)return;sel={src:'dock',id:it.id};const b=RS.bestSpot(G,it.k);
+ if(b){kb.ri=b.ri;kb.u=b.u}else kb.u=Math.max(1,Math.min(RU-T[it.k].h+1,kb.u));tgt={ri:kb.ri,u:kb.u};info()}
+function selectRack(id){const f=RS.findUnit(G,id);if(!f)return;sel={src:'rack',id};kb.ri=f.r.i;kb.u=f.x.u;tgt={ri:kb.ri,u:kb.u};info()}
+function clearSel(){sel=null;tgt=null;drag=null;status()}
+function commit(ri,u){if(!sel)return false;let r;const k=selKind(),from=selPos();
+ if(sel.src==='dock'){const di=G.dock.findIndex(d=>d.id===sel.id);if(di<0){clearSel();return false}r=RS.place(G,di,ri,u)}else r=RS.move(G,sel.id,ri,u);
+ if(r.ok){if(from&&!RM.matches)anim[r.x.id]={x:from.x,y:from.y,t:performance.now()};const id=sel.id;sel=null;tgt=null;lastIn=performance.now();status();return true}
+ say(`<span class="rd">Can't place there:</span> ${esc(r.why)}`);flashR[ri]={t:performance.now(),col:'#ff5d6c'};return false}
+function selPos(){if(!sel)return null;if(sel.src==='dock'){const i=G.dock.findIndex(d=>d.id===sel.id);if(i<0)return null;const p=dockItemRect(i,G.dock[i].k);return {x:p.x,y:p.y}}
+ const f=RS.findUnit(G,sel.id);if(!f)return null;const lr=LY.racks[f.r.i];return {x:lr.x+5,y:uy(f.x.u,T[f.x.k].h)}}
+function returnSel(){if(!G||!started||G.done)return;if(!sel||sel.src!=='dock'){say('Pick an item on the dock first, then Return sends it back to the vendor ($25).');return}
+ const di=G.dock.findIndex(d=>d.id===sel.id);if(di>=0)RS.ret(G,di);sel=null;tgt=null;lastIn=performance.now();status()}
+function toDock(){if(!sel||sel.src!=='rack')return;const r=RS.unrack(G,sel.id);if(!r.ok)say(esc(r.why));sel=null;tgt=null;status()}
+
+/* ---------- pointer ---------- */
+function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+const inR=(p,r,m=0)=>p[0]>=r.x-m&&p[0]<=r.x+r.w+m&&p[1]>=r.y-m&&p[1]<=r.y+r.h+m;
+function rackAt(p){if(!LY)return -1;for(let i=0;i<LY.racks.length;i++){const lr=LY.racks[i];if(p[0]>=lr.x-14&&p[0]<=lr.x+lr.w+14&&p[1]>=LY.top-60&&p[1]<=LY.yB+24)return i}return -1}
+function dockAt(p){for(let i=0;i<G.dock.length;i++){const r=dockItemRect(i,G.dock[i].k);if(inR(p,{x:r.x,y:r.y-14,w:r.w,h:r.h+26}))return i}return -1}
+function unitAtP(p,ri){const lr=LY.racks[ri];if(p[0]<lr.x-2||p[0]>lr.x+lr.w+2)return null;const u=Math.floor((LY.yB-p[1])/LY.uh)+1;return RS.unitAt(G.racks[ri],u)}
+function rawU(p){const h=T[selKind()].h;return Math.round((LY.yB-p[1])/LY.uh-h/2)+1}
+function aim(p){const ri=rackAt(p);if(ri<0||!selKind()){tgt=null;return}const u=snapU(ri,rawU(p));tgt={ri,u};kb.ri=ri;kb.u=u}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{if(!G||!LY||!started||G.done||paused)return;const p=pt(e);ptr=p;kb.on=false;lastIn=performance.now();
+ if(e.button===2){clearSel();return}
+ const di=dockAt(p);
+ if(di>=0){selectDock(di);drag={x:p[0],y:p[1],moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}aim(p);return}
+ const ri=rackAt(p);
+ if(ri>=0&&sel){aim(p);if(tgt){if(tgt.ri===ri&&sel.src==='rack'){const f=RS.findUnit(G,sel.id),un=unitAtP(p,ri);if(un&&un.id!==sel.id){selectRack(un.id);drag={x:p[0],y:p[1],moved:false};return}}commit(tgt.ri,tgt.u)}return}
+ if(ri>=0){const un=unitAtP(p,ri);if(un){selectRack(un.id);drag={x:p[0],y:p[1],moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}aim(p)}return}
+ if(sel&&inR(p,LY.bin)&&sel.src==='dock'){returnSel();return}
+ if(sel&&sel.src==='rack'&&(inR(p,LY.belt)||inR(p,LY.prev))){toDock();return}
+ clearSel()});
+cv.addEventListener('pointermove',e=>{if(!G||!LY)return;const p=pt(e);ptr=p;
+ if(drag&&Math.hypot(p[0]-drag.x,p[1]-drag.y)>6)drag.moved=true;
+ if(sel){kb.on=false;aim(p)}
+ hov=null;if(!sel){const ri=rackAt(p);if(ri>=0){const un=unitAtP(p,ri);hov=un?{u:un,ri}:p[1]<LY.top?{rack:ri}:null}else{const di=dockAt(p);if(di>=0)hov={d:G.dock[di]}}}
+ if(!sel)status()});
+cv.addEventListener('pointerup',e=>{if(!G||!drag)return;const p=pt(e),d=drag;drag=null;if(!d.moved){info();return}
+ if(sel&&sel.src==='dock'&&inR(p,LY.bin)){returnSel();return}
+ if(sel&&sel.src==='rack'&&inR(p,LY.belt)){toDock();return}
+ aim(p);if(tgt)commit(tgt.ri,tgt.u);else clearSel()});
+cv.addEventListener('pointerleave',()=>{ptr=null;hov=null;if(!drag)status()});
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+ if(scr!=='play'||!G)return;
+ if(e.target.closest&&e.target.closest('#gbar'))return;
+ if(!started){const b=e.target.closest&&e.target.closest('button');if(k==='Enter'&&!$('#ov').hidden&&(!b||b.dataset.o==='start')){e.preventDefault();start()}return}
+ if(G.done)return;
+ if(k==='p'||k==='P'){e.preventDefault();setPause(!paused);return}
+ if(k==='Escape'){e.preventDefault();if(sel){clearSel();return}setPause(!paused);return}
+ if(paused)return;
+ if(k==='r'||k==='R'){setPause(true);return}
+ lastIn=performance.now();
+ if(/^[1-9]$/.test(k)){const i=+k-1;if(G.dock[i]){selectDock(i);kb.on=true}else say(`Dock slot ${k} is empty`);e.preventDefault();return}
+ if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();kb.on=true;kb.ri=(kb.ri+(k==='ArrowLeft'?-1:1)+G.racks.length)%G.racks.length;
+  if(sel){const s=RS.suggest(G,selKind(),kb.ri,sel.src==='rack'?sel.id:undefined);if(s)kb.u=s.u;tgt={ri:kb.ri,u:kb.u}}info();return}
+ if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();kb.on=true;const h=sel?T[selKind()].h:1;kb.u=Math.max(1,Math.min(RU-h+1,kb.u+(k==='ArrowUp'?1:-1)*(e.shiftKey?5:1)));
+  if(sel)tgt={ri:kb.ri,u:kb.u};info();return}
+ if(k==='Enter'||k===' '){if(e.target.closest&&e.target.closest('button')&&!kb.on)return;e.preventDefault();kb.on=true;
+  if(sel){commit(kb.ri,kb.u)}else{const un=RS.unitAt(G.racks[kb.ri],kb.u);if(un)selectRack(un.id);else say('Pick something from the dock with 1–6 first')}return}
+ if(k==='Backspace'||k==='Delete'){e.preventDefault();if(sel&&sel.src==='rack')toDock();else returnSel();return}});
+
+/* ---------- status line ---------- */
+function say(m){sayMsg=m;sayT=performance.now()+2800;status()}
+const specs=k=>{const t=T[k];return `<b>${t.n}</b> · ${t.h}U · ${t.kw} kW draw = ${RS.btu(t.kw).toLocaleString('en-US')} BTU/h of heat · ${t.kg} kg${RS.heavy(k)?' (heavy: lower half)':''}${t.net?` · ${t.net} switch port${t.net>1?'s':''}`:k==='sw'?` · ${RS.PORTS} ports, reaches ${RS.REACH}U up and down`:' · keeps its rack running through power blips'}`};
+function info(){if(!sel){status();return}const k=selKind();if(!k){clearSel();return}let m=specs(k);
+ if(tgt){const c=check(tgt.ri,tgt.u);m+=c.ok?` · <span class="gr">fits in ${G.racks[tgt.ri].nm} at U${tgt.u}</span>`:` · <span class="rd">${esc(c.why)}</span>`}
+ sayT=0;$('#status').innerHTML=m}
+function status(){if(!G)return;const now=performance.now();if(now<sayT){$('#status').innerHTML=sayMsg;return}
+ if(sel){info();return}let m='';
+ if(hov&&hov.u){const x=hov.u,r=G.racks[hov.ri];m=specs(x.k)+(T[x.k].net?(x.on?` · <span class="gr">online via switch at U${x.sw}</span>`:x.link?' · <span class="rd">rebooting</span>':' · <span class="gd">no switch in reach</span>'):x.k==='sw'?` · ${r.sw.find(s=>s.u===x.u)?r.sw.find(s=>s.u===x.u).n:0} servers linked`:'')+' · drag to move'}
+ else if(hov&&hov.rack!=null){const r=G.racks[hov.rack];m=`<b>Rack ${r.nm}</b> · PDU ${r.kw.toFixed(2)} / ${r.pdu} kW (${Math.round(r.kw/r.pdu*100)}%, inspectors want under 80%) · cooling ${r.kw.toFixed(2)} / ${(r.cool*G.coolMul).toFixed(1)} kW · ${RS.holes(r)} U of gaps${r.ups?' · UPS backed':''}`}
+ else if(hov&&hov.d)m=specs(hov.d.k)+` · for ${esc(G.waves[hov.d.w].c)}`;
+ else if(!started)m='Read the briefing, then start the shift.';
+ else if(G.done)m='Shift over.';
+ else if(G.dock.length)m='Drag an item from the dock into a rack, or press 1–6 to pick it.';
+ else m='Dock clear. Watch the next truck.';
+ $('#status').innerHTML=m}
+
+/* ---------- beats: every one is shown in the log, the important ones as a toast too ---------- */
+const TOAST={order:'',warn:'warn',due:'warn',dock:'warn',event:'bad',fail:'bad',done:'good',online:'good',end:'good'};
+function pump(){if(!G)return;const now=performance.now();
+ while(bi<G.beats.length){const b=G.beats[bi++];
+  const li=document.createElement('li');li.className='k-'+b.kind;li.innerHTML=`<span class="t">${fmtT(b.t)}</span><b>${esc(b.text)}</b>`;const lg=$('#log');lg.prepend(li);while(lg.children.length>40)lg.lastChild.remove();
+  if(b.kind in TOAST&&!(b.kind==='end')){toast(b.text,TOAST[b.kind]);if(b.kind!=='online')say(esc(b.text))}
+  const d=b.d||{};
+  if(d.amt&&LY){const rs=d.racks&&d.racks.length?d.racks:[0];for(const ri of rs){const lr=LY.racks[ri];if(lr)fx.push({x:lr.x+lr.w/2,y:LY.top+40,txt:(d.amt>0?'+$':'−$')+Math.abs(Math.round(d.amt/rs.length)),col:d.amt>0?'#6ef2a0':'#ff5d6c',t:now})}}
+  if(d.racks&&(b.kind==='event'||b.kind==='done'))for(const ri of d.racks)flashR[ri]={t:now,col:b.kind==='done'?'#6ef2a0':'#ff5d6c'};
+  if(b.kind==='fail'||(b.kind==='dock'&&G.dock.length>=G.cap))shakeT=now;
+  if(b.kind==='online'&&d.ri!=null)flashR[d.ri]={t:now,col:'#a0e7e5'}}}
+const fmtT=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function toast(m,c){const el=$('#toast');el.textContent=m;el.className='toast '+(c||'');el.hidden=false;el.style.opacity=1;toastT=performance.now()+2600}
+
+/* ---------- side panels ---------- */
+function ui(force){const now=performance.now();if(!force&&now<uiT)return;uiT=now+120;if(!sel&&now>=sayT&&now%600<130)status();
+ const m=RS.money(G);$('#u-money').textContent=(m<0?'−$':'$')+Math.abs(m);
+ const n=G.dock.length;$('#u-dock').textContent=`${n} / ${G.cap}`;const db=$('#u-dockb');db.firstChild.style.width=(n/G.cap*100)+'%';db.className='bar'+(n>=G.cap?' bad':n>=G.cap-1?' warn':'');
+ const ni=RS.nextIn(G);$('#u-next').textContent=ni==null?'none':started?Math.max(0,ni).toFixed(1)+' s':'–';$('#u-next').className=ni!=null&&n>=G.cap?'rd':'';
+ $('#u-ord').textContent=`${G.st.done} / ${G.waves.length}`;
+ const open=G.waves.filter(w=>w.state!=='wait'),pend=G.waves.filter(w=>w.state==='wait');
+ $('#olist').innerHTML=(open.length?open.slice(-3).reverse().map(w=>{const left=w.due-G.t,span=w.due-w.A,pct=Math.max(0,Math.min(100,left/span*100));
+  return `<div class="oc ${w.rush?'rush':''} ${w.state==='done'?'done':''}"><div class="oh"><b>${esc(w.c)}</b>${w.rush?'<span class="tag">RUSH</span>':''}<span class="sp"></span><span class="gd">$${w.base}</span></div>
+  <div class="og">${RS.GOAL.filter(k=>w.goal[k]).map(k=>{const h=Math.min(w.goal[k],w.have[k]);return `<span class="${h>=w.goal[k]?'ok':''}"><span class="sw" style="background:${T[k].col}"></span>${T[k].s} ${h}/${w.goal[k]}</span>`}).join('')}</div>
+  ${w.state==='done'?`<small class="gr">Live · paid $${w.paid}${w.bonus?` + $${w.bonus} bonus`:''}</small>`:`<div class="due ${left<15?'late':''}"><i style="width:${pct}%"></i></div><small>${w.rush&&G.t<=w.rushBy?`rush bonus ends in ${Math.max(0,Math.ceil(w.rushBy-G.t))} s · `:''}due in ${Math.max(0,Math.ceil(left))} s</small>`}</div>`}).join(''):'<p class="dim" style="margin:6px 0 0;font-size:13px">The first customer calls in a moment.</p>')+
+  (pend.length?`<p class="dim" style="margin:8px 0 0;font-size:12.5px">${pend.length} more customer${pend.length>1?'s':''} booked · next call in ${Math.max(0,Math.ceil(pend[0].A-G.t))} s</p>`:'');
+ const ev=G.evs.filter(e=>e.s<4);
+ $('#elist').innerHTML=(ev.length?ev.map(e=>{const live=e.s===3,inS=Math.ceil(e.at-G.t);
+  const d=e.k==='heat'?'cooling −30% for 20 s':e.k==='insp'?'every PDU under 80%':'racks without a UPS reboot';
+  return `<div class="ev ${live?'live':e.s>=1?'soon':''}">${live?`<b class="rd">${RS.EVN[e.k]} now</b> · ${Math.ceil(e.at+e.dur-G.t)} s left`:`<b>${RS.EVN[e.k]}</b> ${e.s>=1?`in ${inS} s`:'later this shift'}`}<br><span class="dim">${d}</span></div>`}).join(''):'<div class="ev">All systems normal.</div>')+
+  `<div class="dim" style="font-size:12.5px;margin-top:8px">${G.racks.map(r=>`${r.nm}: <span class="${r.kw>r.pdu*.8?'gd':''}">${Math.round(r.kw/r.pdu*100)}% PDU</span>, <span class="${r.hot?'rd':r.kw>r.cool*G.coolMul*.75?'gd':''}">${Math.round(r.kw/(r.cool*G.coolMul)*100)}% cooling</span>${r.ups?', UPS':''}`).join('<br>')}</div>`}
+
+/* ---------- results ---------- */
+function results(){const r=G.res,L=G.L,rec=S.lv[L.id]||(S.lv[L.id]={st:0,best:0}),st=r.st;
+ if(r.pass){if(r.stars>rec.st)rec.st=r.stars;if(r.money>rec.best)rec.best=r.money;S.stats.wins++;if(r.money>S.stats.best)S.stats.best=r.money}else S.stats.fails++;
+ S.stats.racked+=st.racked;save();hdr();
+ const next=LI+1<RS.LEVELS.length&&RS.unlocked(S,LI+1);
+ overlay(`<div class="card" role="dialog" aria-label="Shift result"><h3 class="${r.pass?'gr':'rd'}">${r.pass?'Shift complete':'Shift failed'}</h3>
+  <div class="big" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3-r.stars)}</i></div>
+  ${r.pass?'':`<p class="dim" style="text-align:center">${r.why==='overflow'?'A truck arrived with the dock already full. Rack kit sooner, or return something you can\'t fit.':'A customer gave up waiting. All of their kit has to be racked and linked to a switch before the due time.'}</p>`}
+  <dl><dt>Customers live</dt><dd>${r.done} / ${r.total}</dd><dt>Hosting paid</dt><dd>$${st.paid}</dd>
+  <dt>Bonuses <span class="dim">(tidy ${st.tidy}, cool ${st.cool}, rush ${st.rush})</span></dt><dd class="gr">+$${st.bonus}</dd>
+  <dt>Fines <span class="dim">(heat, inspection, SLA)</span></dt><dd class="rd">−$${Math.round(st.fines)}</dd><dt>Restocking fees</dt><dd class="rd">−$${st.fees}</dd>
+  <dt><b>Earned</b> <span class="dim">(★★ $${r.s2}, ★★★ $${r.s3})</span></dt><dd><b>$${r.money}</b></dd><dt>Units racked</dt><dd>${st.racked}</dd></dl>
+  <div class="row"><button class="btn" data-o="levels">Levels</button><button class="btn ${next&&r.pass?'':'pri'}" data-o="retry">Retry</button>${next&&r.pass?`<button class="btn pri" data-o="next">Next level</button>`:''}</div></div>`);
+ $('#b-pause').innerHTML='<kbd>P</kbd>Pause';status()}
+
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){X.beginPath();X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath()}
+function led(x,y,col,blink,now){X.fillStyle=col;X.globalAlpha=blink&&!RM.matches?(.35+.65*(Math.sin(now/110)>0?1:0)):1;X.fillRect(x,y,3,3);X.globalAlpha=1}
+function unit(k,x,y,w,h,st,now){const t=T[k],c=t.col;// st: on | off | boot | idle
+ X.fillStyle=k==='gpu'?'#22180f':k==='ups'?'#1f1c0e':k==='sw'?'#0d1f21':'#151d26';rr(x,y,w,h,2);X.fill();
+ X.strokeStyle='rgba(255,255,255,.12)';X.lineWidth=1;X.stroke();
+ X.fillStyle=c;X.fillRect(x,y,3,h);// colour stripe
+ const lc=st==='on'?'#6ef2a0':st==='boot'?'#ff5d6c':st==='off'?'#ffcc4d':'#41505e';
+ if(k==='web'){X.fillStyle='#2a3644';for(let i=0;i<4;i++)X.fillRect(x+8+i*9,y+h/2-1.5,7,3);led(x+w-8,y+h/2-1.5,lc,st==='boot',now)}
+ else if(k==='sto'){X.fillStyle='#22303e';const n=Math.max(3,Math.floor((w-24)/10));for(let i=0;i<n;i++)for(let j=0;j<2;j++){X.fillRect(x+7+i*10,y+3+j*(h/2-1),8,h/2-4)}
+  if(st==='on'){X.fillStyle='#7fb8ff';for(let i=0;i<n;i++)if(Math.sin(now/180+i*1.7)>.4)X.fillRect(x+7+i*10+6,y+3,1.5,1.5)}led(x+w-8,y+3,lc,st==='boot',now)}
+ else if(k==='gpu'){X.strokeStyle='#4a3420';X.lineWidth=1;for(let i=y+4;i<y+h-3;i+=3){X.beginPath();X.moveTo(x+8,i);X.lineTo(x+w-26,i);X.stroke()}
+  const r=Math.min(h/2-3,8);X.strokeStyle=c;X.globalAlpha=.75;for(let i=0;i<2;i++){X.beginPath();X.arc(x+w-28+i*0+(i?0:0),y+h/2,r,0,6.283);X.stroke()}X.globalAlpha=1;
+  X.fillStyle=c;X.globalAlpha=st==='on'?.9:.4;X.fillRect(x+w-14,y+4,6,h-8);X.globalAlpha=1;led(x+w-6,y+3,lc,st==='boot',now)}
+ else if(k==='sw'){const n=Math.max(4,Math.floor((w-20)/6));for(let i=0;i<n;i++){X.fillStyle='#071012';X.fillRect(x+7+i*6,y+h/2-2,5,4);
+  if(Math.sin(now/90+i*2.3)>.2){X.fillStyle=c;X.fillRect(x+8+i*6,y+h/2-3,2,1)}}}
+ else if(k==='ups'){X.fillStyle='#0f1a10';X.fillRect(x+8,y+4,Math.min(30,w*.3),h-8);X.fillStyle=c;for(let i=0;i<4;i++)X.fillRect(x+11+i*6,y+h/2-2,4,5);
+  if(h>18){X.font=`bold ${Math.min(10,h*.35)}px ${FONT}`;X.fillStyle=c;X.textAlign='right';X.fillText('UPS',x+w-8,y+h/2+3)}led(x+w-6,y+3,'#6ef2a0',false,now)}}
+function draw(now){LY=lay();const L=LY,k=cv.width/W,sx=(shakeT&&now-shakeT<350&&!RM.matches)?Math.sin(now/22)*4*(1-(now-shakeT)/350):0;
+ X.setTransform(k,0,0,k,sx*k,0);X.fillStyle='#05070b';X.fillRect(-10,0,W+20,H);
+ // floor tiles
+ X.strokeStyle='#0e151d';X.lineWidth=1;for(let x=0;x<W;x+=40){X.beginPath();X.moveTo(x,0);X.lineTo(x,L.yB+30);X.stroke()}for(let y=8;y<L.yB+30;y+=40){X.beginPath();X.moveTo(0,y);X.lineTo(W,y);X.stroke()}
+ // cold aisle
+ X.fillStyle='#0a1a2a';X.fillRect(0,L.yB+8,W,18);X.fillStyle='#1d4f78';for(let x=6;x<W;x+=8)X.fillRect(x,L.yB+15,3,3);
+ X.font=`10px ${FONT}`;X.fillStyle='#4f8fc0';X.textAlign='left';X.fillText('COLD AISLE · perforated tiles · CRAC-1 ◂',8,L.yB+36);
+ const hk=selKind(),heat=G.coolMul<1;
+ for(let i=0;i<G.racks.length;i++)drawRack(i,now,hk);
+ if(heat&&!RM.matches){X.fillStyle=`rgba(255,80,60,${.05+.03*Math.sin(now/300)})`;X.fillRect(0,0,W,L.yB)}
+ if(heat){X.font=`bold 11px ${FONT}`;X.fillStyle='#ff7a6b';X.textAlign='right';X.fillText('HOT AISLE · CRAC-2 OFFLINE',W-8,L.yB+36)}
+ drawDock(now);
+ // floating money
+ const keep=[];for(const f of fx){const a=(now-f.t)/1400;if(a>=1)continue;keep.push(f);X.globalAlpha=1-a;X.fillStyle=f.col;X.font=`bold 15px ${FONT}`;X.textAlign='center';X.fillText(f.txt,f.x,f.y-(RM.matches?0:a*30));X.globalAlpha=1}fx=keep;
+ // dragged item follows the pointer when not over a rack
+ if(sel&&drag&&drag.moved&&ptr&&!tgt){const kk=selKind();if(kk){const h=T[kk].h*L.uh,w=L.racks[0].w-10;X.globalAlpha=.7;unit(kk,ptr[0]-w/2,ptr[1]-h/2,w,h,'idle',now);X.globalAlpha=1}}
+ }
+function drawRack(i,now,hk){const L=LY,lr=LY.racks[i],r=G.racks[i],x=lr.x,w=lr.w,yT=L.top,yB=L.yB,uh=L.uh;
+ // header: name, PDU bar, cooling bar
+ X.textAlign='left';X.font=`bold 12px ${FONT}`;X.fillStyle=(kb.on&&kb.ri===i)||(tgt&&tgt.ri===i)?'#a0e7e5':'#d6e2ee';X.fillText('RACK '+r.nm+(r.ups?'  ⚡UPS':''),x-6,14);
+ const bar=(y,v,max,mark,col,lab)=>{X.font=`10px ${FONT}`;X.fillStyle='#7d8fa3';X.textAlign='left';X.fillText(lab,x-6,y-3);X.fillStyle='#16202b';X.fillRect(x-6,y,w+12,5);
+  X.fillStyle=col;X.fillRect(x-6,y,(w+12)*Math.min(1,v/max),5);X.fillStyle='#d6e2ee';X.fillRect(x-6+(w+12)*mark,y-2,1.5,9)};
+ const pr=r.kw/r.pdu;bar(30,r.kw,r.pdu,.8,pr>.8?'#ffcc4d':'#a0e7e5',`PDU ${r.kw.toFixed(1)}/${r.pdu} kW`);
+ const cl=r.cool*G.coolMul,cr=r.kw/cl;bar(52,r.kw,cl,.75,r.hot?'#ff5d6c':cr>.75?'#ffcc4d':'#5fb0ff',`HEAT ${r.kw.toFixed(1)}/${+cl.toFixed(1)} kW`);
+ // exhaust glow above the rack: hot air leaves the back and rises
+ const q=Math.min(1.3,r.kw/cl);if(q>.05){const gr=X.createLinearGradient(0,yT-6,0,yT-16);gr.addColorStop(0,`rgba(255,${r.hot?60:120},60,${(r.hot&&!RM.matches?.35+.25*Math.sin(now/150):.12+q*.25)})`);gr.addColorStop(1,'rgba(255,80,60,0)');X.fillStyle=gr;X.fillRect(x-6,yT-16,w+12,10)}
+ // frame and rails
+ X.fillStyle='#0a0f15';X.fillRect(x-6,yT-4,w+12,yB-yT+8);X.strokeStyle=r.hot?'#ff5d6c':'#26313d';X.lineWidth=r.hot?2:1.2;X.strokeRect(x-6,yT-4,w+12,yB-yT+8);
+ X.fillStyle='#141c25';X.fillRect(x-4,yT,3,yB-yT);X.fillRect(x+w+1,yT,3,yB-yT);
+ X.fillStyle='#0f151c';for(let u=1;u<=RU;u++){const y=yB-u*uh;X.fillRect(x+1,y+uh/2-.5,w-2,1)}
+ X.font=`9px ${FONT}`;X.fillStyle='#4a5a6b';X.textAlign='right';for(let u=1;u<=RU;u++)if(u===1||u%5===0)X.fillText(u,x-8,yB-(u-1)*uh-uh/2+3);
+ // heavy line at U21
+ const hy=yB-RS.HALF*uh;X.strokeStyle=hk&&RS.heavy(hk)?'rgba(255,169,77,.8)':'rgba(255,169,77,.22)';X.setLineDash([4,4]);X.beginPath();X.moveTo(x-6,hy);X.lineTo(x+w+6,hy);X.stroke();X.setLineDash([]);
+ if(hk&&RS.heavy(hk)){X.fillStyle='rgba(255,93,108,.07)';X.fillRect(x,yT,w,hy-yT)}
+ // switch reach brackets when placing a server, or hovering a switch
+ const showReach=(hk&&T[hk].net)||hk==='sw'||(hov&&hov.u&&hov.u.k==='sw'&&hov.ri===i);
+ if(showReach)for(const s of r.sw||[]){const a=Math.max(1,s.u-RS.REACH),b=Math.min(RU,s.u+RS.REACH);X.strokeStyle='rgba(160,231,229,.55)';X.lineWidth=2;
+  X.beginPath();X.moveTo(x+w+8,yB-(a-1)*uh);X.lineTo(x+w+11,yB-(a-1)*uh);X.lineTo(x+w+11,yB-b*uh);X.lineTo(x+w+8,yB-b*uh);X.stroke()}
+ // units
+ for(const u of r.units){if(sel&&sel.src==='rack'&&sel.id===u.id&&tgt)X.globalAlpha=.3;
+  let ux=x,uyv=uy(u.u,T[u.k].h);const a=anim[u.id];if(a){const p=Math.min(1,(now-a.t)/200),e=1-(1-p)*(1-p);ux=a.x+(x-a.x)*e;uyv=a.y+(uyv-a.y)*e;if(p>=1)delete anim[u.id]}
+  const st=!T[u.k].net?'on':u.on?'on':u.link?'boot':'off';unit(u.k,ux+1,uyv+.5,w-2,T[u.k].h*uh-1,st,now);X.globalAlpha=1;
+  if(hov&&hov.u===u){X.strokeStyle='#fff';X.globalAlpha=.5;X.lineWidth=1.5;X.strokeRect(x,uyv,w,T[u.k].h*uh);X.globalAlpha=1}}
+ const fr=flashR[i];if(fr){const a=(now-fr.t)/600;if(a<1){X.strokeStyle=fr.col;X.globalAlpha=1-a;X.lineWidth=3;X.strokeRect(x-8-a*6,yT-6-a*6,w+16+a*12,yB-yT+12+a*12);X.globalAlpha=1}else delete flashR[i]}
+ // keyboard cursor
+ if(kb.on&&kb.ri===i&&!sel){const y=uy(kb.u,1);X.strokeStyle='#a0e7e5';X.lineWidth=1.5;X.strokeRect(x-2,y,w+4,uh)}
+ // ghost
+ if(sel&&tgt&&tgt.ri===i){const kk=selKind();if(kk){const h=T[kk].h,c=check(i,tgt.u),y=uy(tgt.u,h);X.globalAlpha=.6;unit(kk,x+1,y,w-2,h*uh,'idle',now);X.globalAlpha=1;
+  X.strokeStyle=c.ok?'#6ef2a0':'#ff5d6c';X.lineWidth=2;X.strokeRect(x-1,y-1,w+2,h*uh+2);
+  X.font=`bold 10px ${FONT}`;X.textAlign='left';const lab=c.ok?`U${tgt.u}${T[kk].net?(RS.wouldLink(G,kk,i,tgt.u,sel.src==='rack'?sel.id:0)?' · link':' · no switch'):''}`:`✕ ${c.sh}`;const tw=X.measureText(lab).width+8;const lx=Math.min(x+w-tw,x+2),ly=y-13<yT?y+h*uh+1:y-13;
+  X.fillStyle=c.ok?'#0d2b1c':'#3a0f15';X.fillRect(lx,ly,tw,12);X.fillStyle=c.ok?'#6ef2a0':'#ff8a95';X.fillText(lab,lx+4,ly+9)}}}
+function drawDock(now){const L=LY,b=L.belt,n=G.dock.length,full=n>=G.cap,near=n>=G.cap-1;
+ // preview: next trucks
+ const p=L.prev;X.fillStyle='#0b1118';rr(p.x,p.y,p.w,p.h,6);X.fill();X.strokeStyle='#1f2d3a';X.lineWidth=1;X.stroke();
+ const ni=RS.nextIn(G),pv=RS.preview(G,3);X.textAlign='left';X.font=`bold 10px ${FONT}`;X.fillStyle='#7d8fa3';X.fillText('NEXT TRUCK',p.x+8,p.y+14);
+ X.font=`bold 13px ${FONT}`;X.fillStyle=ni!=null&&full?'#ff5d6c':ni!=null&&ni<1.5?'#ffcc4d':'#d6e2ee';X.fillText(ni==null?'no more today':started?`in ${Math.max(0,ni).toFixed(1)} s`:'ready',p.x+8,p.y+(L.wide?30:32));
+ if(L.wide){pv.forEach((s,j)=>{const y=p.y+38+j*12;X.fillStyle=T[s.k].col;X.globalAlpha=j?.6:1;X.fillRect(p.x+8,y,8,8);X.font=`10px ${FONT}`;X.fillStyle='#b8c6d4';X.fillText(`${T[s.k].h}U ${T[s.k].s}`,p.x+20,y+8);X.globalAlpha=1})}
+ else{pv.forEach((s,j)=>{const x=p.x+150+j*110;X.fillStyle=T[s.k].col;X.globalAlpha=j?.6:1;X.fillRect(x,p.y+16,9,9);X.font=`11px ${FONT}`;X.fillStyle='#b8c6d4';X.fillText(`${T[s.k].h}U ${T[s.k].s}`,x+13,p.y+25);X.globalAlpha=1})}
+ // belt
+ X.fillStyle='#0b1118';rr(b.x,b.y,b.w,b.h,6);X.fill();
+ X.strokeStyle=full?`rgba(255,93,108,${RM.matches?1:.6+.4*Math.sin(now/90)})`:near?'#ffcc4d':'#1f2d3a';X.lineWidth=full||near?2:1;X.stroke();
+ const by=b.y+b.h-10;X.fillStyle='#17212c';X.fillRect(b.x+4,by,b.w-8,6);X.fillStyle='#2b3a49';for(let x=b.x+6+(beltPh%12);x<b.x+b.w-6;x+=12)X.fillRect(x,by+1,6,4);
+ X.font=`bold 10px ${FONT}`;X.textAlign='left';X.fillStyle='#7d8fa3';X.fillText('DELIVERY DOCK',b.x+8,b.y+12);
+ const sw=b.w/G.cap;for(let i=0;i<G.cap;i++){const x=b.x+i*sw;if(i){X.strokeStyle='#16202a';X.beginPath();X.moveTo(x,b.y+18);X.lineTo(x,by-2);X.stroke()}
+  X.fillStyle=i<n?'#d6e2ee':'#3a4856';X.font=`10px ${FONT}`;X.textAlign='right';X.fillText(i+1,x+sw-6,b.y+12)}
+ let moving=false;
+ G.dock.forEach((it,i)=>{const r=dockItemRect(i,it.k);let x=dxs[it.id];if(x==null)x=b.x-r.w;const nx=RM.matches?r.x:x+(r.x-x)*.16;if(Math.abs(nx-r.x)>.5)moving=true;dxs[it.id]=Math.abs(nx-r.x)<.5?r.x:nx;
+  const isSel=sel&&sel.src==='dock'&&sel.id===it.id;X.globalAlpha=isSel&&tgt?.35:1;unit(it.k,dxs[it.id],r.y,r.w,r.h,'idle',now);X.globalAlpha=1;
+  if(isSel){X.strokeStyle='#a0e7e5';X.lineWidth=2;X.strokeRect(dxs[it.id]-2,r.y-2,r.w+4,r.h+4)}
+  X.font=`10px ${FONT}`;X.textAlign='left';X.fillStyle=T[it.k].col;X.fillText(`${T[it.k].h}U ${T[it.k].s}`,dxs[it.id],r.y-3)});
+ if(moving&&!RM.matches)beltPh+=.8;
+ for(const id in dxs)if(!G.dock.some(d=>String(d.id)===id))delete dxs[id];
+ if(full){X.font=`bold 12px ${FONT}`;X.fillStyle='#ff5d6c';X.textAlign='center';X.fillText(ni!=null?`DOCK FULL · truck in ${Math.max(0,ni).toFixed(1)} s`:'DOCK FULL',b.x+b.w/2,b.y+12)}
+ // return bin
+ const bn=L.bin,hot=sel&&sel.src==='dock';X.setLineDash([4,4]);X.strokeStyle=hot?'#ffa94d':'#2b3a49';X.lineWidth=1.5;rr(bn.x,bn.y,bn.w,bn.h,6);X.stroke();X.setLineDash([]);
+ X.textAlign='center';X.font=`bold 10px ${FONT}`;X.fillStyle=hot?'#ffa94d':'#5d6e80';X.fillText('RETURN',bn.x+bn.w/2,bn.y+bn.h/2-2);X.font=`10px ${FONT}`;X.fillText(`−$${RS.FEE}`,bn.x+bn.w/2,bn.y+bn.h/2+11)}
+
+/* ---------- loop ---------- */
+function frame(now){const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(G.run){acc+=dt;let n=0;while(acc>=RS.TICK&&n<10){RS.step(G,RS.TICK);acc-=RS.TICK;n++}}else acc=0;
+  if(sel&&!selKind())clearSel();
+  draw(now);pump();ui();
+  if(toastT&&now>toastT){toastT=0;$('#toast').hidden=true}
+  if(sayT&&now>sayT){sayT=0;status()}
+  if(started&&G.run&&G.dock.length&&!sel&&now-lastIn>15000&&now>hintAt){hintAt=now+15000;const it=G.dock[0],b=RS.bestSpot(G,it.k);
+   say(b?`Tip: the ${T[it.k].n.toLowerCase()} in slot 1 fits in rack ${G.racks[b.ri].nm} at U${b.u}. Press 1, then Enter.`:`Tip: nothing fits the ${T[it.k].n.toLowerCase()} right now. Move kit around, or return it.`)}
+  if(G.done&&!shown){shown=true;sel=null;tgt=null;setTimeout(results,RM.matches?0:700)}}
+ requestAnimationFrame(frame)}
+addEventListener('beforeunload',save);
+go('levels');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='rackstack',NAME='Rack & Stack',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

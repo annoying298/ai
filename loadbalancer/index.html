@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['loadbalancer']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Load Balancer</title>
+<meta name="claude:search" content="A real-time arcade game where you are the load balancer in front of a web service. Glowing requests stream in from the left and you route them to servers on the right, switching targets, picking round robin or least connections, using sticky sessions and rate limiting, rebooting crashed servers and buying more during viral spikes, DDoS floods and memory leaks. Ten days with uptime and p95 latency targets, star ratings, an endless on-call mode, drawn on a dark animated canvas.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#9cff57;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d;--or:#ffb347;--pri:#16260b;--prink:#e6ffd4}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#3c8a00;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800;--or:#b35a00;--pri:#e5f5d6;--prink:#245200}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.stars{color:var(--gd);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;touch-action:manipulation}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.lv:focus-visible,.sv:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:var(--pri);border-color:var(--ac);color:var(--prink)}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn.warn{border-color:var(--rd);color:var(--rd)}
+kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.btn kbd{margin-right:6px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}.cy{color:var(--cy)}.or{color:var(--or)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+/* menu */
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(28px,6vw,52px);letter-spacing:.2em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(156,255,87,.35);margin:0 0 6px;padding-left:.2em}
+:root[data-mode=light] .hero .logo{text-shadow:none}
+.hero p{max-width:660px;margin:8px auto;color:var(--dim)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:18px 0}
+.lv{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:104px}
+.lv:hover:not(:disabled){border-color:var(--ac)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .no{font-size:12px;color:var(--dim);letter-spacing:.1em}
+.lv .nm{font-weight:700}
+.lv .tg{font-size:12.5px;color:var(--cy)}
+.lv .st{color:var(--gd);letter-spacing:.15em;margin-top:auto;display:flex;justify-content:space-between;gap:6px}
+.lv .st i{font-style:normal;color:var(--line)}
+.lv .st small{letter-spacing:0;color:var(--dim)}
+.lv.endless{border-style:dashed}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+details.box{margin-top:12px}
+details summary{cursor:pointer;color:var(--ac);letter-spacing:.08em}
+details dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:6px 14px;margin:12px 0 0;font-size:14px}
+details dt{color:var(--ink);font-weight:700}details dd{margin:0;color:var(--dim)}
+@media (max-width:520px){details dl{grid-template-columns:1fr}details dd{margin-bottom:6px}}
+/* play */
+.hud{display:grid;grid-template-columns:repeat(6,auto);gap:8px 18px;align-items:end;margin:0 auto 10px;max-width:960px}
+.hud div{display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud b{font-size:17px;white-space:nowrap}
+.bar{width:100%;min-width:90px;height:6px;background:var(--pane2);border-radius:3px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);width:0}
+@media (max-width:700px){.hud{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px}.hud b{font-size:15px}.hud small{letter-spacing:.06em}}
+.wrap{position:relative;max-width:960px;margin:0 auto}
+canvas{display:block;width:100%;aspect-ratio:8/5;background:#05080a;border:1px solid var(--line);border-radius:10px;touch-action:manipulation;cursor:pointer}
+.srvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;max-width:960px;margin:8px auto 0}
+.sv{background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:6px 9px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:1px;font-size:12.5px;touch-action:manipulation}
+.sv .top{display:flex;gap:6px;align-items:center;font-weight:700}
+.sv .top em{font-style:normal;font-weight:400;margin-left:auto;font-size:11.5px}
+.sv .row{display:flex;gap:8px;color:var(--dim)}
+.sv.sel{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.sv.bad{border-color:var(--rd)}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;max-width:960px;margin:8px auto 0}
+.ctl .sep{width:1px;align-self:stretch;background:var(--line);margin:0 3px}
+.log{max-width:960px;margin:8px auto 0;font-size:13.5px;min-height:5.6em;padding:8px 12px;background:var(--pane);border:1px solid var(--line);border-radius:8px}
+.log p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log p:not(:first-child){opacity:.6}
+.log p:first-child{animation:lbnew .7s ease-out}
+@keyframes lbnew{from{background:rgba(156,255,87,.18)}to{background:transparent}}
+.log time{color:var(--dim);margin-right:8px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,6,8,.74);border-radius:10px;padding:12px;overflow:auto}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:18px 22px;max-width:520px;width:100%;text-align:center}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov p{margin:6px 0;font-size:14px;text-align:left}
+.ov .new{color:var(--ac);font-size:13.5px}
+.ov .big{font-size:34px;color:var(--gd);letter-spacing:.2em;margin:4px 0 6px}
+.ov .big i{font-style:normal;color:var(--line)}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:3px 14px;text-align:left;margin:10px 0 14px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.ov .tgt{font-size:13px;color:var(--dim);text-align:center}
+@media (max-width:600px){.ov .card{padding:12px 14px}.ov p{font-size:12.5px;margin:4px 0}.ov h3{font-size:14px}.ov .big{font-size:26px}.ov dl{font-size:12.5px;margin:6px 0 8px}
+ .ov{position:fixed;inset:0;z-index:50;border-radius:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.log p:first-child{animation:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>LOAD BALANCER</h1>
+ <button class="btn sm" id="b-days" hidden>Days</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+ <span class="stars" id="h-stars" title="Stars earned">★ 0</span>
+</header>
+<main>
+ <section id="s-menu">
+  <div class="hero"><div class="logo">LOAD BALANCER</div>
+   <p>You sit between the internet and the servers. Every request passes through you, and you decide where it goes. Keep the site fast and up through lunch rushes, viral posts, leaky deploys and botnets.</p></div>
+  <div class="lvls" id="lvls"></div>
+  <div class="how">
+   <div class="box"><h2>Route</h2><p>Requests fly in from the left: small pale <b>page views</b>, green <b>API calls</b> and big orange <b>video encodes</b>. Pick the target server with <b>1</b>–<b>6</b> or a click. Later you unlock <b>round robin</b>, <b>least connections</b> and more.</p></div>
+   <div class="box"><h2>Keep them alive</h2><p>A server with a long queue runs <b>hot</b>, slows down, then <b>crashes</b>. Press <b>R</b> to reboot it. Watch for warnings: spikes, botnets and memory leaks always announce themselves a few seconds early.</p></div>
+   <div class="box"><h2>Hit the targets</h2><p>Each day has an <b>uptime</b> goal (share of requests answered) and a <b>p95 latency</b> goal (95% of requests faster than this). Dropped and slow requests cost reputation. At zero, users give up on you.</p></div>
+  </div>
+  <details class="box"><summary>What you will learn</summary>
+   <dl>
+    <dt>Load balancer</dt><dd>A server that receives all incoming requests and spreads them across a pool of backend servers, so no single machine is overwhelmed.</dd>
+    <dt>Round robin</dt><dd>Hand requests to each server in turn. Simple and even by count, but blind to how heavy each request is.</dd>
+    <dt>Least connections</dt><dd>Send each request to the server with the fewest open connections. Busy or slow servers hold connections longer, so they get less new work.</dd>
+    <dt>Health checks</dt><dd>The balancer pings each server every second or so and stops sending traffic to one that fails. Until the next check, a dead server still gets some requests.</dd>
+    <dt>Sticky sessions</dt><dd>Send a logged-in user back to the server that holds their session in memory. Saves work, but makes load less even and a crash logs those users out.</dd>
+    <dt>Draining</dt><dd>Take a server out of rotation gracefully: no new requests, let current ones finish, then do maintenance.</dd>
+    <dt>Autoscaling</dt><dd>Add servers when load rises. New servers need time to boot (a cold start), so scale before the peak.</dd>
+    <dt>Rate limiting</dt><dd>Cap how many requests one IP address may send per second and answer the rest with 429 Too Many Requests. Blunts floods, but many users behind one shared IP can be caught too.</dd>
+    <dt>p95 latency</dt><dd>The 95th percentile: 95% of requests finished faster than this. Averages hide the slow tail; percentiles show it.</dd>
+   </dl>
+  </details>
+ </section>
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small id="u-day">Day 1</small><b id="u-t">0 s</b><span class="bar"><i id="u-tb"></i></span></div>
+   <div><small>Reputation</small><b id="u-rep">100</b><span class="bar"><i id="u-repb"></i></span></div>
+   <div><small>Uptime</small><b id="u-up">–</b></div>
+   <div><small>p95 latency</small><b id="u-p95">–</b></div>
+   <div><small>Score</small><b id="u-sc" class="gd">0</b></div>
+   <div><small>Credits</small><b id="u-cr" class="ac">0</b></div>
+  </div>
+  <div class="wrap" id="wrap"><canvas id="cv" width="960" height="600" aria-label="Load balancer view: requests on the left, the balancer in the middle, servers on the right"></canvas><div class="ov" id="ov" hidden></div></div>
+  <div class="srvs" id="srvs"></div>
+  <div class="ctl" id="ctl"></div>
+  <div class="log" id="log" aria-live="polite"></div>
+ </section>
+</main>
+
+<script id="core">
+/* ---------- rules and simulation: no page access, so node can test it ---------- */
+const LB=(()=>{
+const KEY='loadbalancer.save.v1',TICK=1/30,CORES=3,QMAX=12,MAXSRV=6,HC=1.2,T_IN=.6,T_OUT=.35,BOOT=4,REBOOT=3,COLD=5,DRAIN_MAX=3,LIMR=2,LIMB=4,POOL=60,HOT=80;
+/* w = CPU-seconds of work, slo = slower than this counts as slow */
+const TY={s:{n:'page view',w:.15,slo:.8,pts:10,cr:.1,rep:1},a:{n:'API call',w:.45,slo:1.5,pts:25,cr:.25,rep:1.4},v:{n:'video encode',w:3,slo:15,pts:80,cr:.8,rep:2.5}};
+const UNL={manual:0,rr:1,lc:2,drain:2,buy:3,sticky:5,limit:7};
+const FEATN={rr:'Round robin',lc:'Least connections',drain:'Drain',buy:'Autoscale',sticky:'Sticky sessions',limit:'Rate limiting'};
+const MODEN={manual:'Manual',rr:'Round robin',lc:'Least connections'};
+const STREAK=[[0,1],[40,1.5],[120,2],[250,2.5],[400,3]];
+const PH=[[0,'Early morning',.7],[.18,'Morning rush',1],[.4,'Lunch peak',1.3],[.58,'Afternoon lull',.85],[.76,'Evening peak',1.25],[.92,'Late night',.75]];
+const DAYS=[
+ {id:'d1',n:'Launch day',tag:'Manual routing',T:75,srv:2,base:12,mix:[.7,.3,0],t1:.92,lat:.75,t3:.99,ev:[],
+  brief:'Your site goes live today. Every request reaches you, the <b>load balancer</b>, and you choose which server handles it. In <b>Manual</b> mode everything goes to the target server. Press <kbd>1</kbd> or <kbd>2</kbd> (or tap a server) to switch. A server with a long queue gets hot and slow, then crashes. Keep both busy, neither swamped.'},
+ {id:'d2',n:'Taking turns',tag:'Round robin',T:90,srv:3,base:10,mix:[.62,.32,.06],t1:.93,lat:.9,t3:.99,ev:[],
+  brief:'<b>Round robin</b> (<kbd>W</kbd>) hands requests to each server in turn: 1, 2, 3, 1, 2, 3. It is fair by count but blind to cost: a <b>video encode</b> (big orange dot) is twenty times the work of a page view. Balancers also run <b>health checks</b>, so automatic modes skip a crashed server once the next check notices. Manual mode never does.'},
+ {id:'d3',n:'Busy signals',tag:'Least connections',T:90,srv:3,base:11,mix:[.6,.32,.08],t1:.93,lat:.7,t3:.99,ev:[{k:'viral',t:56,dur:12,mul:1.6,warn:6}],
+  brief:'<b>Least connections</b> (<kbd>E</kbd>) sends each request to the server with the fewest open connections, working plus waiting. A slow server holds its connections longer, so it gets less new work. New tool: <b>Drain</b> (<kbd>D</kbd>) takes the selected server out of rotation so it can cool off. Press it again to bring it back.'},
+ {id:'d4',n:'Scale out',tag:'Autoscaling',T:100,srv:3,base:12,mix:[.58,.32,.1],cr:40,t1:.93,lat:.7,t3:.99,ev:[{k:'viral',t:30,dur:12,mul:1.5,warn:6},{k:'viral',t:72,dur:16,mul:1.9,warn:7}],
+  brief:'Answered requests earn <b>credits</b>. Spend them on extra servers with <kbd>B</kbd>. A new server needs a few seconds to boot (a <b>cold start</b>), so scale out <i>before</i> a spike arrives, not in the middle of it. Extra servers last until the end of the day.'},
+ {id:'d5',n:'Heat wave',tag:'Thermal throttling',T:100,srv:3,base:12,heat:1.15,mix:[.58,.32,.1],cr:40,t1:.93,lat:.7,t3:.99,ev:[{k:'viral',t:60,dur:14,mul:1.8,warn:6}],
+  brief:'The datacenter cooling is struggling, so every server runs hot. A CPU above 80° <b>throttles</b>: it slows down to protect itself, so its queue grows, so it gets hotter still. Spread the load, drain hot servers early and add capacity before they reach 100°.'},
+ {id:'d6',n:'Logged in',tag:'Sticky sessions',T:100,srv:3,base:12,mix:[.5,.42,.08],login:.75,cr:40,t1:.93,lat:.7,t3:.99,ev:[{k:'viral',t:62,dur:14,mul:1.8,warn:6}],
+  brief:'Requests with a blue ring come from logged-in users. Their <b>session</b> lives in one server\'s memory. When another server gets their request it must rebuild the session from the database: almost twice the work. <b>Sticky sessions</b> (<kbd>S</kbd>) send each user back to the same server. The catch: load gets less even, and a crash logs those users out. Big sites often keep sessions in a shared store instead.'},
+ {id:'d7',n:'Memory leak',tag:'Restarts',T:105,srv:4,base:15,mix:[.55,.37,.08],login:.5,cr:40,t1:.93,lat:.7,t3:.99,ev:[{k:'leak',t:12,sv:1,rate:2.4},{k:'viral',t:64,dur:14,mul:1.8,warn:6},{k:'hotfix',t:90}],
+  brief:'This morning\'s deploy has a <b>memory leak</b>: one server slowly fills its RAM, gets sluggish as it starts swapping to disk, then crashes when memory runs out. <kbd>R</kbd> restarts the selected server: the balancer <b>drains</b> it first (no new requests, current ones finish), then it reboots with clean memory. Until the hotfix ships, the leak comes back.'},
+ {id:'d8',n:'Botnet',tag:'Rate limiting',T:110,srv:4,base:15,mix:[.58,.34,.08],cr:40,t1:.93,lat:.7,t3:.99,ev:[{k:'ddos',t:30,dur:15,rate:45,warn:5},{k:'viral',t:64,dur:10,mul:1.6,warn:6},{k:'ddos',t:86,dur:16,rate:55,warn:5}],
+  brief:'A <b>DDoS</b> attack floods you with fake requests (red) from a few infected machines. <b>Rate limiting</b> (<kbd>L</kbd>) lets each IP address send only 2 requests a second and answers the rest with <b>429 Too Many Requests</b> before they reach a server. Careful: a whole campus behind one shared IP looks busy too, so switch the limiter off when the attack ends.'},
+ {id:'d9',n:'Black Friday',tag:'Everything at once',T:120,srv:4,base:15,mix:[.56,.36,.08],login:.5,cr:50,t1:.92,lat:.75,t3:.985,ev:[{k:'viral',t:25,dur:14,mul:1.9,warn:6},{k:'leak',t:40,sv:2,rate:2.2},{k:'ddos',t:62,dur:15,rate:55,warn:5},{k:'viral',t:92,dur:15,mul:1.8,warn:7},{k:'hotfix',t:102}],
+  brief:'The biggest shopping day of the year: viral spikes, a leaky deploy and a botnet, all in one shift. Use everything you have learned.'},
+ {id:'d10',n:'Launch week',tag:'Final exam',T:120,srv:4,base:15,heat:1.05,mix:[.56,.36,.08],login:.55,cr:50,t1:.92,lat:.75,t3:.985,ev:[{k:'ddos',t:18,dur:14,rate:55,warn:5},{k:'viral',t:30,dur:14,mul:1.7,warn:7},{k:'leak',t:50,sv:0,rate:2.6},{k:'ddos',t:78,dur:16,rate:65,warn:5},{k:'viral',t:98,dur:15,mul:1.9,warn:7},{k:'hotfix',t:108}],
+  brief:'A product launch, a warm datacenter and an angry botnet. Keep the site up.'},
+];
+const ENDLESS={id:'oncall',n:'On call',tag:'Endless',T:Infinity,srv:3,base:11,mix:[.56,.34,.1],login:.5,cr:60,t1:0,lat:.7,t3:1,ev:[],
+ brief:'No end time. Traffic keeps growing, and something goes wrong every half minute. Every tool is unlocked. Your shift ends when reputation hits zero. How long can you keep the pager quiet?'};
+
+function rng(seed){let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const dayOf=di=>di<0?ENDLESS:DAYS[di];
+const has=(g,f)=>g.di<0||g.di>=UNL[f];
+function mkSrv(g,id,boot){return {id,name:'srv-'+(id+1),state:boot?'boot':'up',bootT:boot?g.t+boot:0,bootLen:boot||0,cold:!!boot,q:[],act:[],pend:0,heat:24,mem:8,leak:0,out:false,downAt:-9,drainT:0,served:0,wH:0,wQ:0,wM:0,wT:-9}}
+function newGame(di,seed){const D=dayOf(di);
+ const g={di,D,t:0,seed:seed||1,rnd:rng(seed||1),run:false,done:false,started:false,srv:[],mode:'manual',target:0,sticky:false,limit:false,rr:0,
+  reqs:[],acc:0,bacc:0,burst:[],evq:D.ev.map(e=>Object.assign({},e)).sort((a,b)=>a.t-b.t),viral:null,ddos:null,heatEv:null,heatMul:D.heat||1,
+  home:{},tb:{},beats:[],bq:[],fx:[],lastBeat:0,micro:null,phase:-1,phAnn:-1,nextRand:30,sec:0,secN:0,rps:0,
+  st:{served:0,drop:0,slow:0,rej:0,botIn:0,botBlk:0,crash:0,miss:0,hit:0,score:0,earned:0,peak:0,vip:0,vipLost:0,spawned:0},
+  credits:D.cr||0,bought:0,rep:100,streak:0,mult:1,lats:[],res:null,rid:0};
+ for(let i=0;i<D.srv;i++)g.srv.push(mkSrv(g,i,0));return g}
+function beat(g,kind,text){const b={t:Math.round(g.t*100)/100,kind,text};g.beats.push(b);g.bq.push(b);g.lastBeat=g.t}
+function start(g){if(g.done)return;g.run=true;if(g.started)return;g.started=true;
+ beat(g,'day',g.di<0?'On call: the pager is yours. Good luck.':`Day ${g.di+1} begins: ${PH[0][1].toLowerCase()} traffic`);
+ if(g.di>0)for(const f in UNL)if(UNL[f]===g.di)beat(g,'unlock',`New: ${FEATN[f]}`)}
+
+/* traffic shape: phases of the day, smoothed over 4 s */
+function phaseAt(g,t){const fin=g.D.T!==Infinity,P=fin?g.D.T:120,c=fin?0:Math.floor(t/P),x=t-c*P;let i=0;for(let k=0;k<PH.length;k++)if(x>=PH[k][0]*P)i=k;
+ return {i,key:c*10+i,start:c*P+PH[i][0]*P,next:i+1<PH.length?c*P+PH[i+1][0]*P:(fin?Infinity:(c+1)*P),ni:(i+1)%PH.length}}
+function phaseMul(g,t){const p=phaseAt(g,t),cur=PH[p.i][2];if(p.start===0)return cur;const prev=PH[(p.i+PH.length-1)%PH.length][2];return prev+(cur-prev)*Math.min(1,(t-p.start)/4)}
+function lam(g){return g.D.base*phaseMul(g,g.t)*(g.viral?g.viral.mul:1)*(g.di<0?1+g.t/240:1)}
+function phases(g){const t=g.t,p=phaseAt(g,t);
+ if(p.key!==g.phase){if(g.phase!==-1){const prev=PH[(p.i+PH.length-1)%PH.length][2];beat(g,'wave',`${PH[p.i][1]}: traffic ${PH[p.i][2]>prev?'climbing':'easing off'}`)}g.phase=p.key}
+ if(p.next-t<=4&&g.phAnn!==p.key&&p.next<g.D.T-1){g.phAnn=p.key;beat(g,'wave',`${PH[p.ni][1]} in 4 s`)}
+ if(t>=g.D.T-3&&!g.endAnn){g.endAnn=1;beat(g,'clock','Shift ends in 3 s: hold the line')}}
+
+/* scripted and random incidents */
+const EVTXT={viral:['A post about us is trending: viral spike in','Viral spike! Traffic ×','The viral spike is fading'],
+ ddos:['Botnet chatter detected: DDoS in','DDoS! Bots are flooding you with','The DDoS has stopped'],
+ heat:['A cooling unit is failing in','Cooling failure: servers run hotter','Cooling is back to normal']};
+function events(g){const t=g.t;
+ if(g.di<0&&t>=g.nextRand){const r=g.rnd(),at=t+8;let e;
+  if(r<.34)e={k:'viral',t:at,dur:12+g.rnd()*6,mul:1.5+g.rnd()*.5+Math.min(.5,t/600),warn:7};
+  else if(r<.6)e={k:'ddos',t:at,dur:12+g.rnd()*6,rate:40+g.rnd()*30+Math.min(30,t/12),warn:6};
+  else if(r<.82){e={k:'leak',t:at-6,sv:Math.floor(g.rnd()*g.srv.length),rate:2.4+g.rnd()};g.evq.push({k:'hotfix',t:at+38})}
+  else e={k:'heat',t:at,dur:18,mul:1.2,warn:6};
+  g.evq.push(e);g.evq.sort((a,b)=>a.t-b.t);g.nextRand=t+24+g.rnd()*12}
+ for(const e of g.evq){
+  if(e.warn&&!e.w&&t>=e.t-e.warn){e.w=1;beat(g,'warn',`${EVTXT[e.k][0]} ${Math.round(e.t-t)} s`)}
+  if(!e.s&&t>=e.t){e.s=1;
+   if(e.k==='viral'){g.viral=e;beat(g,'event',EVTXT.viral[1]+e.mul.toFixed(1))}
+   else if(e.k==='ddos'){g.ddos=e;beat(g,'event',`${EVTXT.ddos[1]} ${Math.round(e.rate)} requests a second`)}
+   else if(e.k==='heat'){g.heatEv=e;g.heatMul=(g.D.heat||1)*e.mul;beat(g,'event',EVTXT.heat[1])}
+   else if(e.k==='leak'){const s=g.srv[Math.min(e.sv,g.srv.length-1)];s.leak=e.rate;beat(g,'event',`Bad deploy on ${s.name}: its memory is leaking`)}
+   else if(e.k==='hotfix'){let any=false;for(const s of g.srv){if(s.leak)any=true;s.leak=0}if(any)beat(g,'event','Hotfix deployed: the memory leak is fixed')}}
+  if(e.s===1&&e.dur&&t>=e.t+e.dur){e.s=2;
+   if(e.k==='viral'&&g.viral===e){g.viral=null;beat(g,'event',EVTXT.viral[2])}
+   else if(e.k==='ddos'&&g.ddos===e){g.ddos=null;beat(g,'event',EVTXT.ddos[2]+(g.limit?'. You can switch the limiter off.':''))}
+   else if(e.k==='heat'&&g.heatEv===e){g.heatEv=null;g.heatMul=g.D.heat||1;beat(g,'event',EVTXT.heat[2])}}}
+ if(g.evq.length>40)g.evq=g.evq.filter(e=>e.s!==2&&!(e.s&&!e.dur))}
+/* incoming countdowns, for the page to draw */
+function countdowns(g){return g.evq.filter(e=>e.w&&!e.s).map(e=>({k:e.k,left:e.t-g.t,warn:e.warn}))}
+
+/* small traffic events, announced 2 s ahead, so the shift always has something coming */
+const MICRO={
+ news:['Newsletter goes out in 2 s: a burst of page views','Newsletter readers are clicking in'],
+ push:['App push notification in 2 s: a burst of API calls','App users are opening the notification'],
+ vip:['A big customer is about to check out (gold)','Big customer\'s checkout is here: answer it fast'],
+ batch:['A creator is uploading a video batch in 2 s','Video batch arriving: heavy encodes'],
+ login:['Login rush in 2 s: users signing in','Logged-in users are arriving'],
+ crawler:['A search engine crawler visits in 2 s','The crawler is reading every page']};
+function director(g){const t=g.t,D=g.D;
+ if(g.micro){if(t>=g.micro.at){const k=g.micro.k,b=D.base,R=g.rnd;let list=[];
+   if(k==='news')list=Array.from({length:Math.round(6+b*.45)},()=>['s',{}]);
+   else if(k==='push')list=Array.from({length:Math.round(4+b*.25)},()=>['a',{}]);
+   else if(k==='vip')list=[['a',{vip:1}]];
+   else if(k==='batch')list=Array.from({length:2+Math.floor(R()*2)},()=>['v',{}]);
+   else if(k==='login')list=Array.from({length:Math.round(4+b*.25)},()=>['a',{uid:1+Math.floor(R()*POOL)}]);
+   else if(k==='crawler')list=Array.from({length:Math.round(6+b*.3)},()=>['s',{}]);
+   const span=k==='crawler'?4:1.4;list.forEach((x,i)=>g.burst.push({at:t+i*span/list.length,ty:x[0],o:x[1]}));
+   beat(g,'burst',MICRO[k][1]);g.micro=null}return}
+ if(t-g.lastBeat>=3.4&&t<D.T-3){const w=[['news',3],['push',3],['vip',2]];if(D.mix[2])w.push(['batch',2]);if(D.login)w.push(['login',3]);if(g.di<0||g.di>=2)w.push(['crawler',1.5]);
+  let sum=w.reduce((a,x)=>a+x[1],0),r=g.rnd()*sum,k=w[0][0];for(const x of w){if((r-=x[1])<0){k=x[0];break}}
+  g.micro={k,at:t+2};beat(g,'heads',MICRO[k][0])}}
+
+function poisson(R,m){if(m>20)return Math.max(0,Math.round(m+Math.sqrt(m)*(R()+R()+R()-1.5)*2));let L=Math.exp(-m),k=0,p=1;do{k++;p*=R()}while(p>L);return k-1}
+function pickType(g){const m=g.D.mix,r=g.rnd()*(m[0]+m[1]+m[2]);return r<m[0]?'s':r<m[0]+m[1]?'a':'v'}
+function spawn(g,ty,o){o=o||{};const R=g.rnd,r={id:++g.rid,ty,born:g.t,ph:0,t0:g.t,y:R(),bot:!!o.bot,vip:!!o.vip,uid:o.uid||0,ip:null,sv:-1,rem:0,arr:0,miss:false};
+ if(r.bot)r.ip='bot'+Math.floor(R()*4);else{if(!r.uid&&ty==='a'&&g.D.login&&R()<g.D.login)r.uid=1+Math.floor(R()*POOL);if(R()<.08)r.ip='campus';g.st.spawned++;g.secN++}
+ g.reqs.push(r);return r}
+function traffic(g,dt){const t=g.t,R=g.rnd;
+ for(let n=poisson(R,lam(g)*dt);n>0;n--)spawn(g,pickType(g));
+ if(g.ddos)for(let n=poisson(R,g.ddos.rate*dt);n>0;n--)spawn(g,'a',{bot:1});
+ while(g.burst.length&&g.burst[0].at<=t){const b=g.burst.shift();spawn(g,b.ty,b.o)}
+ const s=Math.floor(t);if(s!==g.sec){g.rps=g.secN/Math.max(1e-9,s-g.sec);if(g.rps>g.st.peak)g.st.peak=g.rps;g.sec=s;g.secN=0}}
+
+/* the balancer's decision for one request: a server index, -1 for none healthy, -2 for rate limited */
+const healthy=(g,s)=>!s.out&&(s.state==='up'||(s.state==='down'&&g.t<s.downAt+HC));
+function route(g,r){const t=g.t;
+ if(g.limit&&r.ip){const b=g.tb[r.ip]||(g.tb[r.ip]={k:LIMB,t});b.k=Math.min(LIMB,b.k+(t-b.t)*LIMR);b.t=t;if(b.k<1)return -2;b.k--}
+ if(g.mode==='manual')return g.target;
+ if(g.sticky&&r.uid&&g.home[r.uid]!=null){const s=g.srv[g.home[r.uid]];if(s&&healthy(g,s))return s.id}
+ const n=g.srv.length;let best=-1,bc=1e9;
+ for(let i=0;i<n;i++){const s=g.srv[(g.rr+i)%n];if(!healthy(g,s))continue;if(g.mode==='rr'){best=s.id;break}const c=s.act.length+s.q.length+s.pend;if(c<bc){bc=c;best=s.id}}
+ if(best>=0)g.rr=(best+1)%n;return best}
+function loseStreak(g){if(g.mult>1)beat(g,'streak',`Streak broken at ${g.streak}: score back to ×1`);g.streak=0;g.mult=1}
+function drop(g,r,sv,why){if(r.bot){g.fx.push({k:'bdrop',sv});return}const S=g.st;S.drop++;g.rep-=TY[r.ty].rep*.8*(r.vip?5:1);loseStreak(g);g.fx.push({k:'drop',sv,why,ty:r.ty});
+ if(r.vip){S.vipLost++;beat(g,'vip',`Lost the big customer's checkout (${why})`)}}
+function arriveSrv(g,r,s){if(!s||s.state!=='up'){drop(g,r,s?s.id:-1,s?(s.state==='down'?'server down':'server restarting'):'no server');return}
+ if(s.q.length>=QMAX){drop(g,r,s.id,'queue full');return}
+ if(r.bot)g.st.botIn++;
+ r.rem=TY[r.ty].w;
+ if(r.uid){const h=g.home[r.uid];if(h!=null&&h!==s.id){r.rem*=1.8;r.miss=true;g.st.miss++;g.fx.push({k:'miss',sv:s.id})}else if(h===s.id)g.st.hit++;g.home[r.uid]=s.id}
+ r.arr=g.t;r.ph=2;s.q.push(r)}
+function complete(g,r,s){const S=g.st,lat=g.t-r.arr,T=TY[r.ty];s.served++;if(r.bot)return;
+ const slow=lat>T.slo;S.served++;if(r.ty!=='v')g.lats.push(lat);g.credits+=T.cr*(r.vip?8:1);S.earned+=T.cr*(r.vip?8:1);
+ if(slow){S.slow++;g.rep-=T.rep*.25*(r.vip?4:1);loseStreak(g)}
+ else{g.streak++;g.rep=Math.min(100,g.rep+.06);for(const [n,m] of STREAK)if(g.streak===n&&n>0){g.mult=m;beat(g,'streak',`${n} fast answers in a row: score ×${m}`)}}
+ const pts=Math.round(T.pts*(r.vip?6:1)*(slow?.5:g.mult));S.score+=pts;g.fx.push({k:'done',sv:s.id,ty:r.ty,pts,vip:r.vip,slow});
+ if(r.vip){S.vip++;beat(g,'vip',slow?`Big customer served, but slowly (${Math.round(lat*1000)} ms)`:`Big customer served in ${Math.round(lat*1000)} ms: +${pts}`)}}
+function crash(g,s,why){s.state='down';s.downAt=g.t;g.st.crash++;for(const r of s.act.concat(s.q))drop(g,r,s.id,'crash');s.act=[];s.q=[];
+ for(const u in g.home)if(g.home[u]===s.id)delete g.home[u];beat(g,'crash',`${s.name} crashed: ${why}! Select it and press R to reboot`);g.fx.push({k:'crash',sv:s.id})}
+function servers(g,dt){const t=g.t;
+ for(const s of g.srv){
+  if(s.state==='boot'||s.state==='down'){s.heat+=(22-s.heat)*(1-Math.exp(-dt/4));
+   if(s.state==='boot'&&t>=s.bootT){s.state='up';s.mem=8;s.wH=s.wQ=s.wM=0;beat(g,s.cold?'scale':'boot',s.cold?`${s.name} is online and taking traffic`:`${s.name} rebooted and is healthy again`);s.cold=false}continue}
+  let sp=1;if(s.heat>HOT)sp*=1-Math.min(1,(s.heat-HOT)/20)*.5;if(s.mem>75)sp*=Math.max(.3,1-(s.mem-75)/25*.7);
+  while(s.act.length<CORES&&s.q.length)s.act.push(s.q.shift());
+  const fin=[];for(const r of s.act){r.rem-=sp*dt;if(r.rem<=0)fin.push(r)}
+  if(fin.length){s.act=s.act.filter(r=>r.rem>0);for(const r of fin)complete(g,r,s);while(s.act.length<CORES&&s.q.length)s.act.push(s.q.shift())}
+  const util=s.act.length/CORES,pr=s.q.length/QMAX,tgt=22+g.heatMul*(util*45+pr*40);s.heat+=(tgt-s.heat)*(1-Math.exp(-dt/8));
+  if(s.leak)s.mem=Math.min(100,s.mem+s.leak*dt*(.6+util*.8));
+  if(s.heat>=HOT&&!s.wH&&t-s.wT>2){s.wH=1;s.wT=t;beat(g,'warn',`${s.name} is overheating: thermal throttling slows it down`)}else if(s.heat<62)s.wH=0;
+  if(s.q.length>=QMAX*.75&&!s.wQ&&t-s.wT>2){s.wQ=1;s.wT=t;beat(g,'warn',`${s.name}'s queue is almost full`)}else if(s.q.length<QMAX*.3)s.wQ=0;
+  if(s.mem>=70&&s.wM<1){s.wM=1;beat(g,'warn',`${s.name} memory at 70%: restart it soon`)}else if(s.mem>=90&&s.wM<2){s.wM=2;beat(g,'warn',`${s.name} memory at 90%: it is about to run out`)}
+  if(s.heat>=100)crash(g,s,'it overheated');else if(s.mem>=100)crash(g,s,'it ran out of memory');
+  else if(s.state==='drain'&&((!s.q.length&&!s.act.length)||t>=s.drainT)){for(const r of s.act.concat(s.q))drop(g,r,s.id,'restart');s.act=[];s.q=[];
+   for(const u in g.home)if(g.home[u]===s.id)delete g.home[u];s.state='boot';s.bootT=t+REBOOT;s.bootLen=REBOOT}}}
+function step(g,dt){if(!g.run||g.done)return;g.t+=dt;const t=g.t;
+ phases(g);events(g);director(g);traffic(g,dt);
+ const keep=[];
+ for(const r of g.reqs){
+  if(r.ph===0&&t>=r.t0+T_IN){const v=route(g,r);
+   if(v===-2){if(r.bot)g.st.botBlk++;else{g.st.rej++;g.rep-=.5;loseStreak(g)}g.fx.push({k:'rej',y:r.y,bot:r.bot});continue}
+   if(v<0){drop(g,r,-1,'no healthy server');continue}
+   r.ph=1;r.t0=t;r.sv=v;g.srv[v].pend++}
+  if(r.ph===1&&t>=r.t0+T_OUT){const s=g.srv[r.sv];s.pend--;arriveSrv(g,r,s);continue}
+  keep.push(r)}
+ g.reqs=keep;servers(g,dt);
+ if(g.rep<=0){g.rep=0;finish(g,'rep')}else if(t>=g.D.T)finish(g,'time')}
+
+/* player actions */
+function setTarget(g,i){if(!(i>=0&&i<g.srv.length))return {ok:false,why:'No such server'};g.target=i;return {ok:true}}
+function setMode(g,m){if(!MODEN[m])return {ok:false,why:''};if(!has(g,m))return {ok:false,why:`${MODEN[m]} unlocks on day ${UNL[m]+1}`};g.mode=m;return {ok:true}}
+function toggle(g,f){if(f!=='sticky'&&f!=='limit')return {ok:false,why:''};if(!has(g,f))return {ok:false,why:`${FEATN[f]} unlocks on day ${UNL[f]+1}`};g[f]=!g[f];return {ok:true,on:g[f]}}
+function reboot(g,i){const s=g.srv[i];if(!s)return {ok:false,why:'No such server'};
+ if(s.state==='down'){s.state='boot';s.bootT=g.t+BOOT;s.bootLen=BOOT;return {ok:true,how:'boot'}}
+ if(s.state==='up'){s.state='drain';s.drainT=g.t+DRAIN_MAX;return {ok:true,how:'drain'}}
+ return {ok:false,why:`${s.name} is already ${s.state==='boot'?'booting':'restarting'}`}}
+function drain(g,i){const s=g.srv[i];if(!s)return {ok:false,why:'No such server'};if(!has(g,'drain'))return {ok:false,why:`Drain unlocks on day ${UNL.drain+1}`};s.out=!s.out;return {ok:true,on:s.out}}
+const buyCost=g=>60+40*g.bought;
+function buy(g){if(!has(g,'buy'))return {ok:false,why:`Autoscale unlocks on day ${UNL.buy+1}`};if(g.srv.length>=MAXSRV)return {ok:false,why:`The rack is full (${MAXSRV} servers)`};
+ const c=buyCost(g);if(g.credits<c)return {ok:false,why:`Needs ${c} credits`};g.credits-=c;g.bought++;g.srv.push(mkSrv(g,g.srv.length,COLD));return {ok:true,cost:c}}
+
+/* results */
+function pct(a,p){if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(p*b.length))]}
+const uptime=g=>{const S=g.st,n=S.served+S.drop+S.rej;return n?S.served/n:1};
+function finish(g,why){if(g.done)return g.res;g.done=true;g.run=false;const D=g.D,S=g.st,up=uptime(g),p95=pct(g.lats,.95);
+ let pass,stars=0,text;
+ if(g.di<0){pass=true;text=`You kept the site up for ${Math.floor(g.t)} s`}
+ else{pass=why!=='rep'&&up>=D.t1-1e-9;if(pass)stars=1+(p95<=D.lat+1e-9?1:0)+(p95<=D.lat+1e-9&&up>=D.t3-1e-9?1:0);
+  text=why==='rep'?'Reputation hit zero: users gave up on the site.':pass?'':`Uptime ${(up*100).toFixed(1)}%, needed ${(D.t1*100).toFixed(0)}%.`}
+ const bonus=pass?Math.floor(g.credits)*10:0;g.res={pass,stars,up,p95,score:S.score+bonus,bonus,why:text,time:g.t,served:S.served,drop:S.drop,slow:S.slow,rej:S.rej,crash:S.crash,botBlk:S.botBlk,botIn:S.botIn,peak:S.peak,miss:S.miss,hit:S.hit,vip:S.vip,earned:S.earned};return g.res}
+
+/* saving */
+const newSave=()=>({v:1,days:{},endless:{best:0,time:0},set:{},stats:{runs:0,wins:0,served:0,crashes:0,best:0,stars:0,oncall:0}});
+const nn=x=>{x=+x;return Number.isFinite(x)&&x>0?Math.floor(x):0};
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ if(s.days&&typeof s.days==='object'&&!Array.isArray(s.days))for(const D of DAYS){const r=s.days[D.id];if(r&&typeof r==='object')d.days[D.id]={st:Math.min(3,nn(r.st)),best:nn(r.best)}}
+ if(s.endless&&typeof s.endless==='object'){d.endless.best=nn(s.endless.best);d.endless.time=nn(s.endless.time)}
+ if(s.stats&&typeof s.stats==='object')for(const k in d.stats)d.stats[k]=nn(s.stats[k]);
+ d.stats.stars=totalStars(d);d.stats.oncall=d.endless.best;return d}
+const starsOf=(s,i)=>(s.days[DAYS[i].id]||{}).st||0;
+const unlocked=(s,i)=>i<0?starsOf(s,DAYS.length-1)>0:i===0||starsOf(s,i-1)>0;
+const totalStars=s=>DAYS.reduce((a,D,i)=>a+starsOf(s,i),0);
+/* store a finished day; returns whether it was a new best */
+function record(s,g){const r=g.res,st=s.stats;st.runs++;if(r.pass&&g.di>=0)st.wins++;st.served+=r.served;st.crashes+=r.crash;let best=false;
+ if(g.di<0){if(r.score>s.endless.best){s.endless.best=r.score;best=true}s.endless.time=Math.max(s.endless.time,Math.floor(r.time))}
+ else{const id=DAYS[g.di].id,x=s.days[id]||(s.days[id]={st:0,best:0});if(r.stars>x.st)x.st=r.stars;if(r.pass&&r.score>x.best){x.best=r.score;best=true}}
+ st.stars=totalStars(s);st.oncall=s.endless.best;st.best=Math.max(st.best,r.score);return best}
+return {KEY,TICK,CORES,QMAX,MAXSRV,HOT,T_IN,T_OUT,TY,UNL,FEATN,MODEN,PH,DAYS,ENDLESS,STREAK,rng,dayOf,has,newGame,beat,start,step,phaseAt,lam,countdowns,
+ setTarget,setMode,toggle,reboot,drain,buyCost,buy,pct,uptime,finish,newSave,fix,starsOf,unlocked,totalStars,record}})();
+if(typeof module!=='undefined')module.exports=LB;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=LB.fix(JSON.parse(localStorage.getItem(LB.KEY)))}catch(e){S=LB.newSave()}
+const save=()=>{try{localStorage.setItem(LB.KEY,JSON.stringify(S))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const cv=$('#cv'),g=cv.getContext('2d'),W=960;let H=600;
+let G=null,DI=0,scr='menu',ovMode=null,paused=false,acc=0,last=0,parts=[],flashes=[],shake=0,logs=[],nSrv=-1,uiT=0,p95Live=0,p95T=0,newBest=false;
+const COL={s:'#d8f0ff',a:'#9cff57',v:'#ffb347',vip:'#ffd84d',bot:'#ff4d6d',uid:'#56c8ff'};
+const fmt=n=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':String(Math.round(n));
+
+/* ---------- menu ---------- */
+function go(id){scr=id;$('#s-menu').hidden=id!=='menu';$('#s-play').hidden=id!=='play';$('#b-days').hidden=id!=='play';if(id==='menu'){paused=false;drawMenu()}hdr()}
+function hdr(){$('#h-stars').textContent='★ '+LB.totalStars(S)+' / '+LB.DAYS.length*3}
+function drawMenu(){const cards=LB.DAYS.map((D,i)=>{const st=LB.starsOf(S,i),ok=LB.unlocked(S,i),rec=S.days[D.id];
+  return `<button class="lv" data-day="${i}" ${ok?'':'disabled'} aria-label="Day ${i+1}: ${esc(D.n)}, ${esc(D.tag)}${ok?`, ${st} of 3 stars`:', locked'}"><span class="no">DAY ${i+1}</span><span class="nm">${esc(D.n)}</span><span class="tg">${esc(D.tag)}</span>
+   <span class="st">${ok?'<span>'+'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i></span>'+(rec&&rec.best?`<small>best ${fmt(rec.best)}</small>`:''):'<span class="dim" style="letter-spacing:0">locked</span>'}</span></button>`});
+ const eok=LB.unlocked(S,-1);
+ cards.push(`<button class="lv endless" data-day="-1" ${eok?'':'disabled'} aria-label="On call, endless mode${eok?'':', locked until day 10 is cleared'}"><span class="no">ENDLESS</span><span class="nm">On call</span><span class="tg">Survive as long as you can</span>
+  <span class="st">${eok?`<small>best ${fmt(S.endless.best)} · ${S.endless.time} s</small>`:'<span class="dim" style="letter-spacing:0">clear day 10</span>'}</span></button>`);
+ $('#lvls').innerHTML=cards.join('')}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b&&!b.disabled)openDay(+b.dataset.day)});
+$('#b-days').onclick=()=>{if(G&&G.started&&!G.done&&!confirm('Leave this shift? Progress on it is lost.'))return;G=null;go('menu')};
+
+/* ---------- a day ---------- */
+function openDay(di){DI=di;G=LB.newGame(di,(Math.random()*2**31)|0);parts=[];flashes=[];logs=[];nSrv=-1;paused=false;p95Live=0;newBest=false;acc=0;
+ $('#log').innerHTML='';go('play');ctl();srvs();hud();intro()}
+function targets(D){return `★ uptime ≥ ${(D.t1*100).toFixed(0)}% · ★★ also p95 ≤ ${Math.round(D.lat*1000)} ms · ★★★ also uptime ≥ ${(D.t3*100).toFixed(1)}%`}
+function intro(){const D=G.D,di=G.di,news=di>0?Object.keys(LB.UNL).filter(f=>LB.UNL[f]===di).map(f=>LB.FEATN[f]):[];
+ ovMode='intro';$('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Day briefing"><h3 class="ac">${di<0?'On call':'Day '+(di+1)+' · '+esc(D.n)}</h3>
+  ${news.length?`<p class="new">New: ${news.join(', ')}</p>`:''}<p>${D.brief}</p>
+  <p class="tgt">${di<0?`Best so far: ${fmt(S.endless.best)} points`:targets(D)}</p>
+  <div class="row"><button class="btn" data-o="menu">Days</button><button class="btn pri" data-o="start"><kbd>Space</kbd>Start shift</button></div></div>`;
+ $('#ov').hidden=false;$('#ov [data-o="start"]').focus()}
+function begin(){$('#ov').hidden=true;ovMode=null;paused=false;LB.start(G);ctl()}
+function setPause(p){if(!G||G.done||!G.started||ovMode==='intro')return;paused=p;G.run=!p;
+ if(p){ovMode='pause';$('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Paused"><h3 class="gd">Paused</h3><p class="tgt">Requests wait politely while you think.</p>
+  <div class="row"><button class="btn" data-o="menu">Quit to days</button><button class="btn" data-o="retry">Restart day</button><button class="btn pri" data-o="resume"><kbd>P</kbd>Resume</button></div></div>`;$('#ov').hidden=false;$('#ov [data-o="resume"]').focus()}
+ else{$('#ov').hidden=true;ovMode=null}ctl()}
+function results(){const r=G.res,D=G.D,di=G.di;newBest=LB.record(S,G);save();hdr();ovMode='result';
+ const next=di>=0&&di+1<LB.DAYS.length&&LB.unlocked(S,di+1),eok=di===LB.DAYS.length-1&&LB.unlocked(S,-1);
+ const ok=r.pass,ttl=di<0?'Shift over':ok?'Day complete':'Site went down';
+ $('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Day result"><h3 class="${di<0||ok?'gr':'rd'}">${ttl}</h3>
+  ${di<0?`<div class="big" style="letter-spacing:.05em">${fmt(r.score)}</div>`:`<div class="big" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3-r.stars)}</i></div>`}
+  ${r.why?`<p class="tgt">${esc(r.why)}</p>`:''}${newBest?'<p class="tgt gd">New best score!</p>':''}
+  <dl><dt>Uptime</dt><dd>${(r.up*100).toFixed(2)}%${di>=0?` <span class="dim">(★ ${(D.t1*100).toFixed(0)}%)</span>`:''}</dd>
+  <dt>p95 latency</dt><dd>${Math.round(r.p95*1000)} ms${di>=0?` <span class="dim">(★★ ${Math.round(D.lat*1000)})</span>`:''}</dd>
+  <dt>Answered / dropped / slow</dt><dd>${r.served} / <span class="${r.drop?'rd':''}">${r.drop}</span> / ${r.slow}</dd>
+  ${r.rej||r.botBlk?`<dt>429s: bots / real users</dt><dd>${r.botBlk} / <span class="${r.rej?'rd':''}">${r.rej}</span></dd>`:''}
+  ${r.hit+r.miss?`<dt>Session hits / misses</dt><dd>${r.hit} / ${r.miss}</dd>`:''}
+  <dt>Crashes</dt><dd class="${r.crash?'rd':''}">${r.crash}</dd><dt>Peak traffic</dt><dd>${Math.round(r.peak)} req/s</dd>
+  ${r.bonus?`<dt>Unspent credits bonus</dt><dd>${fmt(r.bonus)}</dd>`:''}<dt>Score</dt><dd class="gd">${fmt(r.score)}</dd></dl>
+  <div class="row"><button class="btn" data-o="menu">Days</button><button class="btn ${next||eok?'':'pri'}" data-o="retry"><kbd>R</kbd>Retry</button>${next?`<button class="btn pri" data-o="next"><kbd>Space</kbd>Next day</button>`:''}${eok?`<button class="btn pri" data-o="endless">Go on call</button>`:''}</div></div>`;
+ $('#ov').hidden=false;const f=$('#ov .pri');f&&f.focus();ctl()}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='start')begin();else if(o==='resume')setPause(false);else if(o==='retry')openDay(DI);else if(o==='next')openDay(DI+1);else if(o==='endless')openDay(-1);else if(o==='menu'){G=null;go('menu')}});
+
+/* ---------- controls ---------- */
+function ctl(){if(!G)return;const h=f=>LB.has(G,f),m=G.mode,b=[];
+ const mb=(k,id,key)=>`<button class="btn sm ${m===id?'on':''}" data-a="mode" data-v="${id}" aria-pressed="${m===id}" title="${LB.MODEN[id]} routing"><kbd>${key}</kbd>${k}</button>`;
+ b.push(mb('Manual','manual','Q'));if(h('rr'))b.push(mb('Round robin','rr','W'));if(h('lc'))b.push(mb('Least conn','lc','E'));
+ if(h('sticky'))b.push(`<button class="btn sm ${G.sticky?'on':''}" data-a="sticky" aria-pressed="${G.sticky}" title="Send logged-in users back to their session's server"><kbd>S</kbd>Sticky</button>`);
+ if(h('limit'))b.push(`<button class="btn sm ${G.limit?'on':''} ${G.ddos&&!G.limit?'warn':''}" data-a="limit" aria-pressed="${G.limit}" title="Allow each IP 2 requests a second"><kbd>L</kbd>Rate limit</button>`);
+ b.push('<span class="sep"></span>');
+ const s=G.srv[G.target];
+ b.push(`<button class="btn sm ${s&&s.state==='down'?'warn':''}" data-a="reboot" title="Reboot a crashed server, or drain and restart a running one"><kbd>R</kbd>${s&&s.state==='down'?'Reboot':'Restart'} ${s?s.name:''}</button>`);
+ if(h('drain'))b.push(`<button class="btn sm ${s&&s.out?'on':''}" data-a="drain" aria-pressed="${!!(s&&s.out)}" title="Take the selected server out of rotation, or put it back"><kbd>D</kbd>Drain</button>`);
+ if(h('buy'))b.push(`<button class="btn sm" data-a="buy" ${G.srv.length>=LB.MAXSRV||G.credits<LB.buyCost(G)?'disabled':''} title="Add a server (boots in 5 s)"><kbd>B</kbd>Buy server · ${LB.buyCost(G)}</button>`);
+ b.push('<span class="sep"></span>');
+ b.push(`<button class="btn sm" data-a="pause" ${!G.started||G.done?'disabled':''}><kbd>P</kbd>${paused?'Resume':'Pause'}</button>`);
+ const html=b.join('');if(html!==ctlHtml){ctlHtml=html;const a=document.activeElement,box=$('#ctl'),had=a&&box.contains(a)?[a.dataset.a,a.dataset.v]:null;box.innerHTML=html;
+  if(had){const f=[...box.querySelectorAll('[data-a]')].find(x=>x.dataset.a===had[0]&&x.dataset.v===had[1]);f&&f.focus()}}}
+let ctlHtml='';
+$('#ctl').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset.v)});
+function act(a,v){if(!G||G.done)return;let r;
+ if(a==='mode'){r=LB.setMode(G,v);if(r.ok)say(`Routing: ${LB.MODEN[v]}`)}
+ else if(a==='sticky'||a==='limit'){r=LB.toggle(G,a);if(r.ok)say(`${LB.FEATN[a]} ${r.on?'on':'off'}`)}
+ else if(a==='reboot'){r=LB.reboot(G,G.target);if(r.ok)say(r.how==='boot'?`Rebooting ${G.srv[G.target].name}…`:`Draining ${G.srv[G.target].name}, then restarting`)}
+ else if(a==='drain'){r=LB.drain(G,G.target);if(r.ok)say(`${G.srv[G.target].name} ${r.on?'out of rotation (draining)':'back in rotation'}`)}
+ else if(a==='buy'){r=LB.buy(G);if(r.ok){say(`Bought a server for ${r.cost} credits. Booting…`);srvs()}}
+ else if(a==='pause'){setPause(!paused);return}
+ if(r&&!r.ok&&r.why)say(r.why);ctl();srvs()}
+function pick(i){if(!G||G.done)return;const r=LB.setTarget(G,i);if(r.ok){ctl();srvs()}}
+
+/* server buttons below the canvas: readable on phones and by screen readers */
+function stTxt(s){return s.state==='down'?'CRASHED':s.state==='boot'?(s.cold?'BOOTING':'REBOOTING'):s.state==='drain'?'RESTARTING':s.out?'DRAINED':s.heat>=LB.HOT?'HOT':'UP'}
+function srvs(){if(!G)return;const box=$('#srvs');
+ if(nSrv!==G.srv.length){nSrv=G.srv.length;box.innerHTML=G.srv.map((s,i)=>`<button class="sv" data-sv="${i}"><span class="top"><kbd>${i+1}</kbd>${s.name}<em></em></span><span class="row"></span></button>`).join('')}
+ G.srv.forEach((s,i)=>{const b=box.children[i];if(!b)return;const st=stTxt(s),cpu=Math.round(s.act.length/LB.CORES*100);
+  b.classList.toggle('sel',i===G.target);b.classList.toggle('bad',s.state==='down');
+  const em=b.querySelector('em');em.textContent=(i===G.target?(G.mode==='manual'?'TARGET · ':'SELECTED · '):'')+st;em.className=s.state==='down'||s.heat>=LB.HOT?'rd':s.state!=='up'||s.out?'gd':'gr';
+  b.querySelector('.row').textContent=s.state==='up'||s.state==='drain'?`CPU ${cpu}% · q ${s.q.length} · ${Math.round(s.heat)}°${s.mem>40?` · RAM ${Math.round(s.mem)}%`:''}`:s.state==='boot'?`ready in ${Math.max(0,s.bootT-G.t).toFixed(1)} s`:'press R to reboot';
+  b.setAttribute('aria-label',`Server ${i+1}, ${s.name}, ${st}${i===G.target?', selected':''}`)})}
+$('#srvs').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(b)pick(+b.dataset.sv)});
+
+/* ---------- log, HUD ---------- */
+let sayT=0;
+function say(m){addLog(m,'dim',true)}
+function addLog(text,cls,mine){const t=G?Math.floor(G.t):0;logs.unshift({text,cls,t,mine});logs=logs.slice(0,4);
+ $('#log').innerHTML=logs.map(l=>`<p class="${l.cls||''}"><time>${l.mine?'you':String(Math.floor(l.t/60)).padStart(1,'0')+':'+String(l.t%60).padStart(2,'0')}</time>${esc(l.text)}</p>`).join('')}
+const BCLS={clock:'ac',crash:'rd',warn:'gd',event:'or',vip:'gd',streak:'ac',unlock:'ac',boot:'gr',scale:'gr',day:'ac',heads:'cy',burst:'',wave:'dim'};
+function hud(){if(!G)return;const D=G.D,s=G.st,fin=D.T!==Infinity;
+ $('#u-day').textContent=G.di<0?'On call':`Day ${G.di+1} · ${LB.PH[LB.phaseAt(G,G.t).i][1]}`;
+ $('#u-t').textContent=fin?`${Math.floor(G.t)} / ${D.T} s`:`${Math.floor(G.t)} s`;$('#u-tb').style.width=(fin?Math.min(100,G.t/D.T*100):100)+'%';
+ const rep=Math.round(G.rep);$('#u-rep').textContent=rep;$('#u-rep').className=rep<30?'rd':rep<60?'gd':'';const rb=$('#u-repb');rb.style.width=G.rep+'%';rb.style.background=rep<30?'var(--rd)':rep<60?'var(--gd)':'var(--ac)';
+ const n=s.served+s.drop+s.rej,up=n?s.served/n:null,u=$('#u-up');u.textContent=up==null?'–':(up*100).toFixed(1)+'%';u.className=up==null||!fin?'':up>=D.t1?'gr':'rd';
+ const p=$('#u-p95');p.textContent=G.lats.length?Math.round(p95Live*1000)+' ms':'–';p.className=!G.lats.length?'':p95Live<=D.lat?'gr':'rd';
+ $('#u-sc').textContent=fmt(s.score)+(G.mult>1?` ×${G.mult}`:'');$('#u-cr').textContent=fmt(G.credits)}
+
+/* ---------- drawing ---------- */
+const LBX=420,LBY=300,SX=640,SW=300;
+function box(i,n){const top=34,av=H-48,h=Math.min(124,av/n),y=top+(av-h*n)/2+i*h;return {x:SX,y:y+4,w:SW,h:h-8}}
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+const ease=f=>f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
+function reqPos(r){const t=G.t;if(r.ph===0){const f=Math.min(1,(t-r.t0)/LB.T_IN),e=ease(f),x0=24,y0=46+r.y*(H-92);return [x0+(LBX-x0)*e,y0+(LBY-y0)*(e*e*(3-2*e))]}
+ const b=box(r.sv,G.srv.length),f=Math.min(1,(t-r.t0)/LB.T_OUT),e=ease(f);return [LBX+(b.x-LBX)*e,LBY+(b.y+b.h/2-LBY)*e]}
+function dot(x,y,r,glow){const c=r.bot?COL.bot:r.vip?COL.vip:COL[r.ty],rad=r.ty==='v'?7:r.ty==='a'?4.5:3.2;
+ if(glow){g.shadowColor=c;g.shadowBlur=r.vip?16:9}g.fillStyle=c;
+ if(r.bot){g.beginPath();g.moveTo(x,y-5.5);g.lineTo(x+5.5,y);g.lineTo(x,y+5.5);g.lineTo(x-5.5,y);g.fill()}
+ else if(r.vip){star(x,y,8)}
+ else{g.beginPath();g.arc(x,y,rad,0,6.283);g.fill();if(r.ty==='v'){g.shadowBlur=0;g.strokeStyle='#5a3300';g.lineWidth=1.5;g.beginPath();g.arc(x,y,3,0,6.283);g.stroke()}}
+ g.shadowBlur=0;if(r.uid){g.strokeStyle=COL.uid;g.lineWidth=1.5;g.beginPath();g.arc(x,y,rad+3,0,6.283);g.stroke()}}
+function star(x,y,R){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?R*.45:R;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath();g.fill()}
+function heatCol(h){return h>=LB.HOT?'#ff5d6c':h>=65?'#ffb347':h>=45?'#e8e85a':'#6ef2a0'}
+function draw(now){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(300,Math.round(r.width*dpr));
+ H=r.height>0?Math.round(W*r.height/r.width):600;const hh=Math.round(w*H/W);if(cv.width!==w||cv.height!==hh){cv.width=w;cv.height=hh}
+ const k=cv.width/W;let sx=0,sy=0;if(shake>0&&!RM.matches){sx=(Math.random()-.5)*shake;sy=(Math.random()-.5)*shake}shake=Math.max(0,shake-0.6);
+ g.setTransform(k,0,0,k,sx*k,sy*k);g.fillStyle='#05080a';g.fillRect(-10,-10,W+20,H+20);
+ const n=G.srv.length,t=G.t;
+ // backdrop: internet zone and faint grid
+ g.fillStyle='#0a1210';g.fillRect(0,0,110,H);g.strokeStyle='#0f1a16';g.lineWidth=1;for(let x=130;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=20;y<H;y+=40){g.beginPath();g.moveTo(110,y);g.lineTo(W,y);g.stroke()}
+ g.save();g.translate(22,H/2);g.rotate(-Math.PI/2);g.fillStyle='#2c4a36';g.font='bold 13px ui-monospace,monospace';g.textAlign='center';g.fillText('THE INTERNET',0,0);g.restore();
+ // lines from the balancer to each server
+ for(let i=0;i<n;i++){const s=G.srv[i],b=box(i,n),ok=s.state==='up'&&!s.out,tg=G.mode==='manual'&&i===G.target;
+  g.strokeStyle=tg?'#9cff57':ok?'#24402a':'#3a1d22';g.lineWidth=tg?3:2;g.globalAlpha=tg?.85:1;
+  if(tg&&!RM.matches){g.setLineDash([10,8]);g.lineDashOffset=-now/30}
+  g.beginPath();g.moveTo(LBX,LBY);g.lineTo(b.x,b.y+b.h/2);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+ // requests in flight
+ for(const q of G.reqs){const p=reqPos(q);dot(p[0],p[1],q,true)}
+ // balancer
+ const lbHot=G.ddos&&!G.limit;g.save();g.translate(LBX,LBY);g.fillStyle='#0d1a10';g.strokeStyle=lbHot?'#ff4d6d':'#9cff57';g.lineWidth=3;g.shadowColor=g.strokeStyle;g.shadowBlur=RM.matches?0:14;
+ g.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;g.lineTo(Math.cos(a)*36,Math.sin(a)*36)}g.closePath();g.fill();g.stroke();g.shadowBlur=0;
+ g.strokeStyle='#9cff57';g.lineWidth=2;for(const dy of [-9,0,9]){g.beginPath();g.moveTo(-14,0);g.lineTo(14,dy);g.stroke()}g.fillStyle='#9cff57';g.beginPath();g.arc(-14,0,4,0,6.283);g.fill();g.restore();
+ g.textAlign='center';g.font='bold 14px ui-monospace,monospace';g.fillStyle='#9cff57';g.fillText(LB.MODEN[G.mode].toUpperCase(),LBX,LBY+58);
+ const tags=[];if(G.sticky)tags.push(['STICKY',COL.uid]);if(G.limit)tags.push(['RATE LIMIT 2/s',COL.bot]);g.font='12px ui-monospace,monospace';tags.forEach((x,i)=>{g.fillStyle=x[1];g.fillText(x[0],LBX,LBY+76+i*16)});
+ g.fillStyle='#4f6a58';g.font='12px ui-monospace,monospace';g.fillText(`${Math.round(G.rps)} req/s`,LBX,LBY-48);
+ // servers
+ for(let i=0;i<n;i++)drawSrv(G.srv[i],box(i,n),i,now);
+ // particles: floating numbers and rings
+ const keep=[];for(const p of parts){const age=(now-p.t)/p.life;if(age>=1)continue;keep.push(p);g.globalAlpha=1-age;
+  if(p.ring){g.strokeStyle=p.col;g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,6+age*(p.R||18),0,6.283);g.stroke()}
+  else{g.fillStyle=p.col;g.font=`bold ${p.sz||12}px ui-monospace,monospace`;g.textAlign='center';g.fillText(p.txt,p.x+(p.vx||0)*age,p.y-(RM.matches?0:age*22))}}
+ g.globalAlpha=1;parts=keep;
+ // banners: countdowns and active incidents
+ const ban=[];for(const c of LB.countdowns(G))ban.push({txt:`${c.k==='viral'?'VIRAL SPIKE':c.k==='ddos'?'DDoS':'COOLING FAILURE'} IN ${Math.max(0,c.left).toFixed(1)} s`,col:'#ffcc4d',f:Math.max(0,c.left)/(c.warn||5)});
+ if(G.viral)ban.push({txt:`VIRAL SPIKE · traffic ×${G.viral.mul.toFixed(1)}`,col:'#ffb347',f:1-(t-G.viral.t)/G.viral.dur});
+ if(G.ddos)ban.push({txt:G.limit?`DDoS · rate limiter blocking bots`:`DDoS · ${Math.round(G.ddos.rate)} bot req/s · press L`,col:'#ff4d6d',f:1-(t-G.ddos.t)/G.ddos.dur});
+ if(G.heatEv)ban.push({txt:'COOLING FAILURE · servers run hot',col:'#ff7a45',f:1-(t-G.heatEv.t)/G.heatEv.dur});
+ if(G.micro)ban.push({txt:'INCOMING: '+{news:'newsletter burst',push:'app push burst',vip:'big customer',batch:'video batch',login:'login rush',crawler:'search crawler'}[G.micro.k],col:'#56c8ff',f:(G.micro.at-t)/2,sm:1});
+ ban.slice(0,3).forEach((b,i)=>{const y=10+i*26,bw=320,x=W/2-bw/2-60;g.fillStyle='rgba(5,8,10,.85)';rr(x,y,bw,21,4);g.fill();g.strokeStyle=b.col;g.lineWidth=1.5;g.stroke();
+  g.fillStyle=b.col;g.globalAlpha=.25;g.fillRect(x+2,y+2,(bw-4)*Math.max(0,Math.min(1,b.f)),17);g.globalAlpha=1;g.font=`bold ${b.sm?11:12}px ui-monospace,monospace`;g.textAlign='center';g.fillText(b.txt,x+bw/2,y+15)});
+ // flashes over the whole view (crash)
+ const fk=[];for(const f of flashes){const a=(now-f.t)/400;if(a>=1)continue;fk.push(f);g.fillStyle=f.col;g.globalAlpha=(1-a)*(RM.matches?.06:.16);g.fillRect(0,0,W,H)}g.globalAlpha=1;flashes=fk;
+ // legend
+ g.textAlign='left';g.font='11px ui-monospace,monospace';let lx=124;const ly=H-10;
+ for(const [c,l] of [[COL.s,'page'],[COL.a,'API'],[COL.v,'video'],[COL.vip,'big customer']].concat(G.D.login?[[COL.uid,'logged in']]:[]).concat(G.ddos||G.di>=7||G.di<0?[[COL.bot,'bot']]:[])){g.fillStyle=c;g.beginPath();g.arc(lx+4,ly-4,3.5,0,6.283);g.fill();g.fillStyle='#5f7768';g.fillText(l,lx+11,ly);lx+=g.measureText(l).width+26}}
+function drawSrv(s,b,i,now){const sel=i===G.target,down=s.state==='down',boot=s.state==='boot';
+ g.fillStyle=down?'#1c0b0f':'#0c1418';rr(b.x,b.y,b.w,b.h,6);g.fill();
+ g.strokeStyle=down?'#ff4d6d':sel?'#9cff57':s.heat>=LB.HOT?'#ff7a45':'#24384a';g.lineWidth=sel?2.5:1.5;if(sel&&!RM.matches){g.shadowColor='#9cff57';g.shadowBlur=10}g.stroke();g.shadowBlur=0;
+ const cy=b.y+b.h/2,x=b.x+10,compact=b.h<80;
+ // header row
+ const hy=compact?b.y+17:b.y+20;g.textAlign='left';g.font='bold 13px ui-monospace,monospace';
+ g.fillStyle=sel?'#9cff57':'#7d8fa3';rr(x,hy-12,18,16,3);g.fill();g.fillStyle='#05080a';g.textAlign='center';g.fillText(String(i+1),x+9,hy+1);
+ g.textAlign='left';g.fillStyle='#d6e2ee';g.fillText(s.name,x+26,hy+1);
+ const st=stTxt(s);g.fillStyle=down||s.heat>=LB.HOT?'#ff5d6c':s.state!=='up'||s.out?'#ffcc4d':'#6ef2a0';g.font='bold 12px ui-monospace,monospace';g.textAlign='right';g.fillText(st,b.x+b.w-10,hy+1);
+ if(sel){g.fillStyle='#9cff57';g.font='11px ui-monospace,monospace';g.fillText(G.mode==='manual'?'TARGET':'SELECTED',b.x+b.w-10-g.measureText(st).width-14,hy+1)}
+ if(down||boot){g.textAlign='center';g.font='bold 14px ui-monospace,monospace';
+  if(down){g.fillStyle='#ff5d6c';g.fillText(sel?'press R to reboot':'crashed: select it, press R',b.x+b.w/2,cy+(compact?10:12))}
+  else{const f=1-Math.max(0,s.bootT-G.t)/(s.bootLen||4);g.fillStyle='#1b2a1e';g.fillRect(x,cy+4,b.w-20,8);g.fillStyle='#9cff57';g.fillRect(x,cy+4,(b.w-20)*f,8);g.fillStyle='#9cff57';g.font='12px ui-monospace,monospace';g.fillText(s.cold?'cold start…':'booting…',b.x+b.w/2,cy-2)}
+  return}
+ // cores
+ const ry=compact?b.y+b.h*.55:cy+2;
+ for(let c=0;c<LB.CORES;c++){const cx=x+c*22,r=s.act[c];g.strokeStyle='#2a3d4c';g.lineWidth=1;g.strokeRect(cx,ry-9,18,18);
+  if(r){const f=1-Math.max(0,r.rem)/(LB.TY[r.ty].w*(r.miss?1.8:1));g.fillStyle=r.bot?COL.bot:r.vip?COL.vip:COL[r.ty];g.globalAlpha=.3;g.fillRect(cx+1,ry-8,16,16);g.globalAlpha=1;g.fillRect(cx+1,ry+8-16*f,16,16*f)}}
+ // queue
+ const qx=x+74;for(let j=0;j<LB.QMAX;j++){const r=s.q[j],qxx=qx+j*12;if(r){g.fillStyle=r.bot?COL.bot:r.vip?COL.vip:COL[r.ty];g.beginPath();g.arc(qxx+4,ry,r.ty==='v'?5:3.6,0,6.283);g.fill()}else{g.fillStyle='#16242e';g.fillRect(qxx+2,ry-1,4,2)}}
+ if(s.q.length>=LB.QMAX*.75){g.strokeStyle='#ff5d6c';g.globalAlpha=.5+.5*Math.sin(now/(RM.matches?1e9:120));g.strokeRect(qx-3,ry-8,LB.QMAX*12+2,16);g.globalAlpha=1}
+ // heat and memory bars
+ const by=compact?b.y+b.h-10:b.y+b.h-16,bw=s.leak||s.mem>30?(b.w-30)/2:b.w-20;
+ g.fillStyle='#16242e';g.fillRect(x,by,bw,6);g.fillStyle=heatCol(s.heat);g.fillRect(x,by,bw*Math.min(1,s.heat/100),6);g.fillStyle='#ff5d6c';g.fillRect(x+bw*.8,by-2,1.5,10);
+ if(!compact){g.fillStyle='#5f7768';g.font='10px ui-monospace,monospace';g.textAlign='left';g.fillText(`heat ${Math.round(s.heat)}°`,x,by-4)}
+ if(s.leak||s.mem>30){const mx=x+bw+10;g.fillStyle='#16242e';g.fillRect(mx,by,bw,6);g.fillStyle=s.mem>=70?'#ff5d6c':'#b99bff';g.fillRect(mx,by,bw*s.mem/100,6);
+  if(!compact){g.fillStyle=s.mem>=70?'#ff5d6c':'#7d6aa8';g.font='10px ui-monospace,monospace';g.textAlign='left';g.fillText(`RAM ${Math.round(s.mem)}%${s.leak?' leaking':''}`,mx,by-4)}}
+ if(s.out||s.state==='drain'){g.fillStyle='rgba(255,204,77,.08)';rr(b.x,b.y,b.w,b.h,6);g.fill()}}
+
+/* ---------- input ---------- */
+function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+cv.addEventListener('pointerdown',e=>{if(!G||ovMode)return;const p=pt(e),n=G.srv.length;
+ for(let i=0;i<n;i++){const b=box(i,n);if(p[0]>=b.x-30&&p[0]<=b.x+b.w&&p[1]>=b.y-3&&p[1]<=b.y+b.h+3){pick(i);return}}
+ if(Math.hypot(p[0]-LBX,p[1]-LBY)<50){const ms=['manual','rr','lc'].filter(m=>LB.has(G,m));if(ms.length>1)act('mode',ms[(ms.indexOf(G.mode)+1)%ms.length])}});
+addEventListener('keydown',e=>{if(scr!=='play'||!G||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if((k===' '||k==='enter')&&e.target.closest&&e.target.closest('button'))return;// let the focused button handle it
+ if(ovMode==='intro'){if(k===' '){e.preventDefault();begin()}return}
+ if(ovMode==='result'){if(k===' '){e.preventDefault();const b=$('#ov [data-o="next"]')||$('#ov [data-o="endless"]')||$('#ov [data-o="retry"]');b&&b.click()}else if(k==='r')openDay(DI);return}
+ if(k==='p'||k==='escape'||k===' '){e.preventDefault();setPause(!paused);return}
+ if(ovMode==='pause')return;
+ if(/^[1-6]$/.test(k)){pick(+k-1);e.preventDefault();return}
+ const m={q:['mode','manual'],w:['mode','rr'],e:['mode','lc'],s:['sticky'],l:['limit'],r:['reboot'],d:['drain'],b:['buy']}[k];if(m){e.preventDefault();act(m[0],m[1])}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.run&&scr==='play')setPause(true)});
+
+/* ---------- turning core events into things on screen ---------- */
+function fxOf(f,now){const n=G.srv.length,b=f.sv>=0&&f.sv<n?box(f.sv,n):null;
+ if(f.k==='done'){if(f.vip||f.ty==='v'||Math.random()<.18)parts.push({txt:'+'+f.pts,col:f.vip?COL.vip:f.slow?'#7d8fa3':COL[f.ty],x:b.x+b.w-40+Math.random()*20,y:b.y+b.h/2,t:now,life:800,sz:f.vip?16:12})}
+ else if(f.k==='drop'){if(b)parts.push({txt:f.why==='queue full'?'503':'✕',col:'#ff5d6c',x:b.x-14,y:b.y+b.h/2+(Math.random()-.5)*20,t:now,life:700,sz:13});else parts.push({txt:'502',col:'#ff5d6c',x:LBX+44,y:LBY-20,t:now,life:700})}
+ else if(f.k==='rej'){if(f.bot&&Math.random()<.75)return;parts.push({txt:'429',col:f.bot?'#ff4d6d':'#ffcc4d',x:LBX-50,y:LBY-10+(Math.random()-.5)*40,vx:-40,t:now,life:600,sz:11})}
+ else if(f.k==='miss'){if(Math.random()<.5)parts.push({txt:'session miss',col:COL.uid,x:b.x+60,y:b.y+10,t:now,life:700,sz:10})}
+ else if(f.k==='crash'){shake=14;flashes.push({col:'#ff4d6d',t:now});parts.push({ring:1,col:'#ff4d6d',x:b.x+b.w/2,y:b.y+b.h/2,t:now,life:700,R:80})}}
+function onBeat(b,now){addLog(b.text,BCLS[b.kind]);
+ if(b.kind==='warn'||b.kind==='event')parts.push({ring:1,col:b.kind==='warn'?'#ffcc4d':'#ffb347',x:LBX,y:LBY,t:now,life:650,R:46});
+ if(b.kind==='streak'&&b.text.indexOf('broken')<0)parts.push({txt:'×'+G.mult,col:'#9cff57',x:LBX,y:LBY-70,t:now,life:1100,sz:22});
+ if(b.kind==='boot'||b.kind==='scale'){const n=G.srv.length;for(let i=0;i<n;i++)if(b.text.indexOf(G.srv[i].name+' ')===0){const bx=box(i,n);parts.push({ring:1,col:'#9cff57',x:bx.x+bx.w/2,y:bx.y+bx.h/2,t:now,life:700,R:60})}}
+ if(b.kind==='scale'||b.kind==='crash')srvs()}
+
+/* ---------- loop ---------- */
+function frame(now){const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){
+  if(G.run){acc+=dt;let n=0;while(acc>=LB.TICK&&n<8){LB.step(G,LB.TICK);acc-=LB.TICK;n++}if(n>=8)acc=0}else acc=0;
+  for(const b of G.bq.splice(0))onBeat(b,now);
+  for(const f of G.fx.splice(0))fxOf(f,now);
+  if(parts.length>90)parts.splice(0,parts.length-90);
+  if(now-p95T>500){p95T=now;p95Live=LB.pct(G.lats.slice(-200),.95)}
+  draw(now);if(now-uiT>120){uiT=now;hud();srvs();ctl()}
+  if(G.done&&ovMode!=='result'){hud();results()}}
+ requestAnimationFrame(frame)}
+addEventListener('beforeunload',save);
+/* console cheats, also shared with the games hub's console */
+window.credits={add(n){if(G){G.credits+=+n||0;return G.credits}return 'Start a day first'},set(n){if(G){G.credits=Math.max(0,+n||0);return G.credits}return 'Start a day first'},
+ help:'credits.add(n) / credits.set(n): credits in the current day'};
+window.__console=['credits'];
+go('menu');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='loadbalancer',NAME='Load Balancer',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>

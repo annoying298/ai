@@ -1,0 +1,28 @@
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <radialGradient id="modeltrainer-g" cx="45%" cy="45%" r="70%"><stop offset="0" stop-color="#1d1808"/><stop offset="1" stop-color="#05070b"/></radialGradient>
+  <filter id="modeltrainer-gl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <rect width="400" height="200" fill="url(#modeltrainer-g)"/>
+ <!-- loss chart -->
+ <rect x="26" y="26" width="236" height="148" rx="8" fill="#05070b" stroke="#1f2d3a" stroke-width="1.5"/>
+ <g stroke="#14202b" stroke-width="1"><line x1="44" y1="56" x2="250" y2="56"/><line x1="44" y1="86" x2="250" y2="86"/><line x1="44" y1="116" x2="250" y2="116"/><line x1="44" y1="146" x2="250" y2="146"/></g>
+ <line x1="44" y1="40" x2="44" y2="158" stroke="#2a3a4a" stroke-width="1.5"/><line x1="44" y1="158" x2="250" y2="158" stroke="#2a3a4a" stroke-width="1.5"/>
+ <rect x="170" y="36" width="80" height="122" fill="#ff5d6c" fill-opacity=".1"/>
+ <path d="M46 44 C70 90 92 118 120 130 S160 142 172 141 S214 128 248 106" fill="none" stroke="#4fd6ff" stroke-width="3" stroke-linecap="round" filter="url(#modeltrainer-gl)"/>
+ <path d="M46 44 C70 96 96 128 124 140 S180 152 248 155" fill="none" stroke="#ffcc4d" stroke-width="3" stroke-linecap="round" filter="url(#modeltrainer-gl)"/>
+ <circle cx="172" cy="141" r="6" fill="none" stroke="#6ef2a0" stroke-width="2.2"/>
+ <circle class="blink" cx="248" cy="106" r="3.5" fill="#4fd6ff"/>
+ <circle class="blink" style="animation-delay:.4s" cx="248" cy="155" r="3.5" fill="#ffcc4d"/>
+ <!-- data examples drifting into the GPUs -->
+ <g fill="#ffcc4d"><rect class="rise" x="290" y="168" width="5" height="5" style="animation-delay:0s"/><rect class="rise" x="306" y="172" width="5" height="5" fill="#6ef2a0" style="animation-delay:.9s"/><rect class="rise" x="322" y="166" width="5" height="5" style="animation-delay:1.7s"/><rect class="rise" x="340" y="171" width="5" height="5" fill="#6ef2a0" style="animation-delay:.5s"/><rect class="rise" x="356" y="168" width="5" height="5" fill="#ff5d6c" style="animation-delay:2.2s"/></g>
+ <!-- GPU rack -->
+ <g>
+  <rect x="284" y="30" width="86" height="120" rx="6" fill="#0d1218" stroke="#ffcc4d" stroke-width="2"/>
+  <g fill="#121a23" stroke="#3a3216" stroke-width="1"><rect x="292" y="40" width="70" height="20" rx="3"/><rect x="292" y="66" width="70" height="20" rx="3"/><rect x="292" y="92" width="70" height="20" rx="3"/><rect x="292" y="118" width="70" height="20" rx="3"/></g>
+  <g fill="#ffcc4d" fill-opacity=".45"><rect x="298" y="46" width="34" height="8"/><rect x="298" y="72" width="34" height="8"/><rect x="298" y="98" width="34" height="8"/><rect x="298" y="124" width="34" height="8"/></g>
+  <circle class="blink" cx="352" cy="50" r="3" fill="#6ef2a0"/><circle class="blink" style="animation-delay:.3s" cx="352" cy="76" r="3" fill="#6ef2a0"/><circle class="blink" style="animation-delay:.6s" cx="352" cy="102" r="3" fill="#6ef2a0"/><circle class="blink" style="animation-delay:.9s" cx="352" cy="128" r="3" fill="#ffcc4d"/>
+ </g>
+ <rect class="flow" x="276" y="88" width="6" height="6" fill="#ffcc4d" style="--dx:-12px;--dy:0px;animation-delay:0s" filter="url(#modeltrainer-gl)"/>
+ <rect class="flow" x="276" y="88" width="6" height="6" fill="#ffcc4d" style="--dx:-12px;--dy:0px;animation-delay:1.4s" filter="url(#modeltrainer-gl)"/>
+</svg>

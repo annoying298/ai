@@ -1,0 +1,64 @@
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <radialGradient id="loadbalancer-g" cx="45%" cy="50%" r="70%"><stop offset="0" stop-color="#11210f"/><stop offset="1" stop-color="#05080a"/></radialGradient>
+  <filter id="loadbalancer-gl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <rect width="400" height="200" fill="url(#loadbalancer-g)"/>
+ <rect width="54" height="200" fill="#0a1210"/>
+ <g stroke="#0f1a16"><line x1="74" y1="0" x2="74" y2="200"/><line x1="104" y1="0" x2="104" y2="200"/><line x1="134" y1="0" x2="134" y2="200"/><line x1="164" y1="0" x2="164" y2="200"/><line x1="194" y1="0" x2="194" y2="200"/><line x1="224" y1="0" x2="224" y2="200"/><line x1="254" y1="0" x2="254" y2="200"/><line x1="284" y1="0" x2="284" y2="200"/><line x1="314" y1="0" x2="314" y2="200"/><line x1="344" y1="0" x2="344" y2="200"/><line x1="374" y1="0" x2="374" y2="200"/></g>
+ <g stroke-linecap="round">
+  <line x1="170" y1="100" x2="300" y2="52" stroke="#24402a" stroke-width="2" stroke-opacity="1"/>
+  <line x1="170" y1="100" x2="300" y2="100" stroke="#9cff57" stroke-width="3" stroke-opacity="0.85" stroke-dasharray="8 6"/>
+  <line x1="170" y1="100" x2="300" y2="148" stroke="#24402a" stroke-width="2" stroke-opacity="1"/>
+ </g>
+ <circle class="flow" cx="14" cy="30" r="3" fill="#d8f0ff" style="--dx:156px;--dy:70px;animation-delay:0.0s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="14" cy="160" r="4.5" fill="#9cff57" style="--dx:156px;--dy:-60px;animation-delay:0.35s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="14" cy="70" r="6.5" fill="#ffb347" style="--dx:156px;--dy:30px;animation-delay:0.7s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="14" cy="120" r="3" fill="#d8f0ff" style="--dx:156px;--dy:-20px;animation-delay:1.05s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="14" cy="46" r="4.5" fill="#9cff57" style="--dx:156px;--dy:54px;animation-delay:1.4s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="14" cy="178" r="3" fill="#d8f0ff" style="--dx:156px;--dy:-78px;animation-delay:1.75s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="14" cy="96" r="4.5" fill="#9cff57" style="--dx:156px;--dy:4px;animation-delay:2.1s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="14" cy="140" r="6.5" fill="#ffb347" style="--dx:156px;--dy:-40px;animation-delay:2.45s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="170" cy="100" r="3" fill="#d8f0ff" style="--dx:130px;--dy:-48px;animation-delay:0.5s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="170" cy="100" r="4.5" fill="#9cff57" style="--dx:130px;--dy:0px;animation-delay:0.85s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="170" cy="100" r="6.5" fill="#ffb347" style="--dx:130px;--dy:48px;animation-delay:1.2s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="170" cy="100" r="3" fill="#d8f0ff" style="--dx:130px;--dy:0px;animation-delay:1.55s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="170" cy="100" r="4.5" fill="#9cff57" style="--dx:130px;--dy:-48px;animation-delay:1.9s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="170" cy="100" r="3" fill="#d8f0ff" style="--dx:130px;--dy:48px;animation-delay:2.25s" filter="url(#loadbalancer-gl)"/>
+ <circle class="flow" cx="170" cy="100" r="4.5" fill="#9cff57" style="--dx:130px;--dy:0px;animation-delay:2.6s" filter="url(#loadbalancer-gl)"/>
+ <polygon points="190.8,112.0 170.0,124.0 149.2,112.0 149.2,88.0 170.0,76.0 190.8,88.0" fill="#0d1a10" stroke="#9cff57" stroke-width="2.5" filter="url(#loadbalancer-gl)"/>
+ <g stroke="#9cff57" stroke-width="2" stroke-linecap="round"><line x1="161" y1="100" x2="179" y2="93"/><line x1="161" y1="100" x2="179" y2="100"/><line x1="161" y1="100" x2="179" y2="107"/></g><circle cx="161" cy="100" r="3" fill="#9cff57"/>
+ <g><rect x="300" y="34" width="84" height="36" rx="4" fill="#0c1418" stroke="#24384a" stroke-width="1.5"/>
+  <rect x="306" y="41" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:0.00s" x="307" y="42" width="8" height="8" fill="#d8f0ff"/>
+  <rect x="319" y="41" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:0.27s" x="320" y="42" width="8" height="8" fill="#9cff57"/>
+  <rect x="332" y="41" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:0.54s" x="333" y="42" width="8" height="8" fill="#ffb347"/>
+  <circle cx="350" cy="46" r="2.6" fill="#9cff57"/>
+  <rect x="306" y="60" width="72" height="4" fill="#16242e"/><rect x="306" y="60" width="40" height="4" fill="#e8e85a"/></g>
+ <g><rect x="300" y="82" width="84" height="36" rx="4" fill="#0c1418" stroke="#9cff57" stroke-width="2"/>
+  <rect x="306" y="89" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:0.81s" x="307" y="90" width="8" height="8" fill="#9cff57"/>
+  <rect x="319" y="89" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:1.08s" x="320" y="90" width="8" height="8" fill="#ffb347"/>
+  <rect x="332" y="89" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:1.35s" x="333" y="90" width="8" height="8" fill="#d8f0ff"/>
+  <circle cx="350" cy="94" r="2.6" fill="#9cff57"/>
+  <rect x="306" y="108" width="72" height="4" fill="#16242e"/><rect x="306" y="108" width="25" height="4" fill="#6ef2a0"/></g>
+ <g><rect x="300" y="130" width="84" height="36" rx="4" fill="#0c1418" stroke="#ff7a45" stroke-width="1.5"/>
+  <rect x="306" y="137" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:1.62s" x="307" y="138" width="8" height="8" fill="#ffb347"/>
+  <rect x="319" y="137" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:1.89s" x="320" y="138" width="8" height="8" fill="#d8f0ff"/>
+  <rect x="332" y="137" width="10" height="10" fill="none" stroke="#2a3d4c"/>
+  <rect class="blink" style="animation-delay:2.16s" x="333" y="138" width="8" height="8" fill="#9cff57"/>
+  <circle cx="350" cy="142" r="2.6" fill="#9cff57"/>
+  <circle cx="358" cy="142" r="2.6" fill="#d8f0ff"/>
+  <circle cx="366" cy="142" r="2.6" fill="#ffb347"/>
+  <rect x="306" y="156" width="72" height="4" fill="#16242e"/><rect x="306" y="156" width="61" height="4" fill="#ff5d6c"/></g>
+ <circle class="rise" style="animation-delay:0s" cx="320" cy="134" r="2" fill="#ff7a45" fill-opacity=".7"/>
+ <circle class="rise" style="animation-delay:1.3s" cx="340" cy="134" r="2" fill="#ff7a45" fill-opacity=".7"/>
+ <circle class="rise" style="animation-delay:2.6s" cx="360" cy="134" r="2" fill="#ff7a45" fill-opacity=".7"/>
+ <path class="blink" d="M130 62 l5 5 -5 5 -5 -5z" fill="#ff4d6d"/>
+</svg>

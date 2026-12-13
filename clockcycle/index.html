@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['clockcycle']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clock Cycle</title>
+<meta name="claude:search" content="Clock Cycle is a silent, visual rhythm game set inside a CPU pipeline. Instructions fall down four lanes named FETCH, DECODE, EXECUTE and WRITE, and you hit D F J K or tap the lanes on the beat shown by a pulsing hit line, hold long instructions and catch branch mispredicts that make notes jump lanes. Eight tracks of rising tempo on a dark neon pink screen with a scrolling beat grid, a bar counter, stall bubbles and combo banners.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#f78fb3;--cy:#7fd8ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffc861}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#b03a6a;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible,.trk:focus-visible,canvas:focus-visible,input:focus-visible,.pad:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:#3a1626;border-color:var(--ac);color:#ffe6f0}
+:root[data-mode=light] .btn.pri{background:#fbe3ee;color:#6e1a3e}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}.cy{color:var(--cy)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+.hero{text-align:center;padding:26px 12px 14px}
+.hero .logo{font-size:clamp(28px,6vw,52px);letter-spacing:.22em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(247,143,179,.38);margin:0 0 6px;padding-left:.22em}
+.hero p{max-width:640px;margin:8px auto;color:var(--dim)}
+.trks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:16px 0}
+.trk{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;min-height:104px}
+.trk:hover:not(:disabled){border-color:var(--ac)}
+.trk:disabled{opacity:.45;cursor:not-allowed}
+.trk .no{font-size:12px;color:var(--dim);letter-spacing:.1em}
+.trk .nm{font-weight:700;grid-column:1}
+.trk .ft{font-size:12.5px;color:var(--dim);grid-column:1/3}
+.trk .gr8{grid-row:1/3;grid-column:2;font-size:30px;font-weight:800;line-height:1;align-self:center;color:var(--line)}
+.trk .bs{font-size:12.5px;grid-column:1/3;margin-top:auto}
+.g-S{color:var(--ac)!important}.g-A{color:var(--gd)!important}.g-B{color:var(--cy)!important}.g-C{color:var(--gr)!important}.g-D{color:var(--ink)!important}.g-F{color:var(--rd)!important}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+.set{margin-top:12px}
+.set .rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px}
+.set .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.set .r>span:first-child{min-width:92px;color:var(--dim);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+#off-v{min-width:64px;text-align:center}
+/* play */
+.hud{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;justify-content:center;margin:0 auto 8px;max-width:640px}
+.hud div{display:flex;flex-direction:column;min-width:64px}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px}
+.hpbar{width:120px;height:8px;background:var(--pane2);border:1px solid var(--line);border-radius:4px;margin-top:5px;overflow:hidden}.hpbar i{display:block;height:100%;background:var(--gr);width:100%;transition:width .15s}
+.hpbar.low i{background:var(--rd)}
+.stage{position:relative;max-width:640px;margin:0 auto}
+canvas{display:block;width:100%;height:min(66vh,620px);min-height:360px;background:#09070d;border:1px solid var(--line);border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:640px;margin:10px auto 0}
+.status{max-width:640px;margin:8px auto 0;min-height:22px;font-size:13.5px;color:var(--dim);text-align:center}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,4,8,.74);border-radius:10px;padding:14px;overflow:auto}
+.ov.fixed{position:fixed;z-index:50;border-radius:0}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:20px 22px;max-width:420px;width:100%;text-align:center}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov .big{font-size:58px;font-weight:800;line-height:1;margin:6px 0 4px}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:3px 14px;text-align:left;margin:10px 0 14px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ov p{margin:6px 0;color:var(--dim);font-size:14px}
+.newb{color:var(--gd);font-size:12px;letter-spacing:.1em}
+.pad{display:block;width:150px;height:150px;margin:14px auto;border-radius:50%;border:2px solid var(--ac);background:var(--pane2);cursor:pointer;font-weight:700;letter-spacing:.1em}
+.pad.beat{background:var(--ac);color:var(--bg);box-shadow:0 0 0 12px rgba(247,143,179,.3);transform:scale(1.05)}
+.pad.beat.cnt{background:var(--pane);color:var(--ac)}
+.dots{display:flex;gap:8px;justify-content:center;margin:4px 0}.dots i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:var(--pane2)}.dots i.on{background:var(--ac);border-color:var(--ac)}
+@media (prefers-reduced-motion:reduce){.hpbar i{transition:none}.pad.beat{transform:none;box-shadow:none}}
+@media (max-width:600px){main{padding:10px}.hud{gap:10px}.hud b{font-size:15px}.hud div{min-width:54px}.hpbar{width:84px}header{padding:8px 10px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>CLOCK CYCLE</h1>
+ <button class="btn sm" id="b-menu" hidden><kbd>Q</kbd>Tracks</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+</header>
+<main>
+ <section id="s-menu">
+  <div class="hero"><div class="logo">CLOCK CYCLE</div>
+   <p>Keep the pipeline flowing. Instructions fall down four stages of a CPU, and you clock each one through on the beat. There is no sound: the hit line, lane edges and grid pulse with the clock. Miss one and the pipeline stalls.</p></div>
+  <div class="trks" id="trks"></div>
+  <div class="how">
+   <div class="box"><h2>Hit</h2><p>Press <b>D F J K</b> (or tap the lane) as an instruction crosses the pulsing line. Notes glow brighter as they near it. <b>Hold</b> long instructions like <b>DIV</b> until their tail passes.</p></div>
+   <div class="box"><h2>Branch</h2><p>Amber <b>branch</b> notes are guesses. On a <b>mispredict</b> the lane flashes and the next notes jump to a new lane, a beat and a half before they land.</p></div>
+   <div class="box"><h2>Flow</h2><p>A miss inserts a <b>bubble</b>: the pipeline stalls and the clock slows for a moment. Too many misses and integrity hits zero: the pipeline <b>flushes</b>.</p></div>
+  </div>
+  <div class="box set">
+   <h2>Settings</h2>
+   <div class="rows">
+    <div class="r"><span>Scroll</span><button class="btn sm" id="s-speed" title="How fast notes fall"></button></div>
+    <div class="r"><span>Offset</span><button class="btn sm" id="off-m" aria-label="Offset 10 ms earlier">−</button><b id="off-v">0 ms</b><button class="btn sm" id="off-p" aria-label="Offset 10 ms later">+</button><button class="btn sm" id="b-cal">Calibrate</button></div>
+    <div class="r"><span>Effects</span><button class="btn sm" id="s-fx" title="Fewer flashes and no shaking"></button></div>
+   </div>
+   <p class="dim" style="font-size:13px;margin:10px 0 0">Offset shifts the judging window. If your hits feel late or early, run <b>Calibrate</b> and tap along to a flashing metronome.</p>
+  </div>
+ </section>
+ <section id="s-play" hidden>
+  <div class="hud">
+   <div><small>Score</small><b id="u-score">0</b></div>
+   <div><small>Combo</small><b id="u-combo">0</b></div>
+   <div><small>Accuracy</small><b id="u-acc">–</b></div>
+   <div><small>Integrity</small><span class="hpbar" id="u-hpw"><i id="u-hp"></i></span></div>
+   <div><small>Stage</small><b id="u-sec" class="ac">–</b></div>
+  </div>
+  <div class="stage"><canvas id="cv" aria-label="Pipeline lanes. Press D F J K as notes reach the line."></canvas><div class="ov" id="ov" hidden></div></div>
+  <div class="tools"><button class="btn sm" id="b-pause"><kbd>P</kbd>Pause</button><button class="btn sm" id="b-restart"><kbd>R</kbd>Restart</button></div>
+ </section>
+ <div class="status" id="status" aria-live="polite"></div>
+</main>
+<div class="ov fixed" id="cal" hidden></div>
+
+<script id="core">
+/* ---------- rules: chart generator and judging. No page access, so node can test it ---------- */
+const CC=(()=>{
+const KEY='clockcycle.save.v1';
+const LANES=['FETCH','DECODE','EXECUTE','WRITE'],KEYS=['D','F','J','K'];
+const WIN={perfect:.045,great:.09,good:.135,early:.2};  // seconds of song time either side of the note
+const PTS={perfect:300,great:200,good:100},ACCW={perfect:1,great:.7,good:.4};
+const HOLD_PTS=150,RECOVER_PTS=100,STALL_RATE=.6,STALL_DUR=1.0,HP_MISS=10,HP_DROP=6;
+const GRADES=['F','D','C','B','A','S'];
+/* d: base density 0-5, hold/br/ch: chances of holds, branches and two-note chords, ovl: holds can overlap other notes */
+const TRACKS=[
+ {id:'boot',n:'Boot Sequence',bpm:84,d:0,hold:0,br:0,ch:0,seed:101,ft:'Taps on the beat'},
+ {id:'fetch',n:'Fetch Loop',bpm:96,d:1,hold:.18,br:0,ch:.08,seed:202,ft:'Holds arrive'},
+ {id:'cache',n:'Cache Line',bpm:106,d:1,hold:.32,br:0,ch:.14,seed:303,ft:'Long holds, chords'},
+ {id:'branch',n:'Branch Predictor',bpm:116,d:2,hold:.2,br:.09,ch:.12,seed:404,ft:'Branches and mispredicts'},
+ {id:'ooo',n:'Out of Order',bpm:126,d:2,hold:.28,br:.06,ch:.2,ovl:1,seed:505,ft:'Overlapping holds'},
+ {id:'super',n:'Superscalar',bpm:138,d:3,hold:.25,br:.08,ch:.3,ovl:1,seed:606,ft:'Eighth notes, many chords'},
+ {id:'oc',n:'Overclock',bpm:152,d:3,hold:.25,br:.1,ch:.25,ovl:1,seed:707,ft:'Fast, 16th bursts'},
+ {id:'thermal',n:'Thermal Limit',bpm:168,d:4,hold:.22,br:.1,ch:.28,ovl:1,seed:808,ft:'Everything, at the limit'},
+];
+const MN={tap:['ADD','SUB','MOV','XOR','AND','ORR','LSL','CMP','LDR','STR','INC','MUL'],hold:['DIV','FDIV','SQRT','LOAD','FMA'],branch:['BEQ','BNE','BLT','BGE']};
+/* rhythm templates: positions of notes in a bar of sixteen 16ths, by density */
+const TPL=[
+ [[0,8],[0,4,8],[0,8,12],[0,4,8,12]],
+ [[0,4,8,12],[0,4,8,10,12],[0,6,8,12],[0,4,6,8,12],[0,4,8,12,14]],
+ [[0,2,4,8,10,12],[0,4,6,8,12,14],[0,3,6,8,12],[0,2,4,6,8,12],[0,4,6,8,10,12,14]],
+ [[0,2,4,6,8,10,12,14],[0,3,6,8,10,12,14],[0,2,4,6,8,11,12,14],[0,2,6,8,10,12,14],[0,3,4,6,8,10,12,14]],
+ [[0,2,4,6,8,9,10,12,14],[0,2,3,4,6,8,10,12,13,14],[0,2,4,6,8,10,11,12,14,15],[0,1,2,4,6,8,10,12,14]],
+ [[0,1,2,4,6,8,9,10,12,14,15],[0,2,3,4,6,7,8,10,12,13,14],[0,2,4,5,6,8,10,11,12,14,15]],
+];
+function rng(seed){let a=(seed>>>0)||1;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* song structure: [name, bars, density offset, flavour] */
+const plan=T=>[['BOOT',4,-1,'intro'],['WARM-UP',8,0,'a'],['PIPELINE FULL',8,1,'b'],['CACHE MISS',4,-1,'break'],[T.br?'BRANCH STORM':'HOT LOOP',8,0,'a2'],['TURBO',8,1,'drop'],['HALT',4,-1,'outro']];
+const LAY={};
+function layout(ti){if(LAY[ti])return LAY[ti];const T=TRACKS[ti],secs=[],secOf=[];let bar=1;
+ for(const [name,bars,off,f] of plan(T)){const s={name,bar,bars,off,f};secs.push(s);for(let i=0;i<bars;i++)secOf[bar+i]=s;bar+=bars}
+ return LAY[ti]={secs,secOf,bars:bar}}// bar 0 is the count-in, bar `bars` holds the final chord
+
+function chart(ti,seed){const T=TRACKS[ti],R=rng(seed==null?T.seed:seed),bl=60/T.bpm,sx=bl/4,L=layout(ti);
+ const notes=[],sections=[],busy=[-9,-9,-9,-9],lastIn=[-9,-9,-9,-9];let prev=1+Math.floor(R()*2),lastBr=-99;
+ const pick=a=>a[Math.floor(R()*a.length)];
+ const lane=(t,avoid)=>{const c=[];for(let l=0;l<4;l++){if(l===avoid||busy[l]>t-1e-6||t-lastIn[l]<.2)continue;const d=Math.abs(l-prev);c.push([l,d===0?.6:d===1?4:d===2?2:1])}
+  if(!c.length)return -1;let r=R()*c.reduce((a,x)=>a+x[1],0);for(const [l,w] of c)if((r-=w)<=0)return l;return c[c.length-1][0]};
+ const add=(t,l,kind,len)=>{const n={t,lane:l,pre:l,jump:-1,len:len||0,kind,mn:pick(MN[kind])};notes.push(n);if(len)busy[l]=t+len+sx*.9;lastIn[l]=t+(len||0);return n};
+ for(const s of L.secs){sections.push({t:s.bar*16*sx,name:s.name,f:s.f,bar:s.bar});
+  const d=Math.max(0,Math.min(5,T.d+s.off)),holdP=T.hold?T.hold+(s.f==='break'?.3:0):0,chP=T.ch*(s.f==='b'||s.f==='drop'?1.4:1),brP=T.br*(s.f==='a2'?2.2:1);
+  for(let b=0;b<s.bars;b++){const bar=s.bar+b,pe=b%4===3;let tp=pick(TPL[d]).slice();
+   if(pe)tp=tp.filter(p=>p<=(d>=2?10:8));// a short breath at the end of each 4-bar phrase
+   for(let i=0;i<tp.length;i++){const p=tp[i],t=(bar*16+p)*sx,gap=(i+1<tp.length?tp[i+1]:16)-p,l=lane(t);if(l<0)continue;
+    let kind='tap',len=0;
+    if(holdP&&(gap>=4||T.ovl&&gap>=2)&&R()<holdP){let n16=gap-(gap>=8?2:1);if(T.ovl&&(gap<4||R()<.45))n16=Math.max(n16,4+2*Math.floor(R()*3));len=Math.min(16,n16)*sx;kind='hold'}
+    else if(brP&&s.f!=='intro'&&t-lastBr>=6*bl&&R()<brP){kind='branch';lastBr=t}
+    add(t,l,kind,len);prev=l;
+    if(kind==='tap'&&p%8===0&&chP&&R()<chP){const l2=lane(t,l);if(l2>=0)add(t,l2,'tap',0)}}}}
+ const tf=L.bars*16*sx,free=[0,1,2,3].filter(l=>busy[l]<=tf);// final chord on the downbeat after the outro
+ if(T.ch&&free.length>=2)add(tf,free[0],'tap',0),add(tf,free[free.length-1],'tap',0);else add(tf,free.includes(prev)?prev:free[0]||0,'tap',0);
+ notes.sort((a,b)=>a.t-b.t||a.lane-b.lane);
+ /* branches: a mispredict moves the branch and the notes in the beat after it to a new lane, 1.5 beats before the branch lands */
+ for(const n of notes){if(n.kind!=='branch')continue;
+  const same=m=>notes.filter(o=>Math.abs(o.t-m.t)<1e-6).length===1,grp=[n];
+  for(const m of notes){if(m.t<=n.t+1e-6)continue;if(m.t>n.t+bl+1e-6)break;if(m.kind!=='tap'||!same(m))break;grp.push(m)}
+  const jump=n.t-1.5*bl;let mis=R()<.7;
+  if(mis){mis=false;const ds=[1,2,3].sort(()=>R()-.5);
+   for(const d of ds){const ok=grp.every(m=>{const pl=(m.lane+d)%4;return !notes.some(o=>!grp.includes(o)&&o.lane===pl&&o.t<=m.t+.15&&o.t+o.len>=m.t-.15)});
+    if(ok){for(const m of grp){m.pre=(m.lane+d)%4;m.jump=jump}mis=true;break}}}
+  if(!mis){n.jump=jump;n.pre=n.lane}}
+ notes.forEach((n,i)=>n.id=i);
+ return {ti,bl,sx,notes,sections,end:tf+2*bl,bars:L.bars}}
+
+/* ---------- a game in progress. Time `a` is the screen clock (performance.now) in seconds; song time runs slower during a stall ---------- */
+function newGame(ti,o){o=o||{};const C=chart(ti,o.seed),a0=o.a0||0;
+ const notes=C.notes.map(n=>Object.assign({},n,{st:0,j:'',dt:0,tail:0,jumped:false,jumpA:0}));
+ const g={ti,T:TRACKS[ti],C,notes,a0,clk:{a:a0,s:0,r:1},stallEnd:-1,off:(o.off||0)/1000,
+  score:0,combo:0,maxCombo:0,mult:1,hp:100,cnt:{perfect:0,great:0,good:0,miss:0,hold:0,drop:0},units:0,accSum:0,
+  stalls:0,stallT:0,mis:0,recov:0,brs:0,ghost:0,secI:-1,countI:-1,ni:0,ji:0,held:[null,null,null,null],low:false,
+  jumps:notes.filter(n=>n.jump>=0).sort((a,b)=>a.jump-b.jump||a.t-b.t),done:false,failed:false,res:null,beats:[],ev:[],lastA:a0};
+ g.totalUnits=notes.reduce((a,n)=>a+(n.kind==='hold'?2:1),0);return g}
+function beat(g,a,kind,text,x){g.beats.push({t:+(a-g.a0).toFixed(3),kind,text});g.ev.push(Object.assign({k:kind,text,a},x||{}))}
+function songAt(g,a){const c=g.clk;if(g.stallEnd>=0&&a>g.stallEnd){const sE=c.s+(g.stallEnd-c.a)*c.r;return sE+(a-g.stallEnd)}return c.s+(a-c.a)*c.r}
+function timeAt(g,s){const c=g.clk;if(g.stallEnd>=0){const sE=c.s+(g.stallEnd-c.a)*c.r;if(s>sE)return g.stallEnd+(s-sE)}return c.a+(s-c.s)/c.r}
+const judgeOf=dt=>{const a=Math.abs(dt);return a<=WIN.perfect?'perfect':a<=WIN.great?'great':a<=WIN.good?'good':null};
+const multOf=c=>1+Math.min(3,Math.floor(c/25));
+function update(g,a){if(g.done)return;g.lastA=a;
+ if(g.stallEnd>=0&&a>=g.stallEnd){const s=songAt(g,g.stallEnd);g.stallT+=g.stallEnd-g.clk.a;g.clk={a:g.stallEnd,s,r:1};g.stallEnd=-1}
+ const s=songAt(g,a),so=s-g.off,C=g.C;
+ if(s>=0){const k=Math.floor(s/C.bl);while(g.countI<Math.min(k,3)){g.countI++;beat(g,a,'count',String(4-g.countI),{n:4-g.countI})}}
+ while(g.secI+1<C.sections.length&&s>=C.sections[g.secI+1].t){g.secI++;const x=C.sections[g.secI];beat(g,a,'section',x.name,{f:x.f})}
+ while(g.ji<g.jumps.length&&s>=g.jumps[g.ji].jump){const n=g.jumps[g.ji++];n.jumped=true;n.jumpA=a;
+  if(n.kind==='branch'){g.brs++;if(n.pre!==n.lane){g.mis++;beat(g,a,'branch','Mispredict! Refetching',{lane:n.lane,pre:n.pre,id:n.id})}else beat(g,a,'predict','Branch predicted',{lane:n.lane,id:n.id})}}
+ for(let i=g.ni;i<g.notes.length;i++){const n=g.notes[i];if(n.t>so)break;if(n.st===0&&so>n.t+WIN.good){miss(g,n,a,false);if(g.done)return}}
+ while(g.ni<g.notes.length&&g.notes[g.ni].st!==0)g.ni++;
+ for(let l=0;l<4;l++){const n=g.held[l];if(n&&so>=n.t+n.len){g.held[l]=null;retire(g,n,a)}}
+ if(so>=C.end)finish(g,a,false)}
+function press(g,lane,a){if(g.done||!(lane>=0&&lane<4))return null;update(g,a);if(g.done)return null;
+ const so=songAt(g,a)-g.off;let n=null;
+ for(let i=g.ni;i<g.notes.length;i++){const m=g.notes[i];if(m.t>so+WIN.early)break;if(m.st===0&&m.lane===lane){n=m;break}}
+ if(!n){g.ghost++;g.ev.push({k:'ghost',lane});return null}
+ const dt=so-n.t;if(Math.abs(dt)<=WIN.good){hit(g,n,dt,a);return n.j}
+ if(dt<0){miss(g,n,a,true);return 'miss'}
+ g.ghost++;return null}
+function release(g,lane,a){const n=g.held[lane];if(!n||g.done)return null;update(g,a);if(g.held[lane]!==n)return n.tail>0?'retired':null;
+ g.held[lane]=null;const so=songAt(g,a)-g.off;if(so>=n.t+n.len-WIN.good){retire(g,n,a);return 'retired'}
+ n.tail=-1;g.cnt.drop++;g.units++;g.combo=0;g.mult=1;g.hp-=HP_DROP;beat(g,a,'drop','DROPPED',{lane});stall(g,a);hpCheck(g,a);return 'drop'}
+function hit(g,n,dt,a){const j=judgeOf(dt);n.st=1;n.j=j;n.dt=dt;g.cnt[j]++;g.units++;g.accSum+=ACCW[j];
+ g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.mult=multOf(g.combo);
+ const rec=n.kind==='branch'&&n.pre!==n.lane;let pts=PTS[j]*g.mult;if(rec){g.recov++;pts+=RECOVER_PTS*g.mult}g.score+=pts;
+ g.hp=Math.min(100,g.hp+(j==='perfect'?2:1));if(g.low&&g.hp>=50)g.low=false;
+ if(n.kind==='hold')g.held[n.lane]=n;
+ beat(g,a,'hit',j.toUpperCase()+(rec?' · RECOVERED':''),{lane:n.lane,j,dt,pts,id:n.id});comboCheck(g,a)}
+function retire(g,n,a){n.tail=1;g.cnt.hold++;g.units++;g.accSum+=1;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.mult=multOf(g.combo);
+ const pts=HOLD_PTS*g.mult;g.score+=pts;beat(g,a,'hold','RETIRED',{lane:n.lane,pts});comboCheck(g,a)}
+function miss(g,n,a,early){n.st=1;n.j='miss';g.cnt.miss++;g.units+=n.kind==='hold'?2:1;if(n.kind==='hold')n.tail=-1;
+ g.combo=0;g.mult=1;g.hp-=HP_MISS;beat(g,a,'miss',early?'MISS · EARLY':'MISS',{lane:n.lane,id:n.id});stall(g,a);hpCheck(g,a)}
+function comboCheck(g,a){const c=g.combo;if(c===25||c===50||c===75||(c>=100&&c%50===0))beat(g,a,'combo',c+' COMBO',{mult:g.mult,combo:c})}
+function hpCheck(g,a){if(g.done)return;if(g.hp<=0){g.hp=0;finish(g,a,true)}else if(!g.low&&g.hp<30){g.low=true;beat(g,a,'warn','Integrity low',{})}}
+function stall(g,a){if(g.done)return;if(g.stallEnd>=0&&a<g.stallEnd){g.stallEnd=a+STALL_DUR;return}
+ g.clk={a,s:songAt(g,a),r:STALL_RATE};g.stallEnd=a+STALL_DUR;g.stalls++;beat(g,a,'stall','STALL · bubble inserted',{})}
+const gradeOf=acc=>acc>=.95?'S':acc>=.9?'A':acc>=.8?'B':acc>=.7?'C':'D';
+function finish(g,a,failed){if(g.done)return;g.done=true;g.failed=failed;
+ if(g.stallEnd>=0)g.stallT+=Math.min(a,g.stallEnd)-g.clk.a;
+ const acc=g.units?g.accSum/g.units:0,grade=failed?'F':gradeOf(acc);
+ g.res={score:g.score,acc,grade,failed,fc:!failed&&!g.cnt.miss&&!g.cnt.drop,maxCombo:g.maxCombo,cnt:Object.assign({},g.cnt),stalls:g.stalls,stallT:g.stallT,
+  mis:g.mis,recov:g.recov,brs:g.brs,ghost:g.ghost,notes:g.notes.length,secs:a-g.a0,prog:Math.min(1,Math.max(0,songAt(g,a)/g.C.end))};
+ beat(g,a,failed?'flush':'clear',failed?'Pipeline flushed':'Track complete',{grade})}
+
+/* ---------- meter: where song time s sits in the beat and bar, for drawing the pulse ---------- */
+function meter(C,s){const x=Math.max(0,s)/C.bl,k=Math.floor(x);return {k,bar:Math.floor(k/4),b:k%4,ph:x-k,down:k%4===0}}
+
+/* ---------- saving ---------- */
+const newSave=()=>({v:1,tr:{},set:{off:0,speed:1,fx:false},stats:{runs:0,clears:0,fcs:0,notes:0,best:0,bestCombo:0,secs:0}});
+const SPEEDS=[.8,1,1.25,1.5];
+function fix(s){const d=newSave();if(!s||typeof s!=='object'||Array.isArray(s))return d;
+ const num=(v,lo,hi,def)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,v)):def,ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+ const st=ob(s.set),tr=ob(s.tr),ss=ob(s.stats);
+ d.set={off:Math.round(num(st.off,-300,300,0)),speed:SPEEDS.includes(st.speed)?st.speed:1,fx:st.fx===true};
+ for(const T of TRACKS){const r=tr[T.id];if(!r||typeof r!=='object')continue;
+  d.tr[T.id]={best:Math.floor(num(r.best,0,1e9,0)),grade:GRADES.includes(r.grade)&&r.grade!=='F'?r.grade:'',acc:num(r.acc,0,1,0),combo:Math.floor(num(r.combo,0,1e5,0)),fc:r.fc===true,plays:Math.floor(num(r.plays,0,1e7,0))}}
+ for(const k in d.stats)d.stats[k]=Math.floor(num(ss[k],0,1e12,0));
+ return d}
+const cleared=(S,i)=>!!(S.tr[TRACKS[i].id]&&S.tr[TRACKS[i].id].grade);
+const unlocked=(S,i)=>i===0||cleared(S,i-1);
+function record(S,ti,res){const id=TRACKS[ti].id,r=S.tr[id]||(S.tr[id]={best:0,grade:'',acc:0,combo:0,fc:false,plays:0}),st=S.stats,out={newBest:false,newGrade:false,unlock:false};
+ r.plays++;st.runs++;st.secs+=Math.round(res.secs||0);st.notes+=res.cnt.perfect+res.cnt.great+res.cnt.good;st.bestCombo=Math.max(st.bestCombo,res.maxCombo);r.combo=Math.max(r.combo,res.maxCombo);
+ if(!res.failed){const was=unlocked(S,ti+1);st.clears++;if(res.fc){st.fcs++;r.fc=true}
+  if(res.score>r.best){r.best=res.score;out.newBest=true}st.best=Math.max(st.best,res.score);
+  if(GRADES.indexOf(res.grade)>GRADES.indexOf(r.grade||'F')){r.grade=res.grade;out.newGrade=true}r.acc=Math.max(r.acc,res.acc);
+  out.unlock=ti+1<TRACKS.length&&!was&&unlocked(S,ti+1)}
+ return out}
+function calib(diffs){const d=diffs.filter(x=>typeof x==='number'&&isFinite(x)).sort((a,b)=>a-b);if(!d.length)return 0;
+ const m=d.length%2?d[(d.length-1)/2]:(d[d.length/2-1]+d[d.length/2])/2;return Math.round(Math.max(-300,Math.min(300,m*1000)))}
+
+return {KEY,LANES,KEYS,WIN,PTS,HOLD_PTS,STALL_RATE,STALL_DUR,GRADES,TRACKS,SPEEDS,rng,layout,chart,newGame,songAt,timeAt,judgeOf,update,press,release,gradeOf,
+ meter,newSave,fix,cleared,unlocked,record,calib}})();
+if(typeof module!=='undefined')module.exports=CC;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=CC.fix(JSON.parse(localStorage.getItem(CC.KEY)))}catch(e){S=CC.newSave()}
+const save=()=>{try{localStorage.setItem(CC.KEY,JSON.stringify(S))}catch(e){}};
+const RMQ=matchMedia('(prefers-reduced-motion: reduce)'),RM=()=>RMQ.matches||S.set.fx;
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+let scr='menu',G=null,TI=0,paused=false,resumeAt=0,shown=false,doneAt=0;
+const say=m=>{$('#status').textContent=m};
+
+/* ---------- the clock: performance.now(), pausable. There is no sound anywhere: the beat is drawn ---------- */
+let vOff=0,vPause=0;
+const clockNow=()=>((vPause||performance.now())-vOff)/1000;
+function clockAt(ts){const p=performance.now();if(vPause||typeof ts!=='number'||!(ts>0)||p-ts>200||ts>p+5)return clockNow();return (ts-vOff)/1000}
+function clockPause(){if(!vPause)vPause=performance.now()}
+function clockResume(){if(vPause){vOff+=performance.now()-vPause;vPause=0}}
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-menu').hidden=id!=='menu';$('#s-play').hidden=id!=='play';$('#b-menu').hidden=id!=='play';if(id==='menu'){drawMenu();setBtns()}}
+function drawMenu(){$('#trks').innerHTML=CC.TRACKS.map((T,i)=>{const r=S.tr[T.id]||{},ok=CC.unlocked(S,i),g=r.grade||'';
+ return `<button class="trk" data-t="${i}" ${ok?'':'disabled'} aria-label="Track ${i+1}: ${esc(T.n)}, ${T.bpm} BPM${ok?(g?`, best grade ${g}, best score ${r.best}`:', not cleared yet'):', locked'}">
+  <span class="no">TRACK ${i+1} · ${T.bpm} BPM</span><span class="gr8 ${g?'g-'+g:''}">${ok?(g||'–'):'×'}</span><span class="nm">${esc(T.n)}</span>
+  <span class="ft">${esc(T.ft)}</span><span class="bs">${ok?(r.best?`Best <b>${fmt(r.best)}</b>${r.fc?' <span class="gd">· full combo</span>':''}`:'<span class="dim">Not cleared yet</span>'):'<span class="dim">Clear the track before</span>'}</span></button>`}).join('')}
+$('#trks').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&!b.disabled)start(+b.dataset.t)});
+function setBtns(){$('#s-speed').textContent=`${S.set.speed}×`;
+ $('#off-v').textContent=(S.set.off>0?'+':'')+S.set.off+' ms';$('#s-fx').textContent=RMQ.matches?'Gentle (system setting)':S.set.fx?'Gentle':'Full';$('#s-fx').disabled=RMQ.matches}
+$('#s-speed').onclick=()=>{const L=CC.SPEEDS;S.set.speed=L[(L.indexOf(S.set.speed)+1)%L.length];save();setBtns()};
+$('#off-m').onclick=()=>{S.set.off=Math.max(-300,S.set.off-10);save();setBtns()};$('#off-p').onclick=()=>{S.set.off=Math.min(300,S.set.off+10);save();setBtns()};
+$('#s-fx').onclick=()=>{S.set.fx=!S.set.fx;save();setBtns()};
+$('#b-menu').onclick=quit;$('#b-pause').onclick=()=>paused?resume():pause();$('#b-restart').onclick=()=>start(TI);
+
+/* ---------- a run ---------- */
+const fx={pops:[],bursts:[],flashes:[],banner:null,count:null,stallT:0,shake:0,lane:[0,0,0,0]};
+const down=[false,false,false,false];
+function start(i){if(!CC.unlocked(S,i))return;TI=i;paused=false;shown=false;doneAt=0;vOff=performance.now();vPause=0;
+ const a0=clockNow()+.6;G=CC.newGame(i,{a0,off:S.set.off});
+ Object.assign(fx,{pops:[],bursts:[],flashes:[],banner:null,count:null,stallT:0,shake:0});down.fill(false);ptrs.clear();
+ $('#ov').hidden=true;$('#b-pause').disabled=false;go('play');say(`Track ${i+1}: ${CC.TRACKS[i].n}, ${CC.TRACKS[i].bpm} BPM. Get ready.`);$('#cv').focus({preventScroll:true})}
+function pause(){if(scr!=='play'||!G||G.done||paused)return;paused=true;resumeAt=0;clockPause();down.fill(false);ptrs.clear()
+ $('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Paused"><h3 class="ac">Paused</h3><p>${esc(CC.TRACKS[TI].n)} · ${Math.round(CC.songAt(G,G.lastA)/G.C.end*100)}% through</p>
+  <div class="row"><button class="btn pri" data-o="resume"><kbd>P</kbd>Resume</button><button class="btn" data-o="restart"><kbd>R</kbd>Restart</button><button class="btn" data-o="quit"><kbd>Q</kbd>Tracks</button></div></div>`;
+ $('#ov').hidden=false;$('#ov [data-o=resume]').focus();say('Paused')}
+function resume(){if(!paused||resumeAt)return;$('#ov').hidden=true;resumeAt=performance.now()+1200;say('Resuming');$('#cv').focus({preventScroll:true})}
+function quit(){clockResume();G=null;paused=false;$('#ov').hidden=true;go('menu');say('')}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='resume')resume();else if(o==='restart')start(TI);else if(o==='quit')quit();else if(o==='next')start(TI+1)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+function results(){shown=true;$('#b-pause').disabled=true;const r=G.res,T=CC.TRACKS[TI],o=CC.record(S,TI,r);save();const next=TI+1<CC.TRACKS.length&&CC.unlocked(S,TI+1),c=r.cnt;
+ $('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Track result"><h3 class="${r.failed?'rd':'gr'}">${r.failed?'Pipeline flushed':'Track complete'}</h3>
+  <div class="big g-${r.grade}" aria-label="Grade ${r.grade}">${r.grade}</div>${o.newGrade?'<div class="newb">NEW BEST GRADE</div>':''}
+  ${r.failed?`<p>Integrity ran out ${Math.round(r.prog*100)}% of the way through. Hits restore integrity, so steady play beats speed.</p>`:''}
+  <dl><dt>Score</dt><dd>${fmt(r.score)}${o.newBest?' <span class="newb">NEW BEST</span>':''}</dd>
+  <dt>Accuracy</dt><dd>${(r.acc*100).toFixed(1)}%</dd><dt>Max combo</dt><dd>${r.maxCombo}${r.fc?' <span class="gd">full combo</span>':''}</dd>
+  <dt>Perfect · Great · Good</dt><dd><span class="ac">${c.perfect}</span> · <span class="cy">${c.great}</span> · <span class="gr">${c.good}</span></dd>
+  <dt>Missed · Dropped</dt><dd><span class="rd">${c.miss}</span> · ${c.drop}</dd><dt>Long instructions retired</dt><dd>${c.hold}</dd>
+  ${r.brs?`<dt>Mispredicts recovered</dt><dd>${r.recov} / ${r.mis}</dd>`:''}<dt>Stalls</dt><dd>${r.stalls} <span class="dim">(${r.stallT.toFixed(1)} s)</span></dd></dl>
+  ${o.unlock?`<p class="gd">Unlocked: ${esc(CC.TRACKS[TI+1].n)}</p>`:''}
+  <div class="row"><button class="btn" data-o="restart"><kbd>R</kbd>Retry</button><button class="btn" data-o="quit"><kbd>Q</kbd>Tracks</button>${next?`<button class="btn pri" data-o="next"><kbd>N</kbd>Next track</button>`:''}</div></div>`;
+ $('#ov').hidden=false;const f=$('#ov [data-o=next]')||$('#ov [data-o=restart]');f&&f.focus({preventScroll:true});
+ say(`${r.failed?'Pipeline flushed':'Track complete'}. Grade ${r.grade}, score ${fmt(r.score)}, accuracy ${(r.acc*100).toFixed(1)}%.`)}
+
+/* ---------- input ---------- */
+const KEYMAP={KeyD:0,KeyF:1,KeyJ:2,KeyK:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};
+function laneDown(l,ts){if(!G||G.done||paused||resumeAt)return;if(down[l])return;down[l]=true;fx.lane[l]=performance.now();
+ CC.press(G,l,clockAt(ts))}
+function laneUp(l,ts){if(!down[l])return;down[l]=false;if(G&&!G.done&&!paused)CC.release(G,l,clockAt(ts))}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(!$('#cal').hidden){calKey(e);return}
+ const k=e.key.toLowerCase();
+ if(scr!=='play'||!G)return;
+ if(e.code in KEYMAP){e.preventDefault();if(!e.repeat)laneDown(KEYMAP[e.code],e.timeStamp);return}
+ if(e.repeat)return;
+ if(k==='p'||k==='escape'){e.preventDefault();if(G.done)return;paused?resume():pause()}
+ else if(k==='r'){start(TI)}else if(k==='q'){quit()}else if(k==='n'&&G.done&&shown&&TI+1<CC.TRACKS.length&&CC.unlocked(S,TI+1))start(TI+1)});
+addEventListener('keyup',e=>{if(e.code in KEYMAP&&scr==='play')laneUp(KEYMAP[e.code],e.timeStamp)});
+const cv=$('#cv'),cx=cv.getContext('2d'),ptrs=new Map();
+cv.tabIndex=0;
+function laneAtX(x){const fw=Math.min(W-16,480),x0=(W-fw)/2;const l=Math.floor((x-x0)/(fw/4));return Math.max(0,Math.min(3,l))}
+cv.addEventListener('pointerdown',e=>{if(scr!=='play')return;e.preventDefault();const r=cv.getBoundingClientRect(),l=laneAtX(e.clientX-r.left);try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,l);laneDown(l,e.timeStamp)});
+const pUp=e=>{const l=ptrs.get(e.pointerId);if(l==null)return;ptrs.delete(e.pointerId);if(![...ptrs.values()].includes(l))laneUp(l,e.timeStamp)};
+cv.addEventListener('pointerup',pUp);cv.addEventListener('pointercancel',pUp);cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- events from the core: every beat is shown ---------- */
+const JC={PERFECT:'#ffd1e3',GREAT:'#7fd8ff',GOOD:'#9be89b',MISS:'#ff5d6c',RETIRED:'#ffc861',DROPPED:'#ff8a5d'};
+function events(){const now=performance.now();
+ for(const e of G.ev.splice(0)){const k=e.k;
+  if(k==='hit'){const word=e.j.toUpperCase();fx.pops.push({lane:e.lane,text:e.text,col:JC[word],t0:now,sub:e.j==='perfect'?'':(e.dt<0?'early':'late')});fx.bursts.push({lane:e.lane,col:JC[word],t0:now})}
+  else if(k==='miss'){fx.pops.push({lane:e.lane,text:e.text,col:JC.MISS,t0:now});fx.flashes.push({lane:e.lane,col:'255,93,108',t0:now});if(!RM())fx.shake=now}
+  else if(k==='hold'){fx.pops.push({lane:e.lane,text:'RETIRED',col:JC.RETIRED,t0:now,sub:'+'+e.pts});fx.bursts.push({lane:e.lane,col:JC.RETIRED,t0:now})}
+  else if(k==='drop'){fx.pops.push({lane:e.lane,text:'DROPPED',col:JC.DROPPED,t0:now})}
+  else if(k==='stall'){fx.stallT=now}
+  else if(k==='section'){fx.banner={text:e.text,sub:secSub(e.f),col:'#f78fb3',t0:now};say(`Stage: ${e.text}`)}
+  else if(k==='combo'){fx.banner={text:e.text,sub:`multiplier ×${e.mult}`,col:'#ffc861',t0:now};say(`${e.text}, multiplier times ${e.mult}`)}
+  else if(k==='branch'){const n=G.notes[e.id];for(const m of G.notes)if(m.jump===n.jump&&m.pre!==m.lane)fx.flashes.push({lane:m.pre,col:'255,200,97',t0:now},{lane:m.lane,col:'255,200,97',t0:now});
+   fx.pops.push({lane:e.lane,text:'MISPREDICT',col:'#ffc861',t0:now,y:.45});say('Branch mispredicted: notes jumped lanes')}
+  else if(k==='predict'){fx.pops.push({lane:e.lane,text:'✓ PREDICTED',col:'#9be89b',t0:now,y:.45})}
+  else if(k==='count'){fx.count={n:e.n,t0:now}}
+  else if(k==='warn'){fx.banner={text:'INTEGRITY LOW',sub:'hit notes to repair it',col:'#ff5d6c',t0:now};say('Warning: integrity low')}
+  else if(k==='flush'){fx.banner={text:'PIPELINE FLUSHED',sub:'',col:'#ff5d6c',t0:now}}
+  else if(k==='clear'){fx.banner={text:'HALT · TRACK COMPLETE',sub:'',col:'#6ef2a0',t0:now}}
+ }}
+const secSub=f=>({intro:'warming up',a:'steady clock',b:'every stage busy',break:'waiting on memory',a2:'branches ahead',drop:'top speed',outro:'last instructions'}[f]||'');
+
+/* ---------- drawing ---------- */
+let W=0,H=0;
+function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}W=r.width;H=r.height;cx.setTransform(d,0,0,d,0,0)}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+const AC1='#f78fb3',HOLDC='#7fd8ff',BRC='#ffc861',DEAD='#3c4350';
+function draw(){fit();const now=performance.now(),rm=RM(),C=G.C,a=G.lastA,s=CC.songAt(G,a),AP=1.6/S.set.speed;
+ const fw=Math.min(W-16,480),x0=(W-fw)/2,lw=fw/4,hitY=H-70,yOf=t=>hitY-(t-s)/AP*(hitY+12),lx=l=>x0+l*lw,NH=Math.max(18,Math.min(24,lw*.26));
+ let sh=0;if(fx.shake&&now-fx.shake<160&&!rm)sh=(Math.random()-.5)*5;
+ const bl=C.bl,M=CC.meter(C,s),live=s>=0&&!G.done,pu=live?Math.max(0,1-M.ph*(rm?1.6:3.2))*(rm?.45:1):0,dn=M.down?pu:0;// pu: 1 on each beat, fading; dn: same, downbeats only
+ cx.save();cx.fillStyle='#09070d';cx.fillRect(0,0,W,H);cx.translate(sh,0);
+ // background grid scrolling in time with the notes: a line every half beat, bar lines brighter, plus side columns
+ for(let k=Math.floor((s-.6)/bl*2);k*bl/2<s+AP+.2;k++){const y=yOf(k*bl/2);if(y>H)continue;const bar=k%8===0,bt=k%2===0;
+  cx.strokeStyle=bar?'rgba(247,143,179,.16)':bt?'rgba(160,140,200,.08)':'rgba(160,140,200,.035)';cx.lineWidth=bar?1.5:1;cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+ cx.strokeStyle='rgba(160,140,200,.06)';cx.lineWidth=1;for(let x=x0-24;x>0;x-=24){cx.beginPath();cx.moveTo(x+.5,0);cx.lineTo(x+.5,H);cx.stroke()}for(let x=x0+fw+24;x<W;x+=24){cx.beginPath();cx.moveTo(x+.5,0);cx.lineTo(x+.5,H);cx.stroke()}
+ // lanes and press glow
+ for(let l=0;l<4;l++){cx.fillStyle=l%2?'rgba(14,11,20,.92)':'rgba(17,13,24,.92)';cx.fillRect(lx(l),0,lw,H);
+  if(down[l]){const gr=cx.createLinearGradient(0,hitY,0,hitY-200);gr.addColorStop(0,'rgba(247,143,179,.28)');gr.addColorStop(1,'rgba(247,143,179,0)');cx.fillStyle=gr;cx.fillRect(lx(l),hitY-200,lw,200)}}
+ // downbeat accent: the whole field flashes on beat 1 of every bar
+ if(dn>0){const gr=cx.createLinearGradient(0,hitY,0,0);gr.addColorStop(0,`rgba(247,143,179,${(rm?.07:.16)*dn})`);gr.addColorStop(1,'rgba(247,143,179,0)');cx.fillStyle=gr;cx.fillRect(x0,0,fw,hitY)}
+ // beat lines inside the lanes, the next downbeat line brightest
+ for(let k=Math.max(0,Math.floor((s-.3)/bl));k*bl<s+AP;k++){const y=yOf(k*bl);if(y>hitY)continue;cx.strokeStyle=k%4===0?'rgba(247,143,179,.34)':'rgba(255,255,255,.09)';cx.lineWidth=k%4===0?2:1;cx.beginPath();cx.moveTo(x0,y);cx.lineTo(x0+fw,y);cx.stroke()}
+ // lane edges pulse on every beat
+ for(let l=0;l<=4;l++){const outer=l===0||l===4;cx.strokeStyle=`rgba(247,143,179,${(outer?.28:.12)+pu*(outer?.6:.35)})`;cx.lineWidth=outer?2+pu*2:1+pu;cx.beginPath();cx.moveTo(lx(l),0);cx.lineTo(lx(l),hitY);cx.stroke()}
+ // flashes (miss, mispredict)
+ fx.flashes=fx.flashes.filter(f=>{const age=(now-f.t0)/(rm?260:420);if(age>=1)return false;cx.fillStyle=`rgba(${f.col},${(rm?.12:.32)*(1-age)})`;cx.fillRect(lx(f.lane),0,lw,hitY);return true});
+ // stall bubble
+ const stalled=G.stallEnd>=0&&a<G.stallEnd;
+ if(stalled||now-fx.stallT<300){const k=stalled?1:1-(now-fx.stallT)/300;cx.fillStyle=`rgba(140,150,170,${.1*k})`;cx.fillRect(x0,0,fw,hitY);
+  const age=(now-fx.stallT)/1000,by=hitY-NH-62-(rm?0:age*80);cx.globalAlpha=Math.max(0,Math.min(1,k*(1.2-age*.5)));
+  for(let l=0;l<4;l++){cx.strokeStyle='#aab4c4';cx.lineWidth=2;cx.setLineDash([4,4]);rr(lx(l)+8,by-12,lw-16,24,12);cx.stroke();cx.setLineDash([]);cx.fillStyle='#aab4c4';cx.font='bold 11px ui-monospace,monospace';cx.textAlign='center';cx.fillText('NOP',lx(l)+lw/2,by+4)}
+  cx.globalAlpha=1;cx.fillStyle='#c9d2de';cx.font='bold 13px ui-monospace,monospace';cx.textAlign='left';cx.fillText('⏸ STALL',x0+8,44)}
+ // notes
+ for(let i=Math.max(0,G.ni-48);i<G.notes.length;i++){const n=G.notes[i];if(n.t-s>AP+.1)break;if(n.t+n.len-s<-.35)continue;
+  if(n.st===1&&n.j!=='miss'&&!(n.kind==='hold'&&n.tail<=0))continue;
+  let laneF=n.lane;if(n.jump>=0&&n.pre!==n.lane){if(s<n.jump)laneF=n.pre;else{const k=rm?1:Math.min(1,(s-n.jump)/.15);laneF=n.pre+(n.lane-n.pre)*k}}
+  const x=x0+laneF*lw,missed=n.j==='miss'||n.tail<0,col=missed?DEAD:n.kind==='hold'?HOLDC:n.kind==='branch'||(n.jump>=0&&s<n.jump&&n.pre!==n.lane)?BRC:AC1;
+  let y=yOf(n.t);
+  if(n.kind==='hold'){const hd=G.held[n.lane]===n,yt=yOf(n.t+n.len);if(hd)y=hitY;if(yt<y){
+   cx.fillStyle=missed?'rgba(60,67,80,.6)':hd?'rgba(127,216,255,.55)':'rgba(127,216,255,.3)';cx.fillRect(x+lw*.3,yt,lw*.4,y-yt);
+   cx.strokeStyle=col;cx.lineWidth=1.5;cx.strokeRect(x+lw*.3+.5,yt+.5,lw*.4-1,y-yt-1);cx.fillStyle=col;rr(x+lw*.24,yt-4,lw*.52,8,3);cx.fill()}}
+  if(y>H+20)continue;
+  const near=missed?0:Math.max(0,Math.min(1,1-(n.t-s)/AP)),lit=near*near;// 0 when it appears, 1 at the line
+  if(holding(n)&&!rm){cx.shadowColor=HOLDC;cx.shadowBlur=14}else if(lit>.45&&!missed){cx.shadowColor=col;cx.shadowBlur=(rm?6:16)*(lit-.45)/.55}
+  cx.globalAlpha=missed?1:.42+.58*lit;cx.fillStyle=col;
+  if(n.kind==='branch'){const w=lw-12,h=NH,xx=x+6,yy=y-h/2;cx.beginPath();cx.moveTo(xx+8,yy);cx.lineTo(xx+w-8,yy);cx.lineTo(xx+w,y);cx.lineTo(xx+w-8,yy+h);cx.lineTo(xx+8,yy+h);cx.lineTo(xx,y);cx.closePath();cx.fill()}
+  else{rr(x+6,y-NH/2,lw-12,NH,5);cx.fill()}
+  cx.shadowBlur=0;cx.globalAlpha=1;
+  if(lit>.7&&!missed&&n.kind!=='branch'){cx.strokeStyle=`rgba(255,240,246,${(lit-.7)/.3})`;cx.lineWidth=1.5;rr(x+6.5,y-NH/2+.5,lw-13,NH-1,5);cx.stroke()}
+  if(n.jump>=0&&s<n.jump&&n.kind!=='branch'&&n.pre!==n.lane){cx.strokeStyle='#fff';cx.setLineDash([3,3]);cx.lineWidth=1.5;rr(x+6,y-NH/2,lw-12,NH,5);cx.stroke();cx.setLineDash([])}
+  cx.fillStyle='#1a0c14';cx.font=`bold ${Math.round(NH*.5)}px ui-monospace,monospace`;cx.textAlign='center';
+  cx.fillText(n.mn+(n.kind==='branch'&&s<n.jump?' ?':''),x+lw/2,y+NH*.18);
+  if(n.jump>=0&&n.pre!==n.lane&&s>=n.jump&&s<n.jump+.25&&!rm){cx.strokeStyle='rgba(255,200,97,.7)';cx.lineWidth=2;cx.beginPath();cx.moveTo(lx(n.pre)+lw/2,y);cx.lineTo(x+lw/2,y);cx.stroke()}}
+ // hit line and stage boxes
+ const lh=3+pu*(M.down?5:3);
+ if(pu>0&&!rm){cx.shadowColor=AC1;cx.shadowBlur=18*pu}
+ cx.fillStyle=`rgba(${M.down&&pu>0?'255,209,227':'247,143,179'},${.5+.5*pu})`;cx.fillRect(x0,hitY-lh/2,fw,lh);cx.shadowBlur=0;
+ for(let l=0;l<4;l++){const x=lx(l),pr=down[l],age=(now-fx.lane[l])/150;
+  cx.fillStyle=pr?'#3a1626':'#130f1a';cx.fillRect(x+3,hitY+8,lw-6,H-hitY-14);cx.strokeStyle=pr?AC1:`rgba(247,143,179,${.22+.5*pu})`;cx.lineWidth=1.5;cx.strokeRect(x+3.5,hitY+8.5,lw-7,H-hitY-15);
+  cx.fillStyle=pr?'#ffe6f0':'#b9a7c4';cx.textAlign='center';cx.font=`bold ${lw<80?10:12}px ui-monospace,monospace`;cx.fillText(CC.LANES[l],x+lw/2,hitY+28);
+  cx.fillStyle=pr?AC1:'#6c5c7a';cx.font='bold 13px ui-monospace,monospace';cx.fillText(CC.KEYS[l],x+lw/2,hitY+48);
+  if(age<1&&!rm){cx.strokeStyle=`rgba(247,143,179,${1-age})`;cx.lineWidth=2;rr(x+6,hitY-NH/2,lw-12,NH,5);cx.stroke()}}
+ // bursts and judgement pops
+ fx.bursts=fx.bursts.filter(b=>{const age=(now-b.t0)/360;if(age>=1)return false;const x=lx(b.lane)+lw/2;cx.globalAlpha=1-age;cx.strokeStyle=b.col;cx.lineWidth=3;
+  if(rm){cx.fillStyle=b.col;cx.globalAlpha=.35*(1-age);rr(lx(b.lane)+6,hitY-NH/2,lw-12,NH,5);cx.fill()}else{cx.beginPath();cx.ellipse(x,hitY,lw*.3+age*lw*.3,NH*.6+age*18,0,0,6.283);cx.stroke()}
+  cx.globalAlpha=1;return true});
+ fx.pops=fx.pops.filter(p=>{const age=(now-p.t0)/700;if(age>=1)return false;const x=lx(p.lane)+lw/2,y=(p.y?H*p.y:hitY-NH-14)-(rm?0:age*22);cx.globalAlpha=Math.min(1,(1-age)*1.6);
+  cx.fillStyle=p.col;cx.textAlign='center';cx.font=`bold ${lw<80?10:12}px ui-monospace,monospace`;cx.fillText(p.text,x,y);if(p.sub){cx.font='10px ui-monospace,monospace';cx.fillStyle='#a99bb5';cx.fillText(p.sub,x,y+12)}cx.globalAlpha=1;return true});
+ // combo in the middle
+ if(G.combo>=5){cx.globalAlpha=.16;cx.fillStyle='#fff';cx.textAlign='center';cx.font=`800 ${Math.round(Math.min(64,fw*.16))}px ui-monospace,monospace`;cx.fillText(G.combo,W/2,H*.42);
+  cx.font='bold 12px ui-monospace,monospace';cx.fillText(`COMBO ×${G.mult}`,W/2,H*.42+20);cx.globalAlpha=1}
+ // count-in, banners
+ if(fx.count){const age=(now-fx.count.t0)/(bl*1000);if(age<1){cx.globalAlpha=1-age;cx.fillStyle=AC1;cx.textAlign='center';cx.font=`800 ${Math.round(56+(rm?0:age*16))}px ui-monospace,monospace`;cx.fillText(fx.count.n,W/2,H*.36);cx.globalAlpha=1}}
+ if(fx.banner){const b=fx.banner,age=(now-b.t0)/1800;if(age>=1)fx.banner=null;else{const al=Math.min(1,Math.min(age*6,(1-age)*4)),dy=rm?0:(1-Math.min(1,age*5))*-12;
+   cx.globalAlpha=Math.max(0,al);cx.fillStyle='rgba(9,7,13,.78)';cx.fillRect(x0,H*.18-26+dy,fw,b.sub?50:38);cx.fillStyle=b.col;cx.textAlign='center';cx.font=`800 ${fw<330?15:19}px ui-monospace,monospace`;cx.fillText(b.text,W/2,H*.18+dy);
+   if(b.sub){cx.font='12px ui-monospace,monospace';cx.fillStyle='#b9a7c4';cx.fillText(b.sub,W/2,H*.18+17+dy)}cx.globalAlpha=1}}
+ // low integrity edge, progress bar
+ if(G.low&&!G.done){const k=rm?.5:.5+.5*Math.sin(now/180);cx.strokeStyle=`rgba(255,93,108,${.35+.35*k})`;cx.lineWidth=6;cx.strokeRect(3,3,W-6,H-6)}
+ // beat counter: four squares for the beats of the bar, plus the bar number
+ {const bx=x0+fw-8-4*16,by=12,bar=M.bar;for(let b=0;b<4;b++){const on=live&&b===M.b,x=bx+b*16;cx.fillStyle=on?(b===0?'#ffd1e3':AC1):'#241c30';cx.globalAlpha=on?.55+.45*Math.max(pu,rm?.6:0):1;cx.fillRect(x,by,12,12);cx.globalAlpha=1;
+   if(b===0){cx.strokeStyle=AC1;cx.lineWidth=1;cx.strokeRect(x+.5,by+.5,11,11)}}
+  cx.fillStyle='#b9a7c4';cx.font='bold 11px ui-monospace,monospace';cx.textAlign='right';cx.fillText(s<0?'READY':bar===0?'COUNT-IN':`BAR ${Math.min(bar,C.bars)}/${C.bars}`,bx-6,by+10)}
+ cx.fillStyle='#241c30';cx.fillRect(0,0,W,3);cx.fillStyle=AC1;cx.fillRect(0,0,W*Math.max(0,Math.min(1,s/C.end)),3);
+ if(paused&&resumeAt){const left=Math.ceil((resumeAt-now)/400);cx.fillStyle='rgba(9,7,13,.6)';cx.fillRect(0,0,W,H);cx.fillStyle=AC1;cx.textAlign='center';cx.font='800 48px ui-monospace,monospace';cx.fillText(Math.max(1,left),W/2,H*.4)}
+ cx.restore()}
+const holding=n=>n.kind==='hold'&&G.held[n.lane]===n;
+
+/* ---------- HUD ---------- */
+let hudK='';
+function hud(){const k=[G.score,G.combo,G.units,G.hp,G.secI].join();if(k===hudK)return;hudK=k;
+ $('#u-score').textContent=fmt(G.score);$('#u-combo').textContent=G.combo+(G.mult>1?` ×${G.mult}`:'');$('#u-acc').textContent=G.units?(G.accSum/G.units*100).toFixed(1)+'%':'–';
+ $('#u-hp').style.width=G.hp+'%';$('#u-hpw').classList.toggle('low',G.hp<30);$('#u-sec').textContent=G.secI>=0?G.C.sections[G.secI].name:'COUNT-IN'}
+
+/* ---------- loop ---------- */
+function frame(){requestAnimationFrame(frame);
+ if(scr==='play'&&G){
+  if(paused&&resumeAt&&performance.now()>=resumeAt){paused=false;resumeAt=0;clockResume()}
+  if(!paused){const a=clockNow();CC.update(G,a);events()}
+  draw();hud();
+  if(G.done&&!shown){if(!doneAt)doneAt=performance.now();if(performance.now()-doneAt>1100)results()}}
+ if(!$('#cal').hidden)calFrame()}
+
+/* ---------- calibration: a flashing metronome. Tap along to 8 flashes; the median offset becomes the judging offset ---------- */
+let cal=null;
+$('#b-cal').onclick=openCal;
+function openCal(){clockResume();const bl=.6,a0=clockNow()+1;cal={a0,bl,n:12,taps:[],k:-1,done:false};
+ $('#cal').innerHTML=`<div class="card" role="dialog" aria-label="Calibrate offset"><h3 class="ac">Calibrate</h3><p id="cal-msg">Watch the circle: 4 dim count-in flashes, then tap on each of the next 8 bright flashes.</p>
+  <button class="pad" id="cal-pad">TAP</button><div class="dots" id="cal-dots" aria-hidden="true">${'<i></i>'.repeat(8)}</div><p class="dim">Tap with D F J K, Space or the circle.</p><div class="row"><button class="btn" id="cal-x"><kbd>Esc</kbd>Close</button></div></div>`;
+ $('#cal').hidden=false;$('#cal-pad').focus();
+ $('#cal-pad').addEventListener('pointerdown',e=>{e.preventDefault();calTap(e.timeStamp)});$('#cal-x').onclick=closeCal}
+function closeCal(){$('#cal').hidden=true;cal=null;setBtns();$('#b-cal').focus()}
+function calKey(e){if(e.key==='Escape'){closeCal();return}if(e.repeat)return;if(e.code in KEYMAP||e.key===' '){e.preventDefault();calTap(e.timeStamp)}}
+function calTap(ts){if(!cal||cal.done)return;const t=clockAt(ts),i=Math.round((t-cal.a0)/cal.bl);if(i>=4&&i<cal.n){cal.taps.push(t-(cal.a0+i*cal.bl));const d=$('#cal-dots').children[i-4];d&&d.classList.add('on')}}
+function calFrame(){if(!cal)return;const t=clockNow(),k=Math.floor((t-cal.a0)/cal.bl),pad=$('#cal-pad'),msg=$('#cal-msg'),ph=(t-cal.a0)/cal.bl-k;
+ pad.classList.toggle('beat',k>=0&&k<cal.n&&ph<(RM()?.25:.16));pad.classList.toggle('cnt',k<4);
+ if(k!==cal.k&&k>=0&&k<cal.n){cal.k=k;msg.textContent=k<4?`Count-in: ${4-k}`:`Tap! ${k-3} / 8`}
+ if(!cal.done&&t>cal.a0+cal.n*cal.bl+.3){cal.done=true;pad.classList.remove('beat');if(cal.taps.length>=4){const o=CC.calib(cal.taps);S.set.off=o;save();
+   msg.textContent=`Your taps landed ${Math.abs(o)} ms ${o>=0?'late':'early'} on average. Offset set to ${o>0?'+':''}${o} ms.`;say(`Offset set to ${o} ms`)}
+  else msg.textContent='Not enough taps on the flashes. Close and try again.';setBtns()}}
+
+addEventListener('beforeunload',save);
+go('menu');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='clockcycle',NAME='Clock Cycle',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>
