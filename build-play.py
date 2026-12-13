@@ -21,6 +21,9 @@ GAMES = [
     ('breachline', 'Breachline', 'breachline/index.html',
      'Run-based cyber defence. Hold your server for 30 rounds, pick upgrades, take on curses, and spend shards in the Lab.',
      '#4fd6ff', '#0a6f96', 'breachline.save.v1'),
+    ('packetcourier', 'Packet Courier', 'packetcourier/index.html',
+     'Network-building puzzles. Lay copper and fiber, place routers and firewalls, and keep packets flowing through cable cuts and floods.',
+     '#b99bff', '#6a46c4', 'packetcourier.save.v1'),
 ]
 
 def rd(p):

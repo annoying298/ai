@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- games-theme-head: added by build-play.py, picks dark or light mode before the page draws -->
+<script>{let t={};try{t=JSON.parse(localStorage.getItem('games.theme.v1'))||{}}catch(e){}document.documentElement.dataset.mode=(t.site||{})['packetcourier']||t.all||'dark'}</script>
+<!-- /games-theme-head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Packet Courier</title>
+<meta name="claude:search" content="A network-building puzzle game. Lay copper and fiber cables between laptops and servers on a grid, place routers and firewalls, then watch glowing packets flow while traffic grows, a digger cuts cables and infected machines flood the network. Ten levels with star ratings, dark terminal look with an animated map.">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--pane:#0d1218;--pane2:#121a23;--line:#1f2d3a;--ink:#d6e2ee;--dim:#7d8fa3;--ac:#b99bff;--cy:#4fd6ff;--gr:#6ef2a0;--rd:#ff5d6c;--gd:#ffcc4d}
+:root[data-mode=light]{color-scheme:light;--bg:#eef1f7;--pane:#fff;--pane2:#e9edf5;--line:#c9d1df;--ink:#141a26;--dim:#55617a;--ac:#6a46c4;--cy:#0a7aab;--gr:#16824a;--rd:#cf2a3e;--gd:#946800}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,Menlo,monospace}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.2em;color:var(--ac)}
+.sp{flex:1}
+.stars{color:var(--gd);font-weight:700}
+.btn{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.pri{background:#211a38;border-color:var(--ac);color:#efe8ff}
+:root[data-mode=light] .btn.pri{background:#ece5ff;color:#3b2380}
+.btn.on{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn kbd{font:inherit;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:6px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.gr{color:var(--gr)}.rd{color:var(--rd)}.gd{color:var(--gd)}.ac{color:var(--ac)}
+.box{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 10px}
+/* level select */
+.hero{text-align:center;padding:30px 12px 18px}
+.hero .logo{font-size:clamp(30px,6vw,54px);letter-spacing:.24em;font-weight:800;color:var(--ac);text-shadow:0 0 24px rgba(185,155,255,.4);margin:0 0 6px;padding-left:.24em}
+.hero p{max-width:640px;margin:8px auto;color:var(--dim)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;margin:18px 0}
+.lv{text-align:left;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:96px}
+.lv:hover:not(:disabled){border-color:var(--ac)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv .no{font-size:12px;color:var(--dim);letter-spacing:.1em}
+.lv .nm{font-weight:700}
+.lv .st{color:var(--gd);letter-spacing:.15em;margin-top:auto}
+.lv .st i{font-style:normal;color:var(--line)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.how .box p{margin:0;color:var(--dim);font-size:14px}.how b{color:var(--ink)}
+/* play */
+.wrap{position:relative;max-width:960px;margin:0 auto}
+canvas{display:block;width:100%;aspect-ratio:8/5;background:#05070b;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+.hud{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin:12px auto 8px;max-width:960px}
+.hud div{display:flex;flex-direction:column}
+.hud small{font-size:11px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.hud b{font-size:17px}
+.tbar{width:150px;height:6px;background:var(--pane2);border-radius:3px;margin-top:6px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--ac);width:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;max-width:960px;margin:6px auto}
+.tools .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.status{max-width:960px;margin:6px auto 0;min-height:22px;font-size:13.5px;color:var(--dim);text-align:center}
+.brief{max-width:960px;margin:10px auto 0;font-size:14px}
+.brief b{color:var(--ac)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:12.5px;color:var(--dim);margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,5,9,.72);border-radius:10px;padding:16px}
+.ov .card{background:var(--pane);border:1px solid var(--ac);border-radius:12px;padding:20px 24px;max-width:420px;width:100%;text-align:center}
+.ov h3{margin:0 0 6px;letter-spacing:.1em;text-transform:uppercase;font-size:16px}
+.ov .big{font-size:34px;color:var(--gd);letter-spacing:.2em;margin:4px 0 8px}
+.ov .big i{font-style:normal;color:var(--line)}
+.ov dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;margin:10px 0 14px;font-size:14px}.ov dt{color:var(--dim)}.ov dd{margin:0;text-align:right}
+.ov .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (max-width:600px){.hud{gap:12px}.hud b{font-size:15px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>PACKET COURIER</h1>
+ <button class="btn sm" id="b-levels" hidden>Levels</button>
+ <span class="sp"></span>
+ <span id="games-bar-slot"></span>
+ <span class="stars" id="h-stars" title="Stars earned">★ 0</span>
+</header>
+<main>
+ <section id="s-levels">
+  <div class="hero"><div class="logo">PACKET COURIER</div>
+   <p>Wire up the network. Lay cables between laptops and servers, place routers and firewalls, and keep the packets flowing while traffic grows, cables get cut and infected machines flood the line.</p></div>
+  <div class="lvls" id="lvls"></div>
+  <div class="how">
+   <div class="box"><h2>Build</h2><p><b>Drag</b> from a laptop or router to a grid dot to lay cable. Stopping on an empty dot places a <b>router</b>. Right-click (or the Delete tool) removes things.</p></div>
+   <div class="box"><h2>Route</h2><p>Every packet heads for the nearest server of <b>its colour</b> and steers around full queues on its own. Each cable carries only so many packets a second.</p></div>
+   <div class="box"><h2>Survive</h2><p>Press <b>Start</b>. Traffic grows over the shift. Deliver enough packets to earn a star, more for a near-perfect shift, and the last one for staying at or under <b>par</b> cost.</p></div>
+  </div>
+ </section>
+ <section id="s-play" hidden>
+  <div class="wrap"><canvas id="cv" width="960" height="600" aria-label="Network map"></canvas><div class="ov" id="ov" hidden></div></div>
+  <div class="hud">
+   <div><small>Shift</small><b id="u-t">0 / 60 s</b><span class="tbar"><i id="u-tb"></i></span></div>
+   <div><small>Delivered</small><b id="u-del">–</b></div>
+   <div><small>Dropped</small><b id="u-drop" class="rd">0</b></div>
+   <div id="u-brw"><small>Breaches</small><b id="u-br" class="rd">0</b></div>
+   <div><small>Budget</small><b id="u-money" class="gd">0</b></div>
+   <div><small>Spent / par</small><b id="u-cost">0 / 0</b></div>
+  </div>
+  <div class="tools" id="tools"></div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="brief box" id="brief"></div>
+  <div class="leg" id="leg"></div>
+ </section>
+</main>
+
+<script id="core">
+/* ---------- rules: no page access, so levels can be tested headless ---------- */
+const PC=(()=>{
+const GW=16,GH=10,QMAX=6,HOSTMAX=3,ROUTMAX=6,TICK=1/60;
+const CAB={c:{n:'Copper',cap:3,spd:3,max:2.3,base:10,per:6},f:{n:'Fiber',cap:10,spd:7,max:4.5,base:30,per:10}};
+const ROUTER=15,FWC=40,FWRATE=8;
+const SVC=[{n:'web',col:'#6ef2a0'},{n:'video',col:'#ffcc4d'},{n:'voice',col:'#ff7ad9'}],ATK='#ff4d5e';
+/* hosts: [kind s|d, i, j, service, packets per second at peak]. floods: [host index, from, to, attack packets per second]. cuts: [time, seconds] */
+const LEVELS=[
+ {id:'l1',n:'First cable',tools:'c',T:40,t1:.9,t2:.98,budget:90,par:60,
+  brief:'Drag from the laptop to the server to lay <b>copper</b>. Copper only reaches two dots, so stop on a dot in between: a <b>router</b> appears there. Then press <b>Start</b>.',
+  hosts:[['s',2,5,0,1.2],['d',6,5,0]]},
+ {id:'l2',n:'Two offices',tools:'c',T:60,t1:.9,t2:.98,budget:340,par:275,
+  brief:'A copper cable carries <b>3 packets a second</b>. Both offices together send more than that at peak time, so one shared cable will overflow.',
+  hosts:[['s',2,2,0,2.4],['s',2,8,0,2.4],['d',10,5,0]]},
+ {id:'l3',n:'Fiber backbone',tools:'cf',T:60,t1:.9,t2:.98,budget:340,par:300,
+  brief:'<b>Fiber</b> costs more, but reaches four dots, carries <b>10 packets a second</b> and is twice as fast.',
+  hosts:[['s',1,5,0,5],['d',14,5,0]]},
+ {id:'l4',n:'Two services',tools:'cf',T:60,t1:.9,t2:.98,budget:460,par:380,
+  brief:'Green packets go to green servers and amber to amber. They can share cables: routers send every packet the right way.',
+  hosts:[['s',1,3,0,2],['d',12,6,0],['s',1,6,1,2],['d',12,3,1]]},
+ {id:'l5',n:'Nearest server',tools:'cf',T:60,t1:.9,t2:.98,budget:300,par:235,
+  brief:'Packets go to whichever green server is quickest to reach, and steer around queues on the way.',
+  hosts:[['s',1,1,0,1.6],['s',7,1,0,1.6],['s',8,8,0,1.6],['s',14,9,0,1.6],['d',4,3,0],['d',11,6,0]]},
+ {id:'l6',n:'Backhoe',tools:'cf',T:60,t1:.85,t2:0.92,budget:500,par:410,cuts:[[15,12],[38,12]],
+  brief:'Twice this shift a digger cuts your <b>busiest cable</b> for 12 seconds. Give the traffic a second way round.',
+  hosts:[['s',2,5,0,2.5],['d',13,5,0]]},
+ {id:'l7',n:'Flood',tools:'cfw',T:60,t1:.9,t2:.97,budget:560,par:460,maxB:2,floods:[[0,15,45,4]],
+  brief:'The top laptop is infected and floods <b class="rd">red attack packets</b>. Turn a router into a <b>firewall</b> on its path: it drops red packets, but only handles 8 packets a second. The infected laptop’s own cable carries the flood too, so copper there overflows. More than 2 breaches fails the shift.',
+  hosts:[['s',2,2,0,1.8],['s',2,8,1,1.8],['d',13,3,0],['d',13,7,1]]},
+ {id:'l8',n:'Peak hour',tools:'cfw',T:60,t1:.9,t2:.97,budget:860,par:715,
+  brief:'Three services and a lot of traffic. A fiber backbone in the middle can carry everyone.',
+  hosts:[['s',1,1,0,2],['s',1,5,1,2],['s',1,8,2,2],['s',5,9,0,1.4],['s',6,0,2,1.4],['d',14,8,0],['d',14,1,1],['d',14,5,2]]},
+ {id:'l9',n:'Storm',tools:'cfw',T:60,t1:.85,t2:.95,budget:1000,par:900,maxB:3,cuts:[[12,10],[30,10],[47,9]],floods:[[0,20,40,3],[1,36,56,3]],
+  brief:'Cables cut, two laptops infected, one shift. Redundant routes <b>and</b> firewalls.',
+  hosts:[['s',1,3,0,2.4],['s',1,7,1,2.4],['d',14,7,0],['d',14,3,1],['d',8,0,0]]},
+ {id:'l10',n:'Metro',tools:'cfw',T:70,t1:.88,t2:.96,budget:1100,par:930,maxB:3,cuts:[[18,10],[44,10]],floods:[[4,25,50,3]],
+  brief:'The whole city, every service, digger and floods. Build a core around the servers in the middle.',
+  hosts:[['s',0,0,0,1.6],['s',15,0,1,1.6],['s',0,9,2,1.6],['s',15,9,0,1.6],['s',7,0,1,1.6],['s',8,9,2,1.6],['d',6,4,0],['d',9,4,1],['d',7,6,2]]},
+];
+const KEY='packetcourier.save.v1';
+const lcost=(ty,len)=>Math.round(CAB[ty].base+CAB[ty].per*len);
+const newSave=()=>({v:1,lv:{},set:{spd:1},total:LEVELS.length});
+function fix(s){const d=newSave();if(!s||typeof s!=='object')return d;if(!s.lv||typeof s.lv!=='object')s.lv={};if(!s.set||typeof s.set!=='object')s.set={};
+ if(![1,2,4].includes(s.set.spd))s.set.spd=1;s.total=LEVELS.length;s.v=1;return s}
+const starsOf=(s,L)=>((s.lv[L.id]||{}).st)||0;
+const unlocked=(s,i)=>i===0||starsOf(s,LEVELS[i-1])>0;
+const totalStars=s=>LEVELS.reduce((a,L)=>a+starsOf(s,L),0);
+
+const nodeAt=(g,i,j)=>{const id=g.at[i+','+j];return id==null?null:g.nodes[id]};
+function addNode(g,i,j,k){const n={id:g.nodes.length,i,j,k,c:-1,rate:0,links:[],fx:0,dead:false};g.nodes.push(n);g.at[i+','+j]=n.id;g.acc.push(0);return n}
+function newGame(L,build){const g={L,t:0,run:false,done:false,money:L.budget,nodes:[],links:[],pk:[],at:{},acc:[],facc:(L.floods||[]).map(()=>0),
+  st:{sp:0,del:0,drop:0,lost:0,atk:0,blk:0,br:0,lat:0},tab:null,tabT:-1,cutI:0,res:null,ev:[]};
+ for(const h of L.hosts){const n=addNode(g,h[1],h[2],h[0]);n.c=h[3];n.rate=h[4]||0}
+ if(build){for(const b of build.l||[])addLink(g,[b[0],b[1]],[b[2],b[3]],b[4],true);for(const f of build.f||[]){const n=nodeAt(g,f[0],f[1]);if(n)setFw(g,n.id,true)}}
+ return g}
+const cap=n=>n.k==='s'||n.k==='d'?HOSTMAX:ROUTMAX;
+const linkBetween=(g,a,b)=>a.links.map(i=>g.links[i]).find(L=>L.a===b.id||L.b===b.id)||null;
+function canLink(g,a,b,ty){const C=CAB[ty];if(!C||!g.L.tools.includes(ty))return {ok:false,why:'Not available in this level'};
+ for(const p of [a,b])if(p[0]<0||p[1]<0||p[0]>=GW||p[1]>=GH)return {ok:false,why:'Off the map'};
+ if(a[0]===b[0]&&a[1]===b[1])return {ok:false,why:''};
+ const len=Math.hypot(a[0]-b[0],a[1]-b[1]),na=nodeAt(g,a[0],a[1]),nb=nodeAt(g,b[0],b[1]);
+ let cost=lcost(ty,len)+(na?0:ROUTER)+(nb?0:ROUTER);
+ if(len>C.max+1e-9)return {ok:false,len,cost,why:`Too long for ${C.n.toLowerCase()}: it reaches ${ty==='c'?'2':'4'} dots`};
+ if(na&&nb&&linkBetween(g,na,nb))return {ok:false,len,cost,why:'Already connected'};
+ for(const n of [na,nb])if(n&&n.links.length>=cap(n))return {ok:false,len,cost,why:`That ${n.k==='r'||n.k==='f'?'router':'machine'} has no free ports (${cap(n)} max)`};
+ if(cost>g.money)return {ok:false,len,cost,why:'Not enough budget'};
+ return {ok:true,len,cost}}
+function addLink(g,a,b,ty,force){const c=canLink(g,a,b,ty);if(!c.ok&&!(force&&c.len!=null&&c.len<=CAB[ty].max+1e-9))return c;
+ const na=nodeAt(g,a[0],a[1])||addNode(g,a[0],a[1],'r'),nb=nodeAt(g,b[0],b[1])||addNode(g,b[0],b[1],'r'),C=CAB[ty],len=c.len;
+ const L={id:g.links.length,a:na.id,b:nb.id,ty,len,cap:C.cap,lat:len/C.spd,up:true,cut:0,q:[[],[]],nx:[0,0],cost:lcost(ty,len),load:0,dead:false};
+ g.links.push(L);na.links.push(L.id);nb.links.push(L.id);g.money-=c.cost;return {ok:true,cost:c.cost,link:L}}
+const refundF=g=>g.t>0?.5:1;
+function dropQueued(g,L){// packets waiting to go down a removed or cut cable pick another way from where they are
+ for(let d=0;d<2;d++){const q=L.q[d];L.q[d]=[];const u=g.nodes[d?L.b:L.a];for(const p of q){p.hops=Math.max(0,p.hops-1);arrive(g,p,u)}}}
+function loseInFlight(g,L){g.pk=g.pk.filter(p=>{if(p.L!==L.id)return true;if(p.c>=0)g.st.lost++;return false})}
+function removeLink(g,id){const L=g.links[id];if(!L||L.dead)return 0;L.dead=true;L.up=false;const f=refundF(g),back=Math.round(L.cost*f);g.money+=back;
+ for(const nid of [L.a,L.b]){const n=g.nodes[nid];n.links=n.links.filter(x=>x!==id)}
+ loseInFlight(g,L);dropQueued(g,L);let r=back;
+ for(const nid of [L.a,L.b]){const n=g.nodes[nid];if((n.k==='r'||n.k==='f')&&!n.links.length)r+=removeNode(g,nid,true)}
+ return r}
+function removeNode(g,id,quiet){const n=g.nodes[id];if(!n||n.dead||(n.k!=='r'&&n.k!=='f'))return 0;let r=0;for(const li of [...n.links])r+=removeLink(g,li);
+ if(n.dead)return r;n.dead=true;delete g.at[n.i+','+n.j];const back=Math.round((ROUTER+(n.k==='f'?FWC:0))*refundF(g));g.money+=back;return r+back}
+function setFw(g,id,force){const n=g.nodes[id];if(!n||n.dead)return {ok:false,why:''};
+ if(n.k==='f'){n.k='r';const back=Math.round(FWC*refundF(g));g.money+=back;return {ok:true,cost:-back}}
+ if(n.k!=='r')return {ok:false,why:'Only a router can become a firewall'};
+ if(!g.L.tools.includes('w'))return {ok:false,why:'Not available in this level'};
+ if(!force&&g.money<FWC)return {ok:false,why:'Not enough budget'};n.k='f';g.money-=FWC;return {ok:true,cost:FWC}}
+function buildOf(g){return {l:g.links.filter(L=>!L.dead).map(L=>{const a=g.nodes[L.a],b=g.nodes[L.b];return [a.i,a.j,b.i,b.j,L.ty]}),f:g.nodes.filter(n=>!n.dead&&n.k==='f').map(n=>[n.i,n.j])}}
+const spent=g=>g.L.budget-g.money;
+
+/* routing: every quarter second each router learns how far (in seconds, queues included) every server is */
+const passes=n=>n.k==='r'||n.k==='f';
+function table(g,tgt){const N=g.nodes.length,dist=new Float64Array(N).fill(Infinity),done=new Uint8Array(N);
+ for(const n of g.nodes)if(!n.dead&&n.k==='d'&&(tgt<0||n.c===tgt))dist[n.id]=0;
+ for(;;){let v=-1,bd=Infinity;for(let i=0;i<N;i++)if(!done[i]&&dist[i]<bd){bd=dist[i];v=i}if(v<0)break;done[v]=1;const nv=g.nodes[v];
+  if(!passes(nv)&&!(nv.k==='d'&&bd===0))continue;
+  for(const li of nv.links){const L=g.links[li];if(!L.up)continue;const u=L.a===v?L.b:L.a,d=L.a===u?0:1,c=bd+L.lat+L.q[d].length/L.cap;if(c<dist[u])dist[u]=c}}
+ return dist}
+function hop(g,p,u){const tab=g.tab[p.c>=0?p.c:3];let best=null,bc=Infinity;
+ for(const li of u.links){const L=g.links[li];if(!L.up)continue;const v=L.a===u.id?L.b:L.a,nv=g.nodes[v],d=L.a===u.id?0:1;
+  if(!(passes(nv)||(nv.k==='d'&&(p.c<0||nv.c===p.c))))continue;const c=L.lat+L.q[d].length/L.cap+tab[v];if(c<bc){bc=c;best=[L,d]}}
+ return best}
+function fail(g,p,kind,at){if(p.c>=0)g.st[kind]++;g.ev.push([kind,at])}
+function arrive(g,p,u){const S=g.st;
+ if(u.k==='d'){if(p.c<0){S.br++;g.ev.push(['br',u.id])}else if(u.c===p.c){S.del++;S.lat+=g.t-p.born;g.ev.push(['del',u.id])}else fail(g,p,'lost',u.id);return}
+ if(u.k==='f'&&p.c<0){S.blk++;g.ev.push(['blk',u.id]);return}
+ if((u.k==='s'&&p.hops>0)||++p.hops>48){fail(g,p,'lost',u.id);return}
+ if(!g.tab)g.tab=tables(g);
+ const h=hop(g,p,u);if(!h){fail(g,p,'lost',u.id);return}
+ const [L,d]=h;if(L.q[d].length>=QMAX){fail(g,p,'drop',u.id);return}
+ L.q[d].push(p)}
+const tables=g=>[table(g,0),table(g,1),table(g,2),table(g,-1)];
+function spawn(g,n,c){const p={c,born:g.t,hops:0,L:-1,d:0,t0:0,t1:0};if(c>=0)g.st.sp++;else g.st.atk++;arrive(g,p,n)}
+function cutBusiest(g,dur){let best=null;for(const L of g.links)if(!L.dead&&L.up&&(!best||L.load>best.load))best=L;if(!best)return;
+ best.up=false;best.cut=g.t+dur;loseInFlight(g,best);g.tab=tables(g);dropQueued(g,best);g.ev.push(['cut',best.id])}
+function step(g,dt){if(!g.run||g.done)return;const L=g.L;g.t+=dt;const t=g.t;
+ for(const k of g.links)if(!k.dead&&!k.up&&t>=k.cut){k.up=true;g.tabT=-1}
+ const cuts=L.cuts||[];while(g.cutI<cuts.length&&t>=cuts[g.cutI][0]){cutBusiest(g,cuts[g.cutI][1]);g.cutI++}
+ if(g.tabT<0||t-g.tabT>=.25){g.tab=tables(g);g.tabT=t}
+ if(t<=L.T){const ramp=.4+.6*t/L.T;
+  for(const n of g.nodes){if(n.k!=='s'||!n.rate)continue;g.acc[n.id]+=n.rate*ramp*dt;while(g.acc[n.id]>=1){g.acc[n.id]--;spawn(g,n,n.c)}}
+  (L.floods||[]).forEach((f,i)=>{if(t<f[1]||t>f[2])return;g.facc[i]+=f[3]*dt;while(g.facc[i]>=1){g.facc[i]--;spawn(g,g.nodes[f[0]],-1)}})}
+ const ka=Math.exp(-dt/4);
+ for(const k of g.links){if(k.dead)continue;k.load*=ka;if(!k.up)continue;
+  for(let d=0;d<2;d++){const q=k.q[d];if(!q.length)continue;const u=g.nodes[d?k.b:k.a];
+   while(q.length&&k.nx[d]<=t&&(u.k!=='f'||u.fx<=t)){const p=q.shift();p.L=k.id;p.d=d;p.t0=t;p.t1=t+k.lat;g.pk.push(p);
+    k.nx[d]=Math.max(k.nx[d],t-dt)+1/k.cap;k.load++;if(u.k==='f')u.fx=Math.max(u.fx,t-dt)+1/FWRATE}}}
+ const keep=[];for(const p of g.pk){if(t>=p.t1){const k=g.links[p.L];arrive(g,p,g.nodes[p.d?k.a:k.b])}else keep.push(p)}g.pk=keep;
+ if(t>L.T){let alive=g.pk.length;for(const k of g.links)if(!k.dead)alive+=k.q[0].length+k.q[1].length;if(!alive||t>L.T+10)finish(g)}}
+function finish(g){const L=g.L,S=g.st;g.done=true;g.run=false;for(const k of g.links)if(!k.dead)S.drop+=k.q[0].filter(p=>p.c>=0).length+k.q[1].filter(p=>p.c>=0).length;
+ S.lost+=g.pk.filter(p=>p.c>=0).length;
+ const pct=S.sp?S.del/S.sp:0,cost=spent(g),pass=pct>=L.t1-1e-9&&S.br<=(L.maxB||0);
+ const stars=pass?1+(pct>=L.t2-1e-9?1:0)+(cost<=L.par?1:0):0;
+ g.res={pct,cost,br:S.br,stars,pass,lat:S.del?S.lat/S.del:0,why:pass?'':S.br>(L.maxB||0)?'Too many attack packets got through.':`Delivered ${(pct*100).toFixed(1)}%, needed ${Math.round(L.t1*100)}%.`};return g.res}
+function simulate(g,maxT){g.run=true;let n=0;while(!g.done&&n<(maxT||200)*60){step(g,TICK);n++}return g.res}
+return {GW,GH,QMAX,CAB,ROUTER,FWC,FWRATE,SVC,ATK,LEVELS,KEY,TICK,lcost,newSave,fix,starsOf,unlocked,totalStars,nodeAt,newGame,canLink,addLink,removeLink,removeNode,setFw,buildOf,spent,step,simulate,linkBetween}})();
+if(typeof module!=='undefined')module.exports=PC;
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=PC.fix(JSON.parse(localStorage.getItem(PC.KEY)))}catch(e){S=PC.newSave()}
+const save=()=>{try{localStorage.setItem(PC.KEY,JSON.stringify(S))}catch(e){}};
+let G=null,LI=0,tool='c',drag=null,hover=null,mouse=null,flash=[],acc=0,last=0,scr='levels';
+const cv=$('#cv'),g=cv.getContext('2d'),W=960,H=600,M=30,SP=60;
+const px=i=>M+i*SP;
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- screens ---------- */
+function go(id){scr=id;$('#s-levels').hidden=id!=='levels';$('#s-play').hidden=id!=='play';$('#b-levels').hidden=id!=='play';if(id==='levels')drawLevels();hdr()}
+function hdr(){$('#h-stars').textContent='★ '+PC.totalStars(S)+' / '+PC.LEVELS.length*3}
+function drawLevels(){$('#lvls').innerHTML=PC.LEVELS.map((L,i)=>{const st=PC.starsOf(S,L),ok=PC.unlocked(S,i);
+ return `<button class="lv" data-lv="${i}" ${ok?'':'disabled'} aria-label="Level ${i+1}: ${esc(L.n)}${ok?`, ${st} of 3 stars`:', locked'}"><span class="no">LEVEL ${i+1}</span><span class="nm">${esc(L.n)}</span>
+  <span class="st">${ok?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>':'<span class="dim">locked</span>'}</span></button>`}).join('')}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&!b.disabled)openLevel(+b.dataset.lv)});
+$('#b-levels').onclick=()=>{keepBuild();go('levels')};
+
+function openLevel(i){LI=i;const L=PC.LEVELS[i],rec=S.lv[L.id];G=PC.newGame(L,rec&&rec.build);tool='c';drag=null;flash=[];
+ $('#ov').hidden=true;$('#brief').innerHTML=`<b>Level ${i+1}: ${esc(L.n)}.</b> ${L.brief}`;
+ const svcs=[...new Set(L.hosts.map(h=>h[3]))].sort();
+ $('#leg').innerHTML=svcs.map(c=>`<span><i style="background:${PC.SVC[c].col}"></i>${PC.SVC[c].n} packets</span>`).join('')+(L.floods?`<span><i style="background:${PC.ATK}"></i>attack packets</span>`:'')+
+  `<span><i style="background:#c98b55"></i>copper</span>`+(L.tools.includes('f')?`<span><i style="background:#7fb8ff"></i>fiber</span>`:'');
+ $('#u-brw').hidden=!L.floods;tools();go('play');status()}
+function keepBuild(){if(!G)return;const L=G.L,r=S.lv[L.id]||(S.lv[L.id]={st:0});r.build=PC.buildOf(G);save()}
+
+/* ---------- toolbar ---------- */
+const TOOLS=[['c','Copper','1'],['f','Fiber','2'],['w','Firewall','3'],['x','Delete','X']];
+function tools(){const L=G.L;
+ $('#tools').innerHTML=TOOLS.filter(t=>t[0]==='x'||L.tools.includes(t[0])).map(([k,n,key])=>{const c=k==='c'?'10 + 6/dot':k==='f'?'30 + 10/dot':k==='w'?PC.FWC:'';
+  return `<button class="btn ${tool===k?'on':''}" data-tool="${k}" aria-pressed="${tool===k}" title="${n}${c?' · costs '+c:''}"><kbd>${key}</kbd>${n}${c?` <span class="dim">${c}</span>`:''}</button>`}).join('')+
+  `<span class="sep"></span><button class="btn pri" id="b-run"><kbd>Space</kbd>${G.done?'Retry':G.run?'Pause':G.t>0?'Resume':'Start'}</button>`+
+  `<button class="btn" id="b-spd" title="Simulation speed"><kbd>F</kbd>${S.set.spd}×</button>`+
+  `<button class="btn" id="b-retry" title="Restart the shift, keep the network"><kbd>R</kbd>Restart</button>`+
+  `<button class="btn" id="b-clear" title="Remove every cable and router">Clear</button>`}
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tool){tool=b.dataset.tool;drag=null;tools();status()}
+ else if(b.id==='b-run')runBtn();else if(b.id==='b-spd')speed();else if(b.id==='b-retry')retry();else if(b.id==='b-clear')clearAll()});
+function runBtn(){if(G.done){retry();return}if(!G.run&&G.t===0)keepBuild();G.run=!G.run;tools();status()}
+function speed(){S.set.spd=S.set.spd===1?2:S.set.spd===2?4:1;save();tools()}
+function retry(){keepBuild();openLevel(LI)}
+function clearAll(){if(G.t>0&&!G.done&&!confirm('Clear the whole network during the shift? You get half the cost back.'))return;
+ for(const n of G.nodes)if(!n.dead&&(n.k==='r'||n.k==='f'))PC.removeNode(G,n.id);for(const L of G.links)if(!L.dead)PC.removeLink(G,L.id);keepBuild();status()}
+
+/* ---------- input ---------- */
+function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+function dotAt(p,snap=26){const i=Math.round((p[0]-M)/SP),j=Math.round((p[1]-M)/SP);if(i<0||j<0||i>=PC.GW||j>=PC.GH)return null;
+ return Math.hypot(px(i)-p[0],px(j)-p[1])<=snap?[i,j]:null}
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function hit(p){let best=null,bd=15;for(const n of G.nodes){if(n.dead)continue;const d=Math.hypot(px(n.i)-p[0],px(n.j)-p[1]);if(d<bd){bd=d;best={n}}}if(best)return best;
+ bd=8;for(const L of G.links){if(L.dead)continue;const a=G.nodes[L.a],b=G.nodes[L.b],d=segDist(p,[px(a.i),px(a.j)],[px(b.i),px(b.j)]);if(d<bd){bd=d;best={L}}}return best}
+function del(p){const h=hit(p);if(!h)return;let r=0;
+ if(h.L)r=PC.removeLink(G,h.L.id);else if(h.n.k==='r'||h.n.k==='f')r=PC.removeNode(G,h.n.id);else{say('Laptops and servers stay. Remove their cables instead.');return}
+ say(`Removed${r?`: ${r} back${G.t>0?' (half price during a shift)':''}`:''}`);afterEdit()}
+function afterEdit(){if(G.t===0||G.done)keepBuild();status()}
+let sayT=0,sayMsg='';function say(m){sayMsg=m;sayT=performance.now()+2600;status()}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{if(!G)return;const p=pt(e);mouse=p;cv.setPointerCapture(e.pointerId);
+ if(e.button===2||tool==='x'){del(p);return}
+ if(tool==='w'){const h=hit(p);if(h&&h.n){const r=PC.setFw(G,h.n.id);say(r.ok?(r.cost>0?`Firewall placed: −${r.cost}`:`Back to a plain router: ${-r.cost} back`):r.why||'Click a router');afterEdit()}else say('Click a router to turn it into a firewall');return}
+ const d=dotAt(p);if(!d)return;
+ if(drag&&drag.sticky){finishDrag(d);return}
+ drag={a:d,b:null,moved:false}});
+cv.addEventListener('pointermove',e=>{if(!G)return;const p=pt(e);mouse=p;
+ if(drag){const d=dotAt(p,34);if(d&&(d[0]!==drag.a[0]||d[1]!==drag.a[1]))drag.moved=true;drag.b=d}
+ hover=hit(p);status()});
+cv.addEventListener('pointerup',e=>{if(!G||!drag)return;const d=dotAt(pt(e),34);
+ if(!drag.moved){drag.sticky=true;drag.b=null;say('Now click where the cable should go (Esc cancels)');return}
+ finishDrag(d)});
+cv.addEventListener('pointerleave',()=>{mouse=null;hover=null;status()});
+function finishDrag(d){const a=drag.a;drag=null;if(!d||(d[0]===a[0]&&d[1]===a[1])){status();return}
+ const r=PC.addLink(G,a,d,tool);if(r.ok)say(`${PC.CAB[tool].n} laid: −${r.cost}`);else say(r.why);afterEdit()}
+addEventListener('keydown',e=>{if(scr!=='play'||!G||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(e.target.closest&&e.target.closest('input,textarea'))return;
+ const tk={'1':'c','2':'f','3':'w','x':'x','delete':'x','backspace':'x'}[k];
+ if(tk){if(tk==='x'||G.L.tools.includes(tk)){tool=tk;drag=null;tools();status()}e.preventDefault();return}
+ if(k===' '){e.preventDefault();if(!$('#ov').hidden&&G.done)return;runBtn()}
+ else if(k==='f')speed();else if(k==='r')retry();else if(k==='escape'){if(drag){drag=null;status()}}});
+
+/* ---------- status line and HUD ---------- */
+function status(){if(!G)return;let m='';const now=performance.now();
+ if(now<sayT)m=sayMsg;
+ else if(drag&&drag.b){const c=PC.canLink(G,drag.a,drag.b,tool);m=c.ok?`${PC.CAB[tool].n}, ${c.len.toFixed(2)} dots: costs ${c.cost}`:c.why||''}
+ else if(hover&&hover.L){const L=hover.L,C=PC.CAB[L.ty],a=G.nodes[L.a],b=G.nodes[L.b];
+  m=`${C.n} cable · carries ${C.cap} packets/s each way · now ${(L.load/4).toFixed(1)}/s · queues ${L.q[0].length}/${PC.QMAX} and ${L.q[1].length}/${PC.QMAX}${L.up?'':` · <span class="rd">cut, back in ${Math.ceil(L.cut-G.t)} s</span>`}`}
+ else if(hover&&hover.n){const n=hover.n;
+  m=n.k==='s'?`Laptop sending ${PC.SVC[n.c].n} packets, up to ${n.rate}/s at peak · ${n.links.length}/3 ports used`:n.k==='d'?`${PC.SVC[n.c].n} server · ${n.links.length}/3 ports used`:
+   n.k==='f'?`Firewall · drops attack packets, passes ${PC.FWRATE} packets/s · ${n.links.length}/6 ports`:`Router · ${n.links.length}/6 ports${G.L.tools.includes('w')?' · the Firewall tool upgrades it':''}`}
+ else m=tool==='x'?'Click a cable or router to remove it (right-click works with any tool)':tool==='w'?`Click a router to make it a firewall (${PC.FWC})`:
+  G.t===0?'Drag between dots to lay cable, then press Start':G.done?'Shift over':'';
+ $('#status').innerHTML=m}
+function hud(){const L=G.L,s=G.st,end=s.del+s.drop+s.lost,pct=G.res?G.res.pct:end?s.del/end:null;// packets still on their way are not counted as missed until the shift ends
+
+ $('#u-t').textContent=`${Math.min(L.T,Math.floor(G.t))} / ${L.T} s`;$('#u-tb').style.width=Math.min(100,G.t/L.T*100)+'%';
+ const d=$('#u-del');d.textContent=pct==null?'–':(pct*100).toFixed(1)+'%';d.className=pct==null?'':pct>=L.t1?'gr':'rd';
+ $('#u-drop').textContent=s.drop+s.lost;$('#u-br').textContent=`${s.br} / ${L.maxB||0}`;
+ $('#u-money').textContent=G.money;const c=PC.spent(G);$('#u-cost').innerHTML=`<span class="${c<=L.par?'':'rd'}">${c}</span> / ${L.par}`}
+
+function results(){const r=G.res,L=G.L,rec=S.lv[L.id]||(S.lv[L.id]={st:0});
+ rec.build=PC.buildOf(G);if(r.stars>rec.st)rec.st=r.stars;if(r.pass&&(!rec.pct||r.pct>rec.pct))rec.pct=r.pct;if(r.pass&&(rec.cost==null||r.cost<rec.cost))rec.cost=r.cost;save();hdr();
+ const next=LI+1<PC.LEVELS.length&&PC.unlocked(S,LI+1);
+ $('#ov').innerHTML=`<div class="card" role="dialog" aria-label="Shift result"><h3 class="${r.pass?'gr':'rd'}">${r.pass?'Shift complete':'Network overwhelmed'}</h3>
+  <div class="big" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(3-r.stars)}</i></div>${r.pass?'':`<p class="dim" style="margin:0">${esc(r.why)}</p>`}
+  <dl><dt>Delivered</dt><dd>${(r.pct*100).toFixed(1)}% <span class="dim">(★ ${Math.round(L.t1*100)}%, ★★ ${Math.round(L.t2*100)}%)</span></dd>
+  <dt>Spent</dt><dd>${r.cost} <span class="dim">(★★★ par ${L.par})</span></dd>${L.floods?`<dt>Breaches</dt><dd>${r.br} <span class="dim">(max ${L.maxB||0})</span></dd>`:''}
+  <dt>Average trip</dt><dd>${r.lat.toFixed(2)} s</dd></dl>
+  <div class="row"><button class="btn" data-o="retry">Retry</button><button class="btn" data-o="levels">Levels</button>${next?`<button class="btn pri" data-o="next">Next level</button>`:''}</div></div>`;
+ status();$('#ov').hidden=false;const f=$('#ov [data-o="next"]')||$('#ov [data-o="retry"]');f&&f.focus()}
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='retry')retry();else if(o==='levels')go('levels');else if(o==='next')openLevel(LI+1)});
+
+/* ---------- drawing ---------- */
+const COP='#c98b55',FIB='#7fb8ff';
+function lerp(a,b,t){return a+(b-a)*t}
+function draw(now){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(300,Math.round(r.width*dpr));
+ if(cv.width!==w){cv.width=w;cv.height=Math.round(w*H/W)}const k=cv.width/W;g.setTransform(k,0,0,k,0,0);
+ g.fillStyle='#05070b';g.fillRect(0,0,W,H);
+ g.fillStyle='#1b2733';for(let i=0;i<PC.GW;i++)for(let j=0;j<PC.GH;j++){g.beginPath();g.arc(px(i),px(j),1.8,0,6.283);g.fill()}
+ const t=G.t;
+ // cables
+ for(const L of G.links){if(L.dead)continue;const a=G.nodes[L.a],b=G.nodes[L.b],x1=px(a.i),y1=px(a.j),x2=px(b.i),y2=px(b.j);
+  const fill=Math.max(L.q[0].length,L.q[1].length)/PC.QMAX,base=L.ty==='f'?FIB:COP;
+  if(!L.up){g.setLineDash([6,6]);g.strokeStyle=PC.ATK;g.lineWidth=2;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+   g.fillStyle=PC.ATK;g.font='bold 12px ui-monospace,monospace';g.textAlign='center';g.fillText('✂ '+Math.ceil(L.cut-t)+'s',(x1+x2)/2,(y1+y2)/2-6);continue}
+  if(fill>.5){g.strokeStyle=`rgba(255,93,108,${(fill-.5)*.9})`;g.lineWidth=10;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+  g.strokeStyle=base;g.globalAlpha=.85;g.lineWidth=L.ty==='f'?4:3;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.globalAlpha=1;
+  if(hover&&hover.L===L){g.strokeStyle='#fff';g.globalAlpha=.35;g.lineWidth=8;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.globalAlpha=1}}
+ // queued packets: little stacks beside the sending end
+ for(const L of G.links){if(L.dead)continue;for(let d=0;d<2;d++){const q=L.q[d];if(!q.length)continue;const u=G.nodes[d?L.b:L.a],v=G.nodes[d?L.a:L.b];
+  const ang=Math.atan2(v.j-u.j,v.i-u.i),ux=px(u.i),uy=px(u.j);
+  for(let i=0;i<q.length;i++){const dd=17+i*6,x=ux+Math.cos(ang)*dd+Math.cos(ang+1.57)*6,y=uy+Math.sin(ang)*dd+Math.sin(ang+1.57)*6;g.fillStyle=q[i].c>=0?PC.SVC[q[i].c].col:PC.ATK;g.globalAlpha=.75;g.fillRect(x-2,y-2,4,4)}g.globalAlpha=1}}
+ // packets in flight
+ for(const p of G.pk){const L=G.links[p.L],a=G.nodes[p.d?L.b:L.a],b=G.nodes[p.d?L.a:L.b],f=Math.min(1,(t-p.t0)/(p.t1-p.t0||1));
+  const x=lerp(px(a.i),px(b.i),f),y=lerp(px(a.j),px(b.j),f),col=p.c>=0?PC.SVC[p.c].col:PC.ATK;
+  g.shadowColor=col;g.shadowBlur=8;g.fillStyle=col;if(p.c>=0)g.fillRect(x-3.5,y-3.5,7,7);else{g.beginPath();g.moveTo(x,y-5);g.lineTo(x+5,y);g.lineTo(x,y+5);g.lineTo(x-5,y);g.fill()}g.shadowBlur=0}
+ // nodes
+ const fl=floodOn();
+ for(const n of G.nodes){if(n.dead)continue;const x=px(n.i),y=px(n.j);
+  if(n.k==='s'){const col=PC.SVC[n.c].col;if(fl.has(n.id)&&!RM.matches){g.strokeStyle=PC.ATK;g.lineWidth=2;g.globalAlpha=.5+.5*Math.sin(now/120);g.beginPath();g.arc(x,y,21,0,6.283);g.stroke();g.globalAlpha=1}
+   g.fillStyle='#0d1218';g.strokeStyle=col;g.lineWidth=2;rr(x-14,y-10,28,18,3);g.fill();g.stroke();g.fillStyle=col;g.globalAlpha=.35;g.fillRect(x-10,y-6,20,10);g.globalAlpha=1;
+   g.fillStyle=col;g.fillRect(x-17,y+9,34,3)}
+  else if(n.k==='d'){const col=PC.SVC[n.c].col;g.fillStyle='#0d1218';g.strokeStyle=col;g.lineWidth=2;rr(x-12,y-16,24,32,3);g.fill();g.stroke();
+   g.fillStyle=col;for(let i=0;i<3;i++){g.globalAlpha=.8;g.fillRect(x-8,y-11+i*9,16,3)}g.globalAlpha=1}
+  else if(n.k==='f'){g.fillStyle='#2a1508';g.strokeStyle='#ff9a3c';g.lineWidth=2;g.beginPath();g.moveTo(x,y-12);g.lineTo(x+10,y-7);g.lineTo(x+8,y+6);g.lineTo(x,y+12);g.lineTo(x-8,y+6);g.lineTo(x-10,y-7);g.closePath();g.fill();g.stroke();
+   g.fillStyle='#ff9a3c';g.fillRect(x-1,y-6,2,10)}
+  else{g.fillStyle='#101820';g.strokeStyle='#cfe3f5';g.lineWidth=2;g.beginPath();g.arc(x,y,7,0,6.283);g.fill();g.stroke()}
+  if(hover&&hover.n===n){g.strokeStyle='#fff';g.globalAlpha=.4;g.lineWidth=2;g.beginPath();g.arc(x,y,20,0,6.283);g.stroke();g.globalAlpha=1}}
+ // flashes: deliveries, drops, blocks
+ const keep=[];for(const f of flash){const age=(now-f.t)/450;if(age>=1)continue;keep.push(f);g.strokeStyle=f.col;g.globalAlpha=1-age;g.lineWidth=2;g.beginPath();g.arc(f.x,f.y,10+age*16,0,6.283);g.stroke();g.globalAlpha=1}flash=keep;
+ // drag preview
+ if(drag){const a=drag.a,ax=px(a[0]),ay=px(a[1]);g.strokeStyle='#fff';g.globalAlpha=.6;g.lineWidth=2;g.beginPath();g.arc(ax,ay,10,0,6.283);g.stroke();g.globalAlpha=1;
+  const b=drag.b||(mouse&&!drag.sticky?null:null),tgt=drag.b?[px(drag.b[0]),px(drag.b[1])]:mouse;
+  if(tgt){const c=drag.b?PC.canLink(G,a,drag.b,tool):{ok:false};g.setLineDash([5,5]);g.strokeStyle=c.ok?(tool==='f'?FIB:COP):PC.ATK;g.lineWidth=3;g.beginPath();g.moveTo(ax,ay);g.lineTo(tgt[0],tgt[1]);g.stroke();g.setLineDash([]);
+   if(drag.b&&c.cost!=null){g.font='bold 12px ui-monospace,monospace';g.textAlign='center';g.fillStyle=c.ok?'#e8eef6':PC.ATK;g.fillText(c.ok?String(c.cost):'×',(ax+tgt[0])/2,(ay+tgt[1])/2-8)}}
+  // reach ring
+  const R=PC.CAB[tool]?PC.CAB[tool].max*SP:0;if(R){g.strokeStyle='rgba(255,255,255,.12)';g.setLineDash([3,6]);g.beginPath();g.arc(ax,ay,R,0,6.283);g.stroke();g.setLineDash([])}}
+ if(!G.run&&G.t===0&&!drag){g.fillStyle='rgba(185,155,255,.85)';g.font='13px ui-monospace,monospace';g.textAlign='left';g.fillText('BUILD MODE · press Start when ready',14,H-12)}
+ else if(!G.run&&!G.done){g.fillStyle='rgba(255,204,77,.9)';g.font='13px ui-monospace,monospace';g.textAlign='left';g.fillText('PAUSED',14,H-12)}}
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function floodOn(){const s=new Set();if(!G.run&&!G.t)return s;for(const f of G.L.floods||[])if(G.t>=f[1]&&G.t<=f[2])s.add(f[0]);return s}
+
+/* ---------- loop ---------- */
+const FL={del:'#6ef2a0',drop:'#ff5d6c',lost:'#ff5d6c',blk:'#ff9a3c',br:'#ff4d5e'};
+function frame(now){const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+ if(G&&scr==='play'){if(G.run){acc+=dt*S.set.spd;let n=0;while(acc>=PC.TICK&&n<40){PC.step(G,PC.TICK);acc-=PC.TICK;n++}if(n>=40)acc=0}else acc=0;
+  for(const [k,id] of G.ev.splice(0)){if(k==='cut'){const L=G.links[id],a=G.nodes[L.a],b=G.nodes[L.b];say('A digger cut a cable! Traffic is rerouting.');flash.push({x:(px(a.i)+px(b.i))/2,y:(px(a.j)+px(b.j))/2,col:PC.ATK,t:now});continue}
+   if(k==='del'&&Math.random()>.35)continue;const n=G.nodes[id];if(n&&FL[k])flash.push({x:px(n.i),y:px(n.j),col:FL[k],t:now})}
+  if(flash.length>60)flash.splice(0,flash.length-60);
+  draw(now);hud();if(G.done&&$('#ov').hidden){tools();results()}
+  if(sayT&&now>sayT){sayT=0;status()}else if(hover&&hover.L&&G.run&&Math.round(now/250)!==Math.round((now-dt*1000)/250))status()}
+ requestAnimationFrame(frame)}
+addEventListener('beforeunload',()=>{if(G&&(G.t===0||G.done))keepBuild();else save()});
+go('levels');requestAnimationFrame(frame);
+})();
+</script>
+<!-- games-bar: added by build-play.py. Back to the games hub, and dark or light mode for this site or all of them -->
+<style>
+#gbar{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:6px;align-items:flex-end;font:600 13px/1.2 "Chakra Petch",ui-sans-serif,system-ui,"Segoe UI",sans-serif;--gb:rgba(10,24,28,.86);--gl:#2c5a5f;--gi:#e8f1f0;--ga:#5fd3c6}
+#gbar.top{left:auto;right:12px;bottom:auto;top:12px;flex-direction:row-reverse;align-items:flex-start}
+#gbar.inline{position:relative;left:auto;bottom:auto;z-index:30;align-items:center}
+#gbar.inline .ask{position:absolute;top:calc(100% + 8px);right:0;width:250px}
+#gbar.inline a,#gbar.inline button{min-height:30px}
+:root[data-mode=light] #gbar{--gb:rgba(255,255,255,.9);--gl:#9fbcbd;--gi:#0c1f22;--ga:#0d7c72}
+#gbar a,#gbar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;color:var(--gi);background:var(--gb);border:1px solid var(--gl);text-decoration:none;cursor:pointer;opacity:.8;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+#gbar a:hover,#gbar button:hover,#gbar a:focus-visible,#gbar button:focus-visible{opacity:1;border-color:var(--ga);outline:none}
+#gbar a:focus-visible,#gbar button:focus-visible{background:var(--ga);color:var(--gb)}
+#gbar svg{width:15px;height:15px;fill:currentColor}
+#gbar .ask{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--gb);border:1px solid var(--ga);color:var(--gi);max-width:250px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#gbar .ask div{display:flex;gap:6px;flex-wrap:wrap}
+#gbar .ask button{opacity:1;min-height:32px}
+#gbar .ask button.pri{background:var(--ga);color:var(--gb);border-color:var(--ga)}
+#gbar [hidden]{display:none!important}
+@media print{#gbar{display:none}}
+</style>
+<div id="gbar">
+ <a id="gb-back" href="../Play.html" title="Back to all games">◂ Games</a>
+ <button id="gb-mode" type="button"></button>
+ <div class="ask" id="gb-ask" role="dialog" aria-label="Keep this theme" hidden>
+  <span id="gb-q"></span>
+  <div><button type="button" class="pri" id="gb-site"></button><button type="button" id="gb-all">All games</button></div>
+ </div>
+</div>
+<script>
+{
+const SITE='packetcourier',NAME='Packet Courier',HUB='https://claude.ai/artifact/QvGntiXeMGw2R5XCUULwRt',K='games.theme.v1';
+const $=id=>document.getElementById(id),bar=$('gbar'),back=$('gb-back'),btn=$('gb-mode'),ask=$('gb-ask');
+const SUN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.1 3.1l1-1 1.8 1.8-1 1zM11.1 12.1l1-1 1.8 1.8-1 1zM2.1 12.9l1.8-1.8 1 1-1.8 1.8zM11.1 3.9l1.8-1.8 1 1-1.8 1.8z"/></svg>';
+const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 1.2A7 7 0 1 0 14.8 11 5.6 5.6 0 0 1 10.6 1.2z"/></svg>';
+const read=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};t.site=t.site||{};return t}catch(e){return {site:{}}}};
+const write=t=>{try{localStorage.setItem(K,JSON.stringify(t))}catch(e){}};
+const cur=()=>{const t=read();return t.site[SITE]||t.all||'dark'};
+function show(){const m=cur();document.documentElement.dataset.mode=m;btn.innerHTML=(m==='dark'?SUN:MOON)+(m==='dark'?'Light':'Dark');
+ btn.title='Switch to '+(m==='dark'?'light':'dark')+' mode';btn.setAttribute('aria-label',btn.title);dispatchEvent(new CustomEvent('games-theme',{detail:m}))}
+let hideT=0;
+btn.onclick=()=>{const t=read(),m=cur()==='dark'?'light':'dark';t.site[SITE]=m;write(t);show();// kept for this site until they pick
+ $('gb-q').textContent=`${m==='dark'?'Dark':'Light'} mode on. Keep it for:`;$('gb-site').textContent=NAME+' only';ask.hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>ask.hidden=true,9000)};
+$('gb-site').onclick=()=>{ask.hidden=true};
+$('gb-all').onclick=()=>{const m=cur();write({all:m,site:{}});ask.hidden=true;show()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ask.hidden)ask.hidden=true});
+addEventListener('storage',e=>{if(e.key===K)show()});
+// in the hub the button calls it directly; opened on its own it links to the hub
+let hub=null;try{if(parent!==window&&parent.__gamesHub)hub=parent.__gamesHub}catch(e){}
+const local=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// a game can give the bar a place in its own layout with an empty element id="games-bar-slot"
+const slot=document.getElementById('games-bar-slot');if(slot){slot.appendChild(bar);bar.classList.add('inline')}
+if(SITE==='hub'){back.hidden=true;bar.classList.add('top')}
+else if(hub){back.onclick=e=>{e.preventDefault();try{dispatchEvent(new Event('beforeunload'))}catch(_){}hub.home()};
+ // console commands a game lists in window.__console, e.g. ['money'], also work from the hub's console
+ const sh=()=>{if(Array.isArray(window.__console)&&hub.share)hub.share(window.__console,window)};if(document.readyState==='complete')sh();else addEventListener('load',sh)}
+else if(!local){if(HUB)back.href=HUB;else back.hidden=true}
+show();
+}
+</script>
+<!-- /games-bar -->
+</body>
+</html>
